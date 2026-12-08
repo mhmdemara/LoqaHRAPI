@@ -1,6 +1,6 @@
 using LoqaHR.Access;
 using LoqaHR.Access.Enum;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Dtos.Employee;
 using LoqaHR.Services.Employee;
 using LoqaHR.Services.Extensions;

@@ -7,7 +7,7 @@ using LoqaHR.Access.Models.Audit;
 using LoqaHR.Access.Models.BackgroundJobs;
 using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Attendance;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
 using LoqaHR.Access.Models.Blogs;
 using LoqaHR.Access.Models.Chat;

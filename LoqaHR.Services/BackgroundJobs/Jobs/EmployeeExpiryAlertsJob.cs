@@ -3,7 +3,7 @@ using System.Text;
 using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Core.Services.PushNotification;
 using LoqaHR.Services.BackgroundJobs.Abstractions;
 using LoqaHR.Services.BackgroundJobs.Core;

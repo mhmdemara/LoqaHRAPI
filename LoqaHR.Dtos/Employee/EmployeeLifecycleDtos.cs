@@ -1,5 +1,5 @@
 using LoqaHR.Access.Enum;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 
 namespace LoqaHR.Dtos.Employee
 {

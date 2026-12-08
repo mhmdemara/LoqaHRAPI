@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models.Base;
 
-namespace LoqaHR.Access.Models.Employee
+namespace LoqaHR.Access.Models.EmployeeRecords
 {
     // ====================================================================== documents
 

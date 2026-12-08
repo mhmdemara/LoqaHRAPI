@@ -5,7 +5,7 @@ using System.Reflection;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Identity;
 using LoqaHR.Access.Models.Attendance;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Recruitment;
 using LoqaHR.Access.Models.WorkerRequestsModel;
 

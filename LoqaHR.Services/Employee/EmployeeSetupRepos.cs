@@ -1,6 +1,6 @@
 using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Dtos;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Dtos.Employee;
 using LoqaHR.Services.RequestTypes;
 using Microsoft.EntityFrameworkCore;

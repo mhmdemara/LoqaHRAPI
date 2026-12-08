@@ -1,7 +1,7 @@
 using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Dtos;
 using LoqaHR.Access.Enum;
-using LoqaHR.Access.Models.Employee;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Dtos.Employee;
 using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Attendance;
