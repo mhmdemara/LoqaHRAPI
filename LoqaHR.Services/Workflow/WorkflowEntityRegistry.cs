@@ -48,6 +48,8 @@ public static class WorkflowEntityRegistry
         ["OvertimeRequests"] = E<OvertimeRequestModel>("OvertimeRequests", "Overtime / on-call request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         // employee lifecycle (the decision is applied to the probation by ProbationWorkflow)
         ["ProbationEvaluations"] = E<ProbationEvaluationModel>("ProbationEvaluations", "Probation evaluation", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
+        ["EmployeeActions"] = E<EmployeeActionRequestModel>("EmployeeActions", "Promotion / termination / rehire", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
+        ["ProvisioningRequests"] = E<ProvisioningRequestModel>("ProvisioningRequests", "Provisioning request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         ["TrainingRequests"] = E<TrainingRequestModel>("TrainingRequests", "Training request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         // FIX: was missing (model has no status column, only ApprovedBy / ApprovedOn)
         ["RelativesRequests"] = E<RelativesRequestModel>("RelativesRequests", "Relatives request", (m, s, by, on) => { m.ApprovedBy = by; m.ApprovedOn = on; }),
@@ -116,7 +118,7 @@ public static class WorkflowEntityRegistry
         "RecommendationNumber", "ApplicationId", "JobOpeningId", "OfferId", "ReportingManagerId", "LetterHtmlEn", "LetterHtmlAr",
         // time & attendance
         "AttendanceId", "AppliedAttendanceId", "OriginalCheckIn", "OriginalCheckOut",
-        "ProbationId", "EvaluatorId",
+        "ProbationId", "EvaluatorId", "AppliedAt", "OldManagerId", "NewManagerId",
         "Justification", "HrRecommendation", "HiringManagerRecommendation", "Benefits", "NegotiationNote", "ChangeReason", "WorkingHours",
     };
 

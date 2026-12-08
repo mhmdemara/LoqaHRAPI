@@ -200,6 +200,15 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Employee.ProbationWorkflow>();
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProbationWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProbationWorkflow>());
+            services.AddScoped<LoqaHR.Services.Employee.IEmployeeActionService, LoqaHR.Services.Employee.EmployeeActionService>();
+            services.AddScoped<LoqaHR.Services.Employee.IExitService, LoqaHR.Services.Employee.ExitService>();
+            services.AddScoped<LoqaHR.Services.Employee.IProvisioningService, LoqaHR.Services.Employee.ProvisioningService>();
+            services.AddScoped<LoqaHR.Services.Employee.EmployeeActionWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.EmployeeActionWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.EmployeeActionWorkflow>());
+            services.AddScoped<LoqaHR.Services.Employee.ProvisioningWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProvisioningWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProvisioningWorkflow>());
             services.AddScoped<LoqaHR.Services.Attendance.AttendanceWorkflow>();
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());

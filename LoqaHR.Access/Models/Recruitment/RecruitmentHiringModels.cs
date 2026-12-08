@@ -265,6 +265,8 @@ public class OnboardingTaskTemplateModel : BaseModel
 
     public OnboardingParty Party { get; set; }
 
+    public OnboardingTaskCategory Category { get; set; }
+
     public TaskPriority Priority { get; set; } = TaskPriority.Normal;
 
     /// <summary>Due date = joining date + days (negative = before joining).</summary>
@@ -361,6 +363,8 @@ public class OnboardingTaskModel : BaseModel
     public string? Description { get; set; }
 
     public OnboardingParty Party { get; set; }
+
+    public OnboardingTaskCategory Category { get; set; }
 
     public int? AssigneeId { get; set; }
 

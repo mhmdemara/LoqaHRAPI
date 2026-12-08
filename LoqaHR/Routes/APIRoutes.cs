@@ -797,6 +797,40 @@
             public const string DownloadFile = NewBase + "file/{fileId}";
         }
 
+        public partial class EmployeeActionRoute
+        {
+            private const string NewBase = BaseAPI + "EmployeeAction/";
+            public const string List = NewBase + "list";
+            public const string EmployeeJob = NewBase + "employeeJob";
+            public const string Create = NewBase + "create";
+            public const string Cancel = NewBase + "cancel";
+        }
+
+        public partial class ExitRoute
+        {
+            private const string NewBase = BaseAPI + "Exit/";
+            public const string Leavers = NewBase + "leavers";
+            public const string Interviews = NewBase + "interviews";
+            public const string MyInterview = NewBase + "myInterview";
+            public const string SubmitInterview = NewBase + "submitInterview";
+            public const string SkipInterview = NewBase + "skipInterview";
+            public const string Handover = NewBase + "handover";
+            public const string MyHandover = NewBase + "myHandover";
+            public const string SaveHandover = NewBase + "saveHandover";
+            public const string SetHandoverStatus = NewBase + "setHandoverStatus";
+            public const string DeleteHandover = NewBase + "deleteHandover";
+        }
+
+        public partial class ProvisioningRoute
+        {
+            private const string NewBase = BaseAPI + "Provisioning/";
+            public const string Requests = NewBase + "requests";
+            public const string MyItems = NewBase + "myItems";
+            public const string Create = NewBase + "create";
+            public const string Cancel = NewBase + "cancel";
+            public const string UpdateItem = NewBase + "updateItem";
+        }
+
         public partial class ProbationRoute
         {
             private const string NewBase = BaseAPI + "Probation/";

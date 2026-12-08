@@ -225,6 +225,11 @@ namespace LoqaHR.Access.DbContext
         public DbSet<ProbationModel> Probations { get; set; }
         public DbSet<ProbationEvaluationModel> ProbationEvaluations { get; set; }
         public DbSet<ProbationScoreModel> ProbationScores { get; set; }
+        public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
+        public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
+        public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
+        public DbSet<ProvisioningRequestModel> ProvisioningRequests { get; set; }
+        public DbSet<ProvisioningItemModel> ProvisioningItems { get; set; }
 
         // branches
         public DbSet<BranchModel> Branches { get; set; }
@@ -924,6 +929,17 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<ProbationModel>().HasIndex(x => new { x.UserId, x.Status });
             builder.Entity<ProbationEvaluationModel>().HasOne(x => x.Probation).WithMany(p => p.Evaluations).HasForeignKey(x => x.ProbationId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<ProbationScoreModel>().HasOne(x => x.Evaluation).WithMany(e => e.Scores).HasForeignKey(x => x.EvaluationId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<EmployeeActionRequestModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ExitInterviewModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<HandoverTaskModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProvisioningRequestModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProvisioningItemModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeActionRequestModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<EmployeeActionRequestModel>().HasIndex(x => new { x.Status, x.AppliedAt, x.EffectiveDate });
+            builder.Entity<ExitInterviewModel>().HasIndex(x => new { x.Source, x.SourceId }).IsUnique();
+            builder.Entity<HandoverTaskModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<ProvisioningItemModel>().HasOne(x => x.Request).WithMany(r => r.Items).HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ProvisioningItemModel>().HasIndex(x => new { x.Party, x.Status });
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

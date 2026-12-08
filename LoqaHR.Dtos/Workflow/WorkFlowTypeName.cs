@@ -26,6 +26,8 @@ namespace LoqaHR.Dtos.Workflow
         public const string AttendanceCorrections = "AttendanceCorrections";
         public const string OvertimeRequests = "OvertimeRequests";
         public const string ProbationEvaluations = "ProbationEvaluations";
+        public const string EmployeeActions = "EmployeeActions";
+        public const string ProvisioningRequests = "ProvisioningRequests";
         
         // public const string SalaryCertificateRequestWithSalary = "SalaryCertificateRequestWithSalary";
     }
