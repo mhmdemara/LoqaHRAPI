@@ -23,6 +23,8 @@ using LoqaHR.Services.BankInstallation;
 using LoqaHR.Services.Blogs;
 using LoqaHR.Services.Branch;
 using LoqaHR.Services.RequestTypes;
+using LoqaHR.Services.Organization;
+using LoqaHR.Services.Audit;
 using LoqaHR.Services.Clearance;
 using LoqaHR.Services.Client;
 using LoqaHR.Services.Customers;
@@ -181,6 +183,8 @@ namespace LoqaHRAPI.Extensions
             services.AddTransient<IResignationType, ResignationTypeRepo>();
             services.AddTransient<ILoanType, LoanTypeRepo>();
             services.AddTransient<IExpenseType, ExpenseTypeRepo>();
+            services.AddScoped<IOrganizationService, OrganizationService>();
+            services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddTransient<IAppEmailSender, AppEmailSender>();
             services.AddTransient<IAnnouncementService, AnnouncementService>();
        

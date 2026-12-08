@@ -3,6 +3,9 @@ using LoqaHR.Access.Helper;
 using LoqaHR.Access.Identity;
 using LoqaHR.Access.Models;
 using LoqaHR.Access.Models.Assets;
+using LoqaHR.Access.Models.Audit;
+using LoqaHR.Access.Models.BackgroundJobs;
+using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.Base;
 using LoqaHR.Access.Models.Blogs;
@@ -185,6 +188,18 @@ namespace LoqaHR.Access.DbContext
 
         //Other
         public DbSet<HolidayModel> Holidays { get; set; }
+
+        // Organization structure
+        public DbSet<DepartmentModel> Departments { get; set; }
+        public DbSet<BusinessUnitModel> BusinessUnits { get; set; }
+        public DbSet<JobPositionModel> JobPositions { get; set; }
+
+        // Audit trail (written by SaveChanges, see AuditTrail)
+        public DbSet<AuditLogEntry> AuditLogs { get; set; }
+
+        // Background jobs (outbox + recurring schedule)
+        public DbSet<BackgroundJob> BackgroundJobs { get; set; }
+        public DbSet<RecurringJob> RecurringJobs { get; set; }
 
         // branches
         public DbSet<BranchModel> Branches { get; set; }
@@ -828,6 +843,27 @@ namespace LoqaHR.Access.DbContext
                 relationship.DeleteBehavior = DeleteBehavior.NoAction;
             }
 
+            // ---- Organization structure (codes unique per company)
+            builder.Entity<DepartmentModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<DepartmentModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<DepartmentModel>().HasOne(x => x.Parent).WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<DepartmentModel>().HasOne(x => x.BusinessUnit).WithMany().HasForeignKey(x => x.BusinessUnitId).OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<BusinessUnitModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<BusinessUnitModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<JobPositionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<JobPositionModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<JobPositionModel>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<JobPositionModel>().HasOne(x => x.ReportsTo).WithMany().HasForeignKey(x => x.ReportsToId).OnDelete(DeleteBehavior.NoAction);
+
+            // ---- Audit trail: a company sees its own rows
+            builder.Entity<AuditLogEntry>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AuditLogEntry>().HasIndex(x => new { x.TenantId, x.CreatedAt });
+            builder.Entity<AuditLogEntry>().HasIndex(x => new { x.EntityName, x.EntityId });
+            builder.Entity<AuditLogEntry>().HasIndex(x => x.UserId);
+
+            // ---- Background jobs (platform level: no company filter)
+            builder.ConfigureBackgroundJobs();
+
             base.OnModelCreating(builder);
         }
 
@@ -855,7 +891,7 @@ namespace LoqaHR.Access.DbContext
                 .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified).ToList();
 
             if (!entries.Any())
-                return base.SaveChanges();
+                return SaveWithAudit();
 
             int userId = GetUserID();
             DateTime transactionTime = DateTime.UtcNow;
@@ -896,7 +932,7 @@ namespace LoqaHR.Access.DbContext
                 }
             }
 
-            return base.SaveChanges();
+            return SaveWithAudit();
         }
 
         public override Task<int> SaveChangesAsync(
@@ -907,7 +943,7 @@ namespace LoqaHR.Access.DbContext
                             e.State == EntityState.Modified).ToList();
 
             if (!entries.Any())
-                return base.SaveChangesAsync(cancellationToken);
+                return SaveWithAuditAsync(cancellationToken);
 
             int userId = GetUserID();
             DateTime transactionTime = DateTime.UtcNow;
@@ -947,8 +983,67 @@ namespace LoqaHR.Access.DbContext
                 }
             }
 
-            return base.SaveChangesAsync(cancellationToken);
+            return SaveWithAuditAsync(cancellationToken);
         }
+
+        #region Audit trail
+
+        /// <summary>Saves, then writes one AuditLogs row per changed entity (who, what, old/new values).</summary>
+        private int SaveWithAudit()
+        {
+            var pending = AuditTrail.Collect(ChangeTracker, AuditActor());
+            var result = base.SaveChanges();
+            if (pending.Count > 0)
+            {
+                var logs = AuditTrail.Complete(pending);
+                try
+                {
+                    AuditLogs.AddRange(logs);
+                    base.SaveChanges();
+                }
+                catch
+                {
+                    // the business change is already saved: never fail the request because of its audit row
+                    foreach (var log in logs) Entry(log).State = EntityState.Detached;
+                }
+            }
+            return result;
+        }
+
+        private async Task<int> SaveWithAuditAsync(CancellationToken cancellationToken)
+        {
+            var pending = AuditTrail.Collect(ChangeTracker, AuditActor());
+            var result = await base.SaveChangesAsync(cancellationToken);
+            if (pending.Count > 0)
+            {
+                var logs = AuditTrail.Complete(pending);
+                try
+                {
+                    AuditLogs.AddRange(logs);
+                    await base.SaveChangesAsync(cancellationToken);
+                }
+                catch
+                {
+                    foreach (var log in logs) Entry(log).State = EntityState.Detached;
+                }
+            }
+            return result;
+        }
+
+        private AuditTrail.Actor AuditActor()
+        {
+            var http = httpContext.HttpContext;
+            if (http == null) return new AuditTrail.Actor(null, "system", null, null);
+            var user = http.User;
+            var userId = GetUserID();
+            var name = user?.Identity?.Name
+                ?? user?.Claims.FirstOrDefault(c => c.Type == "username" || c.Type == "email" || c.Type == "name")?.Value;
+            var forwarded = http.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            var ip = !string.IsNullOrWhiteSpace(forwarded) ? forwarded.Split(',')[0].Trim() : http.Connection.RemoteIpAddress?.ToString();
+            return new AuditTrail.Actor(userId == 0 ? null : userId, name, ip, http.Request.Path.Value);
+        }
+
+        #endregion
     }
 
 }

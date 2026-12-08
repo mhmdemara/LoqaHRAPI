@@ -31,13 +31,15 @@ public class WorkflowEngineService : IWorkflowEngineService
 	private readonly IPushNotification _push;
 	private readonly ILogger<WorkflowEngineService>? _logger;
 	private readonly IEnumerable<IWorkflowDecisionHandler> _decisionHandlers;
+	private readonly WorkflowEmailNotifier? _emails;
 
 	private const string NotificationTitle = "Workflow Approval";
 	private const string FallbackRole = "hr";
 
 	public WorkflowEngineService(AppDbContext db, IPushNotification push, ILogger<WorkflowEngineService>? logger = null,
-		IEnumerable<IWorkflowDecisionHandler>? decisionHandlers = null)
+		IEnumerable<IWorkflowDecisionHandler>? decisionHandlers = null, WorkflowEmailNotifier? emails = null)
 	{
+		_emails = emails;
 		_db = db;
 		_push = push;
 		_logger = logger;
@@ -489,6 +491,10 @@ public class WorkflowEngineService : IWorkflowEngineService
 				targets.Add(d);
 		}
 		foreach (var t in targets) await SafePush(t, msg);
+
+		// e-mail too, queued in the background (Workflow:EmailNotifications = false turns it off)
+		if (_emails != null && targets.Count > 0)
+			await _emails.ApprovalNeededAsync(targets, WorkflowEntityRegistry.DisplayName(instance.TargetEntity), requester.Trim());
 	}
 
 	private async Task SafePush(int userId, string message)

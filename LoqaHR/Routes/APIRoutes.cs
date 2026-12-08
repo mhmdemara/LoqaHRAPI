@@ -719,6 +719,56 @@
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class JobPositionRoute
+        {
+            private const string NewBase = BaseAPI + "JobPosition/";
+            public const string GetAll = NewBase + "getAll";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class HolidayRoute
+        {
+            private const string NewBase = BaseAPI + "Holiday/";
+            public const string GetAll = NewBase + "getAll";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class OrganizationRoute
+        {
+            private const string NewBase = BaseAPI + "Organization/";
+            public const string Chart = NewBase + "chart";
+        }
+
+        public partial class AuditLogRoute
+        {
+            private const string NewBase = BaseAPI + "AuditLog/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string EntityNames = NewBase + "entityNames";
+        }
+
+        public partial class BackgroundJobsRoute
+        {
+            private const string NewBase = BaseAPI + "BackgroundJobs/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Stats = NewBase + "stats";
+            public const string Create = NewBase + "create";
+            public const string Retry = NewBase + "retry";
+            public const string RetryDeadLetters = NewBase + "retryDeadLetters";
+            public const string Cancel = NewBase + "cancel";
+            public const string Delete = NewBase + "delete";
+            public const string Recurring = NewBase + "recurring";
+            public const string CreateRecurring = NewBase + "recurring/create";
+            public const string UpdateRecurring = NewBase + "recurring/update";
+            public const string DeleteRecurring = NewBase + "recurring/delete";
+            public const string TriggerRecurring = NewBase + "recurring/trigger";
+        }
+
         public partial class Department
         {
             private const string NewBase = BaseAPI + "Department/";
