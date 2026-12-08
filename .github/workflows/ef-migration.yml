@@ -30,8 +30,10 @@ jobs:
           echo "value=$NAME" >> "$GITHUB_OUTPUT"
       - name: Add migration
         run: |
+          dotnet restore LoqaHR.slnx
+          dotnet build LoqaHR/LoqaHR.API.csproj --no-restore
           dotnet tool install --global dotnet-ef --version 10.*
-          dotnet ef migrations add "${{ steps.name.outputs.value }}" --project LoqaHR.Access --startup-project LoqaHR
+          dotnet ef migrations add "${{ steps.name.outputs.value }}" --project LoqaHR.Access --startup-project LoqaHR --no-build
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
