@@ -7,6 +7,7 @@ using LoqaHR.Access.Models.Audit;
 using LoqaHR.Access.Models.BackgroundJobs;
 using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Attendance;
+using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
 using LoqaHR.Access.Models.Blogs;
 using LoqaHR.Access.Models.Chat;
@@ -215,6 +216,15 @@ namespace LoqaHR.Access.DbContext
         public DbSet<ShiftRotationModel> ShiftRotations { get; set; }
         public DbSet<ShiftRotationDayModel> ShiftRotationDays { get; set; }
         public DbSet<ShiftAssignmentModel> ShiftAssignments { get; set; }
+
+        // employee lifecycle
+        public DbSet<EmployeeDocumentTypeModel> EmployeeDocumentTypes { get; set; }
+        public DbSet<EmployeeDocumentModel> EmployeeDocuments { get; set; }
+        public DbSet<EmployeeContractModel> EmployeeContracts { get; set; }
+        public DbSet<ProbationCriterionModel> ProbationCriteria { get; set; }
+        public DbSet<ProbationModel> Probations { get; set; }
+        public DbSet<ProbationEvaluationModel> ProbationEvaluations { get; set; }
+        public DbSet<ProbationScoreModel> ProbationScores { get; set; }
 
         // branches
         public DbSet<BranchModel> Branches { get; set; }
@@ -897,6 +907,23 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<ShiftAssignmentModel>().HasIndex(x => new { x.UserId, x.StartDate });
             builder.Entity<ScheduleModel>().HasIndex(x => x.ShiftAssignmentId);
             builder.Entity<WorkflowStepInstance>().HasIndex(x => new { x.Status, x.DueAt });
+
+            // employee lifecycle
+            builder.Entity<EmployeeDocumentTypeModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeDocumentModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeContractModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProbationCriterionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProbationModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProbationEvaluationModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ProbationScoreModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeDocumentModel>().HasOne(x => x.DocumentType).WithMany().HasForeignKey(x => x.DocumentTypeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EmployeeDocumentModel>().HasIndex(x => new { x.UserId, x.DocumentTypeId });
+            builder.Entity<EmployeeDocumentModel>().HasIndex(x => x.ExpiryDate);
+            builder.Entity<EmployeeContractModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<EmployeeContractModel>().HasIndex(x => x.EndDate);
+            builder.Entity<ProbationModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<ProbationEvaluationModel>().HasOne(x => x.Probation).WithMany(p => p.Evaluations).HasForeignKey(x => x.ProbationId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ProbationScoreModel>().HasOne(x => x.Evaluation).WithMany(e => e.Scores).HasForeignKey(x => x.EvaluationId).OnDelete(DeleteBehavior.Cascade);
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

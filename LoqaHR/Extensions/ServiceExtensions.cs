@@ -192,6 +192,14 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Attendance.ITimesheetService, LoqaHR.Services.Attendance.TimesheetService>();
             services.AddScoped<LoqaHR.Services.Attendance.IShiftRotationService, LoqaHR.Services.Attendance.ShiftRotationService>();
             services.AddScoped<LoqaHR.Services.Workflow.IWorkflowSlaService, LoqaHR.Services.Workflow.WorkflowSlaService>();
+            // Phase 1: employee lifecycle
+            services.AddScoped<LoqaHR.Services.Employee.IEmployeeDocumentType, LoqaHR.Services.Employee.EmployeeDocumentTypeRepo>();
+            services.AddScoped<LoqaHR.Services.Employee.IProbationCriterion, LoqaHR.Services.Employee.ProbationCriterionRepo>();
+            services.AddScoped<LoqaHR.Services.Employee.IEmployeeRecordsService, LoqaHR.Services.Employee.EmployeeRecordsService>();
+            services.AddScoped<LoqaHR.Services.Employee.IProbationService, LoqaHR.Services.Employee.ProbationService>();
+            services.AddScoped<LoqaHR.Services.Employee.ProbationWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProbationWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Employee.ProbationWorkflow>());
             services.AddScoped<LoqaHR.Services.Attendance.AttendanceWorkflow>();
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());

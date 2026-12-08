@@ -169,6 +169,10 @@ public class RecruitmentDocumentsRepo : IRecruitmentDocumentsRepo
                 return await PreEmploymentAsync(s, id, false);
             case RecruitmentEntity.OnboardingTask:
                 return await OnboardingAsync(s, id);
+            // employee records have their own endpoints and rules (EmployeeRecordsController)
+            case RecruitmentEntity.EmployeeDocument:
+            case RecruitmentEntity.EmployeeContract:
+                return false;
             default:
                 return s.IsHrAdmin;
         }
