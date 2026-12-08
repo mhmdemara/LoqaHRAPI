@@ -139,6 +139,15 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "00:30",   // 03:30 Riyadh
                 Payload = "{}",
             },
+            // documents / contracts / probations about to end: employee, manager and one HR e-mail
+            new RecurringJobSeed
+            {
+                Name = "employee-expiry-alerts",
+                JobType = "employee.expiry-alerts",
+                Queue = "notifications",
+                DailyAtUtc = "05:00",   // 08:00 Riyadh
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
