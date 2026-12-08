@@ -305,6 +305,72 @@
 
         }
 
+        public partial class LeaveTypeRoute
+        {
+            private const string NewBase = BaseAPI + "LeaveType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class TravelTypeRoute
+        {
+            private const string NewBase = BaseAPI + "TravelType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class TrainingTypeRoute
+        {
+            private const string NewBase = BaseAPI + "TrainingType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class ResignationTypeRoute
+        {
+            private const string NewBase = BaseAPI + "ResignationType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class LoanTypeRoute
+        {
+            private const string NewBase = BaseAPI + "LoanType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class ExpenseTypeRoute
+        {
+            private const string NewBase = BaseAPI + "ExpenseType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
         public partial class TimeKeeperRoute
         {
             private const string NewBase = BaseAPI + "TimeKeeper/";

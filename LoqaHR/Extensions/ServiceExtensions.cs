@@ -22,6 +22,7 @@ using LoqaHR.Services.Auth;
 using LoqaHR.Services.BankInstallation;
 using LoqaHR.Services.Blogs;
 using LoqaHR.Services.Branch;
+using LoqaHR.Services.RequestTypes;
 using LoqaHR.Services.Clearance;
 using LoqaHR.Services.Client;
 using LoqaHR.Services.Customers;
@@ -174,6 +175,12 @@ namespace LoqaHRAPI.Extensions
             services.AddTransient<IWorkerBank, WorkerBankRepo>();
             services.AddTransient<ITransferWorker, TransferWorkerRepo>();
             services.AddTransient<IPermissionType, PermissionTypeRepo>();
+            services.AddTransient<ILeaveType, LeaveTypeRepo>();
+            services.AddTransient<ITravelType, TravelTypeRepo>();
+            services.AddTransient<ITrainingType, TrainingTypeRepo>();
+            services.AddTransient<IResignationType, ResignationTypeRepo>();
+            services.AddTransient<ILoanType, LoanTypeRepo>();
+            services.AddTransient<IExpenseType, ExpenseTypeRepo>();
             services.AddTransient<IAppEmailSender, AppEmailSender>();
             services.AddTransient<IAnnouncementService, AnnouncementService>();
        
