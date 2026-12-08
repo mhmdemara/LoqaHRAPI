@@ -1,0 +1,19 @@
+﻿namespace LoqaHR.Dtos.RequestTypes
+{
+    /// <summary>Resignation type row returned by ResignationType/getall and ResignationType/getbyid.</summary>
+    public class ResignationTypeDetailsDto : UpdateResignationType
+    {
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+    }
+
+    public class UpdateResignationType : CreateResignationType
+    {
+        public int Id { get; set; }
+    }
+
+    public class CreateResignationType
+    {
+        public string Name { get; set; } = "";
+    }
+}
