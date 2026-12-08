@@ -185,6 +185,14 @@ namespace LoqaHRAPI.Extensions
             services.AddTransient<IExpenseType, ExpenseTypeRepo>();
             services.AddScoped<IOrganizationService, OrganizationService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
+            // Phase 1: time & attendance
+            services.AddScoped<LoqaHR.Services.Attendance.WorkCalendar>();
+            services.AddScoped<LoqaHR.Services.Attendance.IAttendanceCorrectionService, LoqaHR.Services.Attendance.AttendanceCorrectionService>();
+            services.AddScoped<LoqaHR.Services.Attendance.IOvertimeRequestService, LoqaHR.Services.Attendance.OvertimeRequestService>();
+            services.AddScoped<LoqaHR.Services.Attendance.ITimesheetService, LoqaHR.Services.Attendance.TimesheetService>();
+            services.AddScoped<LoqaHR.Services.Attendance.AttendanceWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());
             services.AddTransient<IAppEmailSender, AppEmailSender>();
             services.AddTransient<IAnnouncementService, AnnouncementService>();
        
