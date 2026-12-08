@@ -1,0 +1,320 @@
+﻿using CorePush.Google;
+using CorePush.Interfaces;
+using LoqaHR.ERPBasicCofig.Interfaces;
+using LoqaHR.ERPBasicCofig.Services;
+using LoqaHR.ERPIntegration.Interfaces;
+using LoqaHR.ERPIntegration.Services;
+using LoqaHR.Core.Restriction;
+using LoqaHR.Core.SASettings;
+using LoqaHR.Core.Services.Notification;
+using LoqaHR.Core.Services.Push;
+using LoqaHR.Core.Services.PushNotification;
+using LoqaHR.Core.Settings;
+using LoqaHR.Core.SharedModels;
+using LoqaHR.Core.SMS;
+using LoqaHR.Access.DbContext;
+using LoqaHR.Access.Identity;
+using LoqaHR.Access.Tenant;
+using LoqaHR.Services.Announcement;
+using LoqaHR.Services.Asset;
+using LoqaHR.Services.Attendance;
+using LoqaHR.Services.Auth;
+using LoqaHR.Services.BankInstallation;
+using LoqaHR.Services.Blogs;
+using LoqaHR.Services.Branch;
+using LoqaHR.Services.Clearance;
+using LoqaHR.Services.Client;
+using LoqaHR.Services.Customers;
+using LoqaHR.Services.Dashboard;
+using LoqaHR.Services.Device;
+using LoqaHR.Services.EmailSender;
+using LoqaHR.Services.Employee;
+using LoqaHR.Services.Evaluation360;
+using LoqaHR.Services.ExitVisa;
+using LoqaHR.Services.Expense;
+using LoqaHR.Services.ImportData;
+using LoqaHR.Services.JWT;
+using LoqaHR.Services.Leave;
+using LoqaHR.Services.LeaveJours;
+using LoqaHR.Services.Loan;
+using LoqaHR.Services.Logger;
+using LoqaHR.Services.MobileAppSetup;
+using LoqaHR.Services.Notification;
+using LoqaHR.Services.Permission;
+using LoqaHR.Services.Recruitment;
+using LoqaHR.Services.Relatives;
+using LoqaHR.Services.Resignation;
+using LoqaHR.Services.ReviewBalances;
+using LoqaHR.Services.Salaries;
+using LoqaHR.Services.SalaryCertificate;
+using LoqaHR.Services.Schedule;
+using LoqaHR.Services.Settings;
+using LoqaHR.Services.Tenant;
+using LoqaHR.Services.TimeKeeper;
+using LoqaHR.Services.Todo;
+using LoqaHR.Services.Training;
+using LoqaHR.Services.TransferWorker;
+using LoqaHR.Services.Travel;
+using LoqaHR.Services.Visit;
+using LoqaHR.Services.WorkerBank;
+using LoqaHR.Services.WorkerCertificate;
+using LoqaHR.Services.WorkerCourses;
+using LoqaHR.Services.WorkerEducation;
+using LoqaHR.Services.WorkerExperience;
+using LoqaHR.Services.WorkerSkills;
+using LoqaHR.Services.Workflow;
+using ESSWebPortal.Core.SuperAdmin;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.EntityFrameworkCore;
+
+namespace LoqaHRAPI.Extensions
+{
+    public static class ServiceExtensions
+    {
+
+        public static void ConfigureFCM(this IServiceCollection services, IConfiguration config)
+        {
+            var section = config.GetSection("FcmSettings");
+            var settings = new FcmSettings();
+            section.Bind(settings);
+            services.AddHttpClient<FcmSender>();
+
+            services.AddSingleton(settings);
+
+        }
+        public static void ConfigureCors(this IServiceCollection services)
+        {
+            services.AddCors(options =>
+            {
+                options.AddPolicy("CorsPolicy",
+                    builder => builder.AllowAnyOrigin()
+                    .AllowAnyMethod()
+                    .AllowAnyHeader());
+            });
+        }
+
+        public static void ConfigureTwilio(this IServiceCollection services, IConfiguration config)
+        {
+            var twilioSection = config.GetSection("Twilio");
+            var twilioSettings = new TwilioSettings();
+            twilioSection.Bind(twilioSettings);
+            services.AddSingleton(twilioSettings);
+        }
+
+        public static void ConfigureIISIntegration(this IServiceCollection services)
+        {
+            services.Configure<IISOptions>(options =>
+            {
+
+            });
+        }
+
+        public static void ConfigureLoggerService(this IServiceCollection services)
+        {
+            services.AddSingleton<ILoggerManager, LoggerManager>();
+        }
+
+        public static void ConfigureMSSqlContext(this IServiceCollection services, IConfiguration config)
+        {
+            var connectionString = config.GetConnectionString("Default");
+
+            services.AddDbContext<AppDbContext>(opt =>
+            {
+                opt.UseSqlServer(connectionString + ";TrustServerCertificate=True",
+                    x =>
+                    {
+                        x.MigrationsAssembly(
+               typeof(AppDbContext).Assembly.GetName().Name!);
+
+                        x.EnableRetryOnFailure();
+                    });
+            });
+        }
+
+        public static void ConfigureMySqlContext(this IServiceCollection services, IConfiguration config)
+        {
+            var connectionString = config.GetConnectionString("MySqlConnection");
+
+            services.AddDbContext<AppDbContext>(opt =>
+            {
+                opt.UseMySQL(connectionString);
+            });
+        }
+        public static void ConfigureRepository(this IServiceCollection services)
+        {
+            services.AddScoped<JWTManager>();
+            services.AddTransient<IAuthentication, AuthenticationRepo>();
+            services.AddTransient<IScheduleManager, ScheduleRepo>();
+            services.AddTransient<IDevice, DeviceRepo>();
+            services.AddTransient<IUser, UserRepo>();
+            services.AddTransient<ILeave, LeaveRepo>();
+            services.AddTransient<ITraining, TrainingRepo>();
+            services.AddTransient<IExitVisa, ExitVisaRepo>();
+
+            services.AddTransient<ILeaveJourSrvs, LeaveJourSrvs>();
+
+            services.AddTransient<IFcmSender, FcmSenderRepo>();
+            services.AddTransient<IRelatives, RelativesRepo>();
+            services.AddTransient<IResignation, ResignationRepo>();
+            services.AddTransient<IReviewBalances, ReviewBalancesRepo>();
+            services.AddTransient<IWorkerSkills, WorkerSkillsRepo>();
+            services.AddTransient<IWorkerCourses, WorkerCoursesRepo>();
+            services.AddTransient<IWorkerEducation, WorkerEducationRepo>();
+            services.AddTransient<IWorkerCertificate, WorkerCertificateRepo>();
+            services.AddTransient<IWorkerExperience, WorkerExperienceRepo>();
+            services.AddTransient<ILoan, LoanRepo>();
+            services.AddTransient<IPermission, PermissionRepo>();
+            services.AddTransient<IExpense, ExpenseService>();
+            services.AddTransient<IClient, ClientService>();
+            services.AddTransient<ISMS, SMSService>();
+            services.AddTransient<ISettings, SettingsService>();
+            services.AddTransient<ITodo, TodoRepo>();
+            services.AddTransient<IBankInstallation, BankInstallationRepo>();
+            services.AddTransient<IWorkerBank, WorkerBankRepo>();
+            services.AddTransient<ITransferWorker, TransferWorkerRepo>();
+            services.AddTransient<IPermissionType, PermissionTypeRepo>();
+            services.AddTransient<IAppEmailSender, AppEmailSender>();
+            services.AddTransient<IAnnouncementService, AnnouncementService>();
+       
+            services.AddTransient<ITenantService, TenantServiceRepo>();
+            
+            services.AddTransient<ISalaries, SalariesRepo>();
+            services.AddTransient<IImportService, ImportService>();
+
+            services.AddTransient<IMobileAppSetup, MobileAppSetupRepo>();
+
+            services.AddTransient<ITimeKeeper, TimeKeeperRepo>();
+
+            services.AddTransient<ISalaryCertificate, SalaryCertificateRepo>();
+            services.AddTransient<ITravel, TravelRepo>();
+            services.AddTransient<IERPClient, ERPClient>();
+            services.AddTransient<IERPAuthenticate, ERPAuthenticate>();
+            services.AddTransient<IERPSrvs, ERPSrvs>();
+
+            //services.AddTransient<ILoqaHR.Services, LoqaHR.Services>();
+            services.AddTransient<IVisit, VisitService>();
+            services.AddTransient<IClearance, ClearanceRepo>();
+
+            services.AddTransient<INotification, NotificationService>();
+            services.AddSingleton<IPush, PushService>();
+            //services.AddTransient<LoqaHR.Core.Services.PushNotification.IPushNewNotification, PushNotificationService>();
+            services.AddTransient<IPushNotification, NotificationRepo>();
+             
+            services.AddTransient<IDbSettings, DbSettingsService>();
+            services.AddSingleton<ITenant, TenantService>();
+            services.AddTransient<IRestriction, RestrictionService>();
+
+            services.AddTransient<IEmployeeService, EmployeeService>();
+            services.AddTransient<ICustomerService, CustomerService>();
+          
+            // Branch
+            services.AddScoped<IBranchService, BranchService>();
+
+            services.AddScoped<IAttendanceValidator, AttendanceValidator>();
+
+           
+            // workflow services
+            services.AddScoped<IWorkflowEngineService, WorkflowEngineService>();
+            services.AddScoped<IApprovalService, ApprovalService>();
+            services.AddScoped<IWorkflowTypeService, WorkflowTypeService>();
+            services.AddScoped<IWorkflowDelegationService, WorkflowDelegationService>();
+
+            services.AddScoped<IBlogService, BlogService>();
+
+            services.AddTransient<IDbSettings, DbSettingsService>();
+            services.AddTransient<ISASettings, SASettingsService>();
+
+
+            services.AddScoped<IEvaluation360Setup, Evaluation360SetupRepo>();
+            services.AddScoped<IEvaluation360Cycle, Evaluation360CycleRepo>();
+            services.AddScoped<IEvaluation360Rater, Evaluation360RaterRepo>();
+            services.AddScoped<IEvaluation360Report, Evaluation360ReportRepo>();
+
+            #region Recruitment
+
+            services.AddScoped<RecruitmentCore>();
+            services.AddScoped<IManpowerPlanRepo, ManpowerPlanRepo>();
+            services.AddScoped<IRequisitionRepo, RequisitionRepo>();
+            services.AddScoped<IJobOpeningRepo, JobOpeningRepo>();
+            services.AddScoped<ICandidateRepo, CandidateRepo>();
+            services.AddScoped<IApplicationRepo, ApplicationRepo>();
+            services.AddScoped<IRecruitmentDocumentsRepo, RecruitmentDocumentsRepo>();
+            services.AddScoped<IPortalRepo, PortalRepo>();
+            services.AddScoped<IRecruitmentFileService, RecruitmentFileService>();
+            services.AddSingleton<ICandidateTokenService, CandidateTokenService>();
+            // requisitions in the approvals inbox (ApprovalService "default:" branch)
+            services.AddScoped<IWorkflowRequestDetailsProvider, RequisitionWorkflowDetails>();
+
+            services.AddScoped<IAssetService, AssetService>();
+
+
+            // batch 2: screening, interviews, assessments, selection, offers
+            services.AddScoped<IScreeningRepo, ScreeningRepo>();
+            services.AddScoped<IInterviewRepo, InterviewRepo>();
+            services.AddScoped<IAssessmentRepo, AssessmentRepo>();
+            services.AddScoped<ISelectionRepo, SelectionRepo>();
+            services.AddScoped<IOfferRepo, OfferRepo>();
+            services.AddScoped<RecruitmentMessaging>();
+            services.AddScoped<IWorkflowRequestDetailsProvider, SelectionWorkflowDetails>();      // recommendations + offers in the inbox
+            services.AddScoped<IWorkflowDecisionHandler, RecruitmentDecisionHandler>();          // follow-up of the approvals
+            services.AddSingleton(sp =>
+            {
+                var cfg = sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+                // binds the whole "Recruitment" section (batch 3: Erp, OnboardingEscalationDays, RetentionMonths, SlaDays)
+                var settings = cfg.GetSection("Recruitment").Get<RecruitmentSettings>() ?? new RecruitmentSettings();
+                return settings;   // TimeZone e.g. "Egypt Standard Time" (Windows) / "Africa/Cairo" (Linux); PortalBaseUrl = Angular site; ApiBaseUrl = .../api/v1
+            });
+
+            // batch 3: pre-employment, hiring + ERP, onboarding, talent pool, message templates, reports, background jobs
+            services.AddScoped<PreEmploymentRepo>();
+            services.AddScoped<IPreEmploymentRepo>(sp => sp.GetRequiredService<PreEmploymentRepo>());
+            services.AddScoped<OnboardingRepo>();
+            services.AddScoped<IOnboardingRepo>(sp => sp.GetRequiredService<OnboardingRepo>());
+            services.AddScoped<HiringRepo>();
+            services.AddScoped<IHiringRepo>(sp => sp.GetRequiredService<HiringRepo>());
+            services.AddScoped<ITalentPoolRepo, TalentPoolRepo>();
+            services.AddScoped<IMessageTemplateRepo, MessageTemplateRepo>();
+            services.AddScoped<IReportsRepo, ReportsRepo>();
+            services.AddScoped<RecruitmentJobs>();
+            services.AddHttpClient<IErpClient, HttpErpClient>();                     // push mode (Recruitment:Erp:Mode = Push / Both)
+            services.AddHostedService<RecruitmentJobsHostedService>();
+
+            services.AddSingleton(sp =>
+            {
+                var env = sp.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+                var cfg = sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+                var folder = cfg["Recruitment:FilesFolder"];
+                return new RecruitmentFileOptions
+                {
+                    RootFolder = string.IsNullOrWhiteSpace(folder) ? System.IO.Path.Combine(env.ContentRootPath, "App_Data", "RecruitmentFiles") : folder,
+                    MaxBytes = long.TryParse(cfg["Recruitment:MaxFileBytes"], out var max) && max > 0 ? max : 5 * 1024 * 1024
+                };
+            });
+            #endregion
+        }
+
+        public static void ConfigureIdentity(this IServiceCollection services)
+        {
+            services.AddIdentity<AppUser, AppRole>(opt =>
+            {
+                opt.Password.RequiredLength = 6;
+                opt.Password.RequireNonAlphanumeric = false;
+                opt.Password.RequireUppercase = false;
+                opt.Password.RequireLowercase = false;
+                opt.SignIn.RequireConfirmedAccount = false;
+            }).AddEntityFrameworkStores<AppDbContext>().AddDefaultTokenProviders();
+
+        }
+
+        public static void ConfigureSignalR(this IServiceCollection services)
+        {
+            services.AddSignalR();
+            services.AddResponseCompression(options =>
+            {
+                options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[] { "application/octet-stream" });
+            });
+        }
+
+    }
+}

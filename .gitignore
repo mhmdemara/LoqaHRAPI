@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Google Firebase Service Account
+LoqaHR/FCMServiceAccount.json
+
+# Local secrets
+LoqaHR/appsettings.Development.json

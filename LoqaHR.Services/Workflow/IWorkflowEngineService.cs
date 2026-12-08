@@ -1,0 +1,24 @@
+using System.Threading.Tasks;
+using LoqaHR.Access.Dtos;
+using LoqaHR.Dtos.Workflow;
+
+namespace LoqaHR.Services.Workflow;
+
+public interface IWorkflowEngineService
+{
+	/// <summary>Unchanged signature (used by all request repos).</summary>
+	Task<ResponseDTO> StartWorkflowAsync(string entityName, int entityId, int requesterUserId, int? managerUserId);
+
+	Task<ResponseDTO> MoveToNextStepAsync(ApproveRejectDto model, int approvedByUserId);
+
+	Task<ResponseDTO> RejectWorkflow(ApproveRejectDto model, int approvedByUserId);
+
+	/// <summary>NEW: can this user approve / reject the step (assignee, role, delegate, HR override)?</summary>
+	Task<WorkflowActorCheck> CheckCanActAsync(int stepInstanceId, int userId);
+
+	/// <summary>
+	/// NEW (recruitment): the requester / HR cancels a request that is still waiting for approval.
+	/// Pending steps become Canceled, the instance Canceled and the request gets RequestStatus.Cancelled.
+	/// </summary>
+	Task<ResponseDTO> CancelWorkflowAsync(string entityName, int entityId, int userId, string? reason);
+}

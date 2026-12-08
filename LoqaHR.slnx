@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="LoqaHR.Access/LoqaHR.Access.csproj" />
+  <Project Path="LoqaHR.Core/LoqaHR.Core.csproj" />
+  <Project Path="LoqaHR.Dtos/LoqaHR.Dtos.csproj" />
+  <Project Path="LoqaHR.ERPBasicCofig/LoqaHR.ERPBasicCofig.csproj" />
+  <Project Path="LoqaHR.ERPIntegration/LoqaHR.ERPIntegration.csproj" />
+  <Project Path="LoqaHR.Services/LoqaHR.Services.csproj" />
+  <Project Path="LoqaHR/LoqaHR.API.csproj" />
+</Solution>

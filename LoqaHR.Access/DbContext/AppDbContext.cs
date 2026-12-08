@@ -1,0 +1,954 @@
+﻿using LoqaHR.Access.Enum;
+using LoqaHR.Access.Helper;
+using LoqaHR.Access.Identity;
+using LoqaHR.Access.Models;
+using LoqaHR.Access.Models.Assets;
+using LoqaHR.Access.Models.Attendance;
+using LoqaHR.Access.Models.Base;
+using LoqaHR.Access.Models.Blogs;
+using LoqaHR.Access.Models.Chat;
+using LoqaHR.Access.Models.Customers;
+using LoqaHR.Access.Models.Evaluation360;
+using LoqaHR.Access.Models.HRModels;
+using LoqaHR.Access.Models.Leave;
+using LoqaHR.Access.Models.LeaveJour;
+using LoqaHR.Access.Models.Recruitment;
+using LoqaHR.Access.Models.RequestsType;
+using LoqaHR.Access.Models.WorkerRequestsModel;
+using LoqaHR.Access.Models.WorkFlow;
+using LoqaHR.Access.Tenant;
+using LoqaHR.Access.Tenant.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace LoqaHR.Access.DbContext
+{
+    public class AppDbContext : IdentityDbContext<AppUser, AppRole, int>
+    {
+        private int? tenantId;
+        private readonly ITenant? _tenantGetter;
+        protected readonly IHttpContextAccessor httpContext;
+
+        public AppDbContext( DbContextOptions<AppDbContext> options, ITenant? tenantGetter, IHttpContextAccessor? httpContextAccessor)
+    : base(options)
+        {
+            _tenantGetter = tenantGetter;
+            tenantId = tenantGetter?.SetDefualtTenant();
+            httpContext = httpContextAccessor ?? new HttpContextAccessor();
+        }
+
+
+        #region Models
+        //tenants
+        public DbSet<PushTokenModel>? PushTokens { get; set; }
+
+        public DbSet<OrderModel> Orders { get; set; }
+
+        public DbSet<TenantModel> Tenants { get; set; }
+
+        public DbSet<PlanModel> Plans { get; set; }
+
+        public DbSet<TenantSubscriptionModel> TenantSubscriptions { get; set; }
+
+        //Settings
+        public DbSet<SettingsModel> AppSettings { get; set; }
+        public DbSet<ApplicationSetting> ApplicationSettings { get; set; }
+
+        public DbSet<SASettingsModel> SASettings { get; set; }
+
+        public DbSet<AzureConfigurationModel> AzureConfiguration { get; set; }
+
+        //Expenses
+        public DbSet<ExpenseTypeModel> ExpenseTypes { get; set; }
+        public DbSet<ExpenseRequestModel> ExpenseRequests { get; set; }
+
+        //Document
+        public DbSet<DocumentTypeModel>? DocumentTypes { get; set; }
+        public DbSet<DocumentRequestModel>? DocumentRequests { get; set; }
+
+        //Attedance
+        public DbSet<AttendanceModel>? Attendances { get; set; }
+        public DbSet<TrackingModel>? Trackings { get; set; }
+
+       
+        public DbSet<AttendanceRule>? AttendanceRule { get; set; }
+       // public DbSet<AttendanceModel>? Attendances { get; set; }
+
+
+        public DbSet<VisitModel>? Visits { get; set; }
+
+        //Leave
+        public DbSet<LeaveTypeModel>? LeaveTypes { get; set; }
+        public DbSet<LeaveRequestModel>? LeaveRequests { get; set; }
+
+        public DbSet<PermissionTypeModel>? PermissionType { get; set; }
+        public DbSet<PermissionRequestModel>? PermissionRequest { get; set; }
+
+        public DbSet<TimeKeeperModel>? TimeKeeper { get; set; }
+
+        public DbSet<SalaryCertificateModel>? SalaryCertificate { get; set; }
+
+        public DbSet<SalaryReportModel>? SalaryReport { get; set; }
+
+
+        public virtual DbSet<BlogPage> BlogPage { get; set; }
+        public DbSet<LetterTypeModel>? LetterType { get; set; }
+
+        //Training
+        public DbSet<TrainingTypeModel>? TrainingType { get; set; }
+        public DbSet<TrainingRequestModel>? TrainingRequest { get; set; }
+
+        //Loan
+        public DbSet<LoanTypeModel>? LoanType { get; set; }
+        public DbSet<LoanRequestModel>? LoanRequests { get; set; }
+
+
+        //Resignation
+        public DbSet<ResignationTypeModel>? ResignationType { get; set; }
+        public DbSet<ResignationRequestModel>? ResignationRequest { get; set; }
+
+        //Travel
+        public DbSet<TravelTypeModel>? TravelType { get; set; }
+        public DbSet<TravelRequestModel>? TravelRequest { get; set; }
+
+
+        //Customer Payment
+        public DbSet<CustomerReceipts>? CustomerReceipts { get; set; }
+        public DbSet<MethodOfPayment>? MethodOfPayment { get; set; }
+
+
+        //Travel
+        public DbSet<HRMWorkerSkillsModel>? HRMWorkerSkills { get; set; }
+        public DbSet<RatingLevelModel>? HRMRatingLevel { get; set; }
+
+        public DbSet<VisaExitRequestModel>? MZYExitVisa { get; set; }
+
+        public DbSet<ClearanceRequestModel>? MZYClearance { get; set; }
+
+        public DbSet<LeaveTracker>? LeaveTracker { get; set; }
+
+        public DbSet<LeaveJour>? LeaveJour { get; set; }
+
+        public DbSet<LeaveJourLines>? LeaveJourLines { get; set; }
+
+        public DbSet<TodoModel>? TodoModel { get; set; }
+
+        public DbSet<BankInstallationModel>? BankInstallation { get; set; }
+
+        public DbSet<WorkerBankModel>? WorkerBank { get; set; }
+
+        public DbSet<TransferWorkerModel>? TransferWorker { get; set; }
+        public DbSet<RelativesRequestModel>? Relatives { get; set; }
+        public DbSet<HRMSkillsModel>? HRMSkills { get; set; }
+
+        public DbSet<AnnouncementModel>? AnnouncementTbl { get; set; }
+        
+        //Worker Courses
+        public DbSet<HRMWorkerCoursesModel>? HRMWorkerCourses { get; set; }
+        public DbSet<HRMCoursesModel>? HRMCourses { get; set; }
+
+        //Worker Certificate
+        public DbSet<HRMWorkerCertificateModel>? HRMWorkerCertificate { get; set; }
+        public DbSet<HRMCertificateTypeModel>? HRMCertificateType { get; set; }
+
+        public DbSet<HR_SalaryModel>? SalaryModel { get; set; }
+        public DbSet<HR_SalaryDetailsModel>? SalaryDetailsModel { get; set; }
+        //Notifications
+        public DbSet<NotificationModel>? Notifications { get; set; }
+
+        //Worker Experience
+        public DbSet<HRMWorkerExperienceModel>? HRMWorkerExperience { get; set; }
+
+        //Schedule & Client
+        public DbSet<ScheduleModel>? Schedules { get; set; }
+
+        public DbSet<ScheduleLinesModel>? ScheduleLines { get; set; }
+        public DbSet<ClientModel>? Clients { get; set; }
+
+        //Schedule & Client
+        public DbSet<HRMWorkerEducationModel>? HRMWorkerEducation { get; set; }
+        public DbSet<HRMEducationLevelModel>? HRMEducationLevel { get; set; }
+
+        //Account
+        public DbSet<ResetPasswordModel>? ResetPassword { get; set; }
+
+        //Chats
+        public DbSet<TeamModel> Teams { get; set; }
+
+        public DbSet<ChatStatusModel> ChatStatus { get; set; }
+
+        public DbSet<ChatModel> Chats { get; set; }
+
+        //Device
+        public DbSet<UserDeviceModel>? UserDevices { get; set; }
+
+        //Other
+        public DbSet<HolidayModel> Holidays { get; set; }
+
+        // branches
+        public DbSet<BranchModel> Branches { get; set; }
+
+        public DbSet<UserBranchsModel> UserBranches { get; set; }
+
+        #region Workflow
+        public DbSet<WorkflowType> WorkflowTypes { get; set; }
+        public DbSet<WorkflowStep> WorkflowSteps { get; set; }
+        public DbSet<WorkflowInstance> WorkflowInstances { get; set; }
+        public DbSet<WorkflowStepInstance> WorkflowStepInstances { get; set; }
+
+        public DbSet<WorkflowDelegation> WorkflowDelegations { get; set; }
+
+        #endregion
+        public DbSet<EmailConfigModel> EmailConfig { get; set; }
+
+        public DbSet<RefreshTokenModel> RefreshTokenTbl { get; set; }
+
+        #region Evaluation 
+        public DbSet<EvalCompetencyModel> EvalCompetencies { get; set; }
+        public DbSet<EvalQuestionModel> EvalQuestions { get; set; }
+        public DbSet<EvalTemplateModel> EvalTemplates { get; set; }
+        public DbSet<EvalTemplateJobModel> EvalTemplateJobs { get; set; }
+        public DbSet<EvalTemplateQuestionModel> EvalTemplateQuestions { get; set; }
+        public DbSet<EvalTemplateRaterRuleModel> EvalTemplateRaterRules { get; set; }
+        public DbSet<EvalCycleModel> EvalCycles { get; set; }
+        public DbSet<EvalParticipantModel> EvalParticipants { get; set; }
+        public DbSet<EvalAssignmentModel> EvalAssignments { get; set; }
+        public DbSet<EvalAnswerModel> EvalAnswers { get; set; }
+        #endregion
+
+        #region Recruitment Tables
+        public DbSet<ManpowerPlanModel> ManpowerPlans { get; set; }
+        public DbSet<ManpowerPlanLineModel> ManpowerPlanLines { get; set; }
+        public DbSet<JobRequisitionModel> JobRequisitions { get; set; }
+        public DbSet<JobOpeningModel> JobOpenings { get; set; }
+        public DbSet<JobOpeningChannelModel> JobOpeningChannels { get; set; }
+        public DbSet<CandidateModel> Candidates { get; set; }
+        public DbSet<CandidateEducationModel> CandidateEducations { get; set; }
+        public DbSet<CandidateExperienceModel> CandidateExperiences { get; set; }
+        public DbSet<CandidateSkillModel> CandidateSkills { get; set; }
+        public DbSet<JobApplicationModel> JobApplications { get; set; }
+        public DbSet<JobApplicationNoteModel> JobApplicationNotes { get; set; }
+        public DbSet<RecruitmentFileModel> RecruitmentFiles { get; set; }
+        public DbSet<RecruitmentAuditModel> RecruitmentAudit { get; set; }
+        public DbSet<RecruitmentSequenceModel> RecruitmentSequences { get; set; }
+        public DbSet<CandidateLoginCodeModel> CandidateLoginCodes { get; set; }
+        // batch 2
+        public DbSet<ScreeningTemplateModel> ScreeningTemplates { get; set; }
+        public DbSet<ScreeningCriterionModel> ScreeningCriteria { get; set; }
+        public DbSet<ApplicationScreeningModel> ApplicationScreenings { get; set; }
+        public DbSet<ApplicationScreeningScoreModel> ApplicationScreeningScores { get; set; }
+        public DbSet<InterviewModel> Interviews { get; set; }
+        public DbSet<InterviewPanelMemberModel> InterviewPanelMembers { get; set; }
+        public DbSet<InterviewEvaluationModel> InterviewEvaluations { get; set; }
+        public DbSet<AssessmentModel> Assessments { get; set; }
+        public DbSet<HiringRecommendationModel> HiringRecommendations { get; set; }
+        public DbSet<HiringRecommendationBackupModel> HiringRecommendationBackups { get; set; }
+        public DbSet<OfferTemplateModel> OfferTemplates { get; set; }
+        public DbSet<JobOfferModel> JobOffers { get; set; }
+        public DbSet<JobOfferVersionModel> JobOfferVersions { get; set; }
+
+        // batch 3
+        public DbSet<PreEmploymentTemplateModel> PreEmploymentTemplates { get; set; }
+        public DbSet<PreEmploymentTemplateItemModel> PreEmploymentTemplateItems { get; set; }
+        public DbSet<PreEmploymentItemModel> PreEmploymentItems { get; set; }
+        public DbSet<HiringRecordModel> HiringRecords { get; set; }
+        public DbSet<HiringSyncLogModel> HiringSyncLogs { get; set; }
+        public DbSet<OnboardingTaskTemplateModel> OnboardingTaskTemplates { get; set; }
+        public DbSet<OnboardingPartyAssigneeModel> OnboardingPartyAssignees { get; set; }
+        public DbSet<OnboardingPlanModel> OnboardingPlans { get; set; }
+        public DbSet<OnboardingTaskModel> OnboardingTasks { get; set; }
+        public DbSet<CandidateTagModel> CandidateTags { get; set; }
+        public DbSet<CandidateContactLogModel> CandidateContactLogs { get; set; }
+        public DbSet<RecruitmentMessageTemplateModel> RecruitmentMessageTemplates { get; set; }
+
+
+
+        #endregion
+
+
+        #endregion
+
+        public DbSet<AssetModel> AssetModel { get; set; }
+        
+
+        public int GetUserID()
+        {
+            try
+            {
+                var userID = httpContext.HttpContext.User.Claims.FirstOrDefault(x => x.Type == "id")?.Value ?? string.Empty;
+                return Convert.ToInt32(userID);
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            builder.Entity<ApplicationSetting>().HasIndex(b => b.Key);
+
+
+            builder.Entity<WorkflowStep>()
+               .HasOne(s => s.WorkflowType)
+               .WithMany(w => w.Steps)
+               .HasForeignKey(s => s.WorkflowTypeId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<WorkflowInstance>()
+                .HasOne(i => i.WorkflowType)
+                .WithMany()
+                .HasForeignKey(i => i.WorkflowTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+            builder.Entity<WorkflowInstance>()
+              .HasMany(w => w.Steps)
+              .WithOne(s => s.WorkflowInstance)
+              .HasForeignKey(s => s.WorkflowInstanceId)
+              .OnDelete(DeleteBehavior.Cascade);
+
+
+
+            builder.Entity<WorkflowStepInstance>()
+                .HasOne(s => s.WorkflowInstance)
+                .WithMany(i => i.Steps)
+                .HasForeignKey(s => s.WorkflowInstanceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<WorkflowStepInstance>()
+                .HasOne(s => s.Step)
+                .WithMany()
+                .HasForeignKey(s => s.StepId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            /*builder.Entity<AppUser>()
+                   .HasMany(u => u.Branches)
+                   .WithMany(b => b.User)
+                   .UsingEntity(j => j.ToTable("UserBranches")); // Set table name if you want
+            */
+            builder.Entity<UserBranchsModel>(entity =>
+            {
+                entity.ToTable("UserBranches");
+
+                entity.HasKey(x => new { x.UserId, x.BranchId });
+
+                entity.HasOne(x => x.User)
+                      .WithMany(x => x.UserBranches)
+                      .HasForeignKey(x => x.UserId);
+
+                entity.HasOne(x => x.Branch)
+                      .WithMany(x => x.UserBranches)
+                      .HasForeignKey(x => x.BranchId);
+
+                entity.Property(x => x.CreatedAt)
+                      .HasDefaultValueSql("GETDATE()");
+            });
+
+
+            builder.Entity<AttendanceModel>()
+                    .HasOne(e => e.Employee) // reference
+                    .WithMany(e => e.Attendances) // collection
+                    .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<SettingsModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ExpenseTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ExpenseRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<DocumentTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<DocumentRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<AttendanceModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TrackingModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<VisitModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LeaveTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<PermissionTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<TimeKeeperModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<SalaryCertificateModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LetterTypeModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<PermissionRequestModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<LeaveRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<HRMWorkerCertificateModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<HRMCertificateTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+
+            builder.Entity<LoanTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LoanRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<ResignationTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ResignationRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<HRMWorkerEducationModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<HRMEducationLevelModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+
+            builder.Entity<HRMWorkerSkillsModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<RatingLevelModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<HRMSkillsModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<AttendanceRule>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+
+            builder.Entity<HRMWorkerCoursesModel>()
+                    .HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<HRMCoursesModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<TrainingTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TrainingRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<VisaExitRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<RelativesRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TravelTypeModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TravelRequestModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<AnnouncementModel>()
+              .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<NotificationModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ScheduleModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<AppUser>().HasQueryFilter(x => (x.TenantId == tenantId || tenantId == null)); //&& x.Status == UserStatus.Active); 
+
+            builder.Entity<ScheduleLinesModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ClientModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            //builder.Entity<ResetPasswordModel>()
+            //  .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TeamModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ChatStatusModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ChatModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<UserDeviceModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<HolidayModel>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+
+            builder.Entity<CustomerReceipts>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<MethodOfPayment>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LeaveTracker>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LeaveJour>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<LeaveJourLines>()
+                .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TodoModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<BankInstallationModel>()
+             .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<VisaExitRequestModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<ClearanceRequestModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<WorkerBankModel>()
+               .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<TransferWorkerModel>()
+              .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<EmailConfigModel>()
+              .HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<AssetModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            
+
+            builder.Entity<WorkflowInstance>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+
+            builder.Entity<WorkflowType>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+
+            builder.Entity<WorkflowStepInstance>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<WorkflowStep>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+
+              
+
+
+
+            builder.Entity<HR_SalaryModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<SalaryReportModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<BranchModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<UserBranchsModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<HRMWorkerExperienceModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<ApplicationSetting>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<DimensionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<PushTokenModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+
+
+
+            #region Workflow
+            builder.Entity<WorkflowDelegation>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<WorkflowDelegation>().HasIndex(x => new { x.DelegateUserId, x.IsActive, x.FromDate, x.ToDate });
+            builder.Entity<WorkflowDelegation>().HasIndex(x => new { x.DelegatorUserId, x.IsActive });
+            builder.Entity<WorkflowStepInstance>().HasIndex(x => new { x.Status, x.AssignedToUserId });
+            builder.Entity<WorkflowStepInstance>().HasIndex(x => new { x.Status, x.AssignedRole });
+            #endregion
+
+            #region Recruitment QueryFilter
+            // 3) OnModelCreating - next to the other HasQueryFilter lines,
+            //    BEFORE the foreach that sets DeleteBehavior on all foreign keys.
+
+            // --- Recruitment: tenant filters (same pattern as the existing tables) ---
+            builder.Entity<ManpowerPlanModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<ManpowerPlanLineModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobRequisitionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobOpeningModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobOpeningChannelModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateEducationModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateExperienceModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateSkillModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobApplicationModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobApplicationNoteModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<RecruitmentFileModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<RecruitmentAuditModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<RecruitmentSequenceModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateLoginCodeModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            // batch 2
+            builder.Entity<ScreeningTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<ScreeningCriterionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<ApplicationScreeningModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<ApplicationScreeningScoreModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<InterviewModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<InterviewPanelMemberModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<InterviewEvaluationModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<AssessmentModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<HiringRecommendationModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<HiringRecommendationBackupModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<OfferTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobOfferModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<JobOfferVersionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+
+            #endregion
+            #region Recruitment relations
+
+            // --- Recruitment: relations ---
+            builder.Entity<ManpowerPlanLineModel>().HasOne(x => x.Plan).WithMany(x => x.Lines).HasForeignKey(x => x.PlanId);
+            builder.Entity<JobOpeningModel>().HasOne(x => x.Requisition).WithMany().HasForeignKey(x => x.RequisitionId);
+            builder.Entity<JobOpeningChannelModel>().HasOne(x => x.JobOpening).WithMany(x => x.Channels).HasForeignKey(x => x.JobOpeningId);
+            builder.Entity<CandidateEducationModel>().HasOne(x => x.Candidate).WithMany(x => x.Educations).HasForeignKey(x => x.CandidateId);
+            builder.Entity<CandidateExperienceModel>().HasOne(x => x.Candidate).WithMany(x => x.Experiences).HasForeignKey(x => x.CandidateId);
+            builder.Entity<CandidateSkillModel>().HasOne(x => x.Candidate).WithMany(x => x.Skills).HasForeignKey(x => x.CandidateId);
+            builder.Entity<JobApplicationModel>().HasOne(x => x.Candidate).WithMany(x => x.Applications).HasForeignKey(x => x.CandidateId);
+            builder.Entity<JobApplicationModel>().HasOne(x => x.JobOpening).WithMany().HasForeignKey(x => x.JobOpeningId);
+            builder.Entity<JobApplicationNoteModel>().HasOne(x => x.Application).WithMany(x => x.Notes).HasForeignKey(x => x.ApplicationId);
+            // batch 2
+            builder.Entity<ScreeningCriterionModel>().HasOne(x => x.Template).WithMany(x => x.Criteria).HasForeignKey(x => x.TemplateId);
+            builder.Entity<ApplicationScreeningModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<ApplicationScreeningScoreModel>().HasOne(x => x.Screening).WithMany(x => x.Scores).HasForeignKey(x => x.ScreeningId);
+            builder.Entity<InterviewModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<InterviewPanelMemberModel>().HasOne(x => x.Interview).WithMany(x => x.Panel).HasForeignKey(x => x.InterviewId);
+            builder.Entity<InterviewEvaluationModel>().HasOne(x => x.Interview).WithMany(x => x.Evaluations).HasForeignKey(x => x.InterviewId);
+            builder.Entity<AssessmentModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<HiringRecommendationModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<HiringRecommendationBackupModel>().HasOne(x => x.Recommendation).WithMany(x => x.Backups).HasForeignKey(x => x.RecommendationId);
+            builder.Entity<JobOfferModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<JobOfferVersionModel>().HasOne(x => x.Offer).WithMany(x => x.Versions).HasForeignKey(x => x.OfferId);
+
+
+            // batch 3
+            builder.Entity<PreEmploymentTemplateItemModel>().HasOne(x => x.Template).WithMany(x => x.Items).HasForeignKey(x => x.TemplateId);
+            builder.Entity<PreEmploymentItemModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<HiringRecordModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<HiringSyncLogModel>().HasOne(x => x.HiringRecord).WithMany().HasForeignKey(x => x.HiringRecordId);
+            builder.Entity<OnboardingPlanModel>().HasOne(x => x.HiringRecord).WithMany().HasForeignKey(x => x.HiringRecordId);
+            builder.Entity<OnboardingTaskModel>().HasOne(x => x.Plan).WithMany(x => x.Tasks).HasForeignKey(x => x.PlanId);
+            builder.Entity<CandidateTagModel>().HasOne(x => x.Candidate).WithMany().HasForeignKey(x => x.CandidateId);
+            builder.Entity<CandidateContactLogModel>().HasOne(x => x.Candidate).WithMany().HasForeignKey(x => x.CandidateId);
+
+            #endregion
+
+            #region Recruitment Indexs
+
+            // --- Recruitment: unique rules + indexes ---
+            builder.Entity<ManpowerPlanModel>().HasIndex(x => new { x.TenantId, x.PlanNumber }).IsUnique();
+            builder.Entity<ManpowerPlanLineModel>().HasIndex(x => new { x.PlanId, x.DepartmentCode, x.JobTitle });
+            builder.Entity<JobRequisitionModel>().HasIndex(x => new { x.TenantId, x.RequisitionNumber }).IsUnique();
+            builder.Entity<JobRequisitionModel>().HasIndex(x => new { x.TenantId, x.Status, x.CreatedAt });
+            builder.Entity<JobRequisitionModel>().HasIndex(x => new { x.TenantId, x.DepartmentCode, x.JobTitle, x.Status });
+            builder.Entity<JobRequisitionModel>().HasIndex(x => new { x.HiringManagerId, x.Status });
+            builder.Entity<JobRequisitionModel>().HasIndex(x => x.ReplacedEmployeeId);
+            builder.Entity<JobOpeningModel>().HasIndex(x => new { x.TenantId, x.ReferenceNumber }).IsUnique();
+            builder.Entity<JobOpeningModel>().HasIndex(x => new { x.TenantId, x.Status, x.IsPublic, x.CloseDate });
+            builder.Entity<JobOpeningModel>().HasIndex(x => new { x.RecruiterId, x.Status });
+            builder.Entity<JobOpeningModel>().HasIndex(x => new { x.HiringManagerId, x.Status });
+            builder.Entity<CandidateModel>().HasIndex(x => new { x.TenantId, x.Email }).IsUnique();       // one profile per person (BR-06)
+            builder.Entity<CandidateModel>().HasIndex(x => new { x.TenantId, x.Mobile });                  // duplicate detection
+            builder.Entity<CandidateModel>().HasIndex(x => new { x.TenantId, x.CandidateNumber }).IsUnique();
+            builder.Entity<JobApplicationModel>().HasIndex(x => new { x.JobOpeningId, x.CandidateId }).IsUnique(); // BR-05
+            builder.Entity<JobApplicationModel>().HasIndex(x => new { x.TenantId, x.ApplicationNumber }).IsUnique();
+            builder.Entity<JobApplicationModel>().HasIndex(x => new { x.JobOpeningId, x.Stage });
+            builder.Entity<RecruitmentFileModel>().HasIndex(x => new { x.Entity, x.EntityId });
+            builder.Entity<RecruitmentAuditModel>().HasIndex(x => new { x.Entity, x.EntityId, x.CreatedAt });
+            builder.Entity<RecruitmentSequenceModel>().HasIndex(x => new { x.TenantId, x.Prefix, x.Year }).IsUnique();
+            builder.Entity<CandidateLoginCodeModel>().HasIndex(x => new { x.TenantId, x.Email, x.CreatedAt });
+            // batch 2
+            builder.Entity<ApplicationScreeningModel>().HasIndex(x => x.ApplicationId).IsUnique();                         // one screening per application
+            builder.Entity<InterviewModel>().HasIndex(x => new { x.ApplicationId, x.ScheduledAt });
+            builder.Entity<InterviewModel>().HasIndex(x => new { x.TenantId, x.Status, x.ScheduledAt });
+            builder.Entity<InterviewPanelMemberModel>().HasIndex(x => new { x.InterviewId, x.UserId }).IsUnique();
+            builder.Entity<InterviewPanelMemberModel>().HasIndex(x => x.UserId);                                         // "my interviews"
+            builder.Entity<InterviewEvaluationModel>().HasIndex(x => new { x.InterviewId, x.EvaluatorId }).IsUnique();   // one evaluation per member
+            builder.Entity<HiringRecommendationModel>().HasIndex(x => new { x.TenantId, x.RecommendationNumber }).IsUnique();
+            builder.Entity<HiringRecommendationModel>().HasIndex(x => new { x.JobOpeningId, x.Status });
+            builder.Entity<JobOfferModel>().HasIndex(x => new { x.TenantId, x.OfferNumber }).IsUnique();
+            builder.Entity<JobOfferModel>().HasIndex(x => new { x.TenantId, x.Status });
+            builder.Entity<JobOfferModel>().HasIndex(x => x.CandidateId);
+            builder.Entity<JobOfferVersionModel>().HasIndex(x => new { x.OfferId, x.VersionNo }).IsUnique();
+
+            // batch 3
+            builder.Entity<PreEmploymentItemModel>().HasIndex(x => new { x.ApplicationId, x.Status });
+            builder.Entity<PreEmploymentItemModel>().HasIndex(x => new { x.TenantId, x.Status, x.ExpiryDate });                 // expiry job
+            builder.Entity<HiringRecordModel>().HasIndex(x => x.ApplicationId).IsUnique();                                       // one hire per application
+            builder.Entity<HiringRecordModel>().HasIndex(x => x.IdempotencyKey).IsUnique();                                      // BR-13
+            builder.Entity<HiringRecordModel>().HasIndex(x => new { x.TenantId, x.HireNumber }).IsUnique();
+            builder.Entity<HiringRecordModel>().HasIndex(x => new { x.TenantId, x.Status, x.NextAttemptAt });                    // ERP queue
+            builder.Entity<HiringRecordModel>().HasIndex(x => new { x.TenantId, x.NationalId });                                 // duplicate check
+            builder.Entity<HiringSyncLogModel>().HasIndex(x => new { x.HiringRecordId, x.CreatedAt });
+            builder.Entity<OnboardingPartyAssigneeModel>().HasIndex(x => new { x.TenantId, x.Party, x.BranchId });
+            builder.Entity<OnboardingPlanModel>().HasIndex(x => x.HiringRecordId).IsUnique();
+            builder.Entity<OnboardingPlanModel>().HasIndex(x => new { x.TenantId, x.Status });
+            builder.Entity<OnboardingTaskModel>().HasIndex(x => new { x.AssigneeId, x.Status, x.DueDate });                      // "my tasks"
+            builder.Entity<OnboardingTaskModel>().HasIndex(x => new { x.TenantId, x.Status, x.DueDate });                        // overdue job
+            builder.Entity<CandidateTagModel>().HasIndex(x => new { x.CandidateId, x.Tag }).IsUnique();
+            builder.Entity<CandidateTagModel>().HasIndex(x => new { x.TenantId, x.Tag });
+            builder.Entity<CandidateContactLogModel>().HasIndex(x => new { x.CandidateId, x.ContactedAt });
+            builder.Entity<RecruitmentMessageTemplateModel>().HasIndex(x => new { x.TenantId, x.EventKey }).IsUnique();
+
+            #endregion
+            builder.Entity<AssetModel>().HasIndex(x => new { x.TenantId, x.AssetId }).IsUnique();
+
+            builder.Entity<AssetModel>().HasIndex(x => new { x.DepartmentCode, x.BusinessUnitCode });
+            #region Tables Index
+            builder.Entity<AppUser>().Property(x => x.PhoneNumber).HasMaxLength(20); // login: UserName / Email / UniqueId / PhoneNumber
+            builder.Entity<WorkflowInstance>().Property(x => x.TargetEntity).HasMaxLength(120); // workflow lookup of every request (TargetEntity + TargetEntityId)
+            builder.Entity<WorkflowType>().Property(x => x.TargetEntity).HasMaxLength(120); // start of every workflow
+            builder.Entity<RefreshTokenModel>().Property(x => x.RefreshToken).HasMaxLength(128); // refresh token lookup (today a Guid = 36 chars)
+
+            builder.Entity<AppUser>().HasIndex(x => new { x.TenantId, x.Status });  // global query filter on every AppUser query (TenantId + Status = 0)
+            builder.Entity<AppUser>().HasIndex(x => x.UniqueId);  // login + search by employee code
+            builder.Entity<AppUser>().HasIndex(x => x.Email);  // login compares Email (the Identity index is on NormalizedEmail)
+            builder.Entity<AppUser>().HasIndex(x => x.PhoneNumber);  // login / reset password by phone
+            builder.Entity<RefreshTokenModel>().HasIndex(x => x.RefreshToken).IsUnique();  // GetRefreshTokenAsync on every token refresh
+            builder.Entity<ResetPasswordModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // OTP of today for a user
+            builder.Entity<UserDeviceModel>().HasIndex(x => x.DeviceId);  // device lookup
+            builder.Entity<WorkflowType>().HasIndex(x => new { x.TargetEntity, x.IsActive });  // StartWorkflowAsync: active type of a request kind
+            builder.Entity<WorkflowInstance>().HasIndex(x => new { x.TargetEntity, x.TargetEntityId }).IncludeProperties(x => new { x.Status, x.WorkflowTypeId });  // workflow of a request (every request list / details page)
+            builder.Entity<WorkflowStep>().HasIndex(x => new { x.WorkflowTypeId, x.Version, x.StepOrder });  // steps of the active version, ordered
+            builder.Entity<AttendanceModel>().HasIndex(x => new { x.EmployeeId, x.CheckInTime }).IsDescending(false, true).IncludeProperties(x => new { x.CheckOutTime, x.Status });  // today / month attendance of an employee
+            builder.Entity<AttendanceModel>().HasIndex(x => new { x.EmployeeId, x.CreatedAt }).IsDescending(false, true);  // queries on CreatedAt (after rewriting .Date to a range)
+            builder.Entity<AttendanceModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR attendance reports by day
+            builder.Entity<TrackingModel>().HasIndex(x => new { x.EmployeeId, x.CreatedAt }).IsDescending(false, true);  // tracking history of an employee
+            builder.Entity<TrackingModel>().HasIndex(x => new { x.AttendanceId, x.Type });  // punches of an attendance
+            builder.Entity<ScheduleModel>().HasIndex(x => new { x.EmployeeId, x.FromDate, x.ToDate });  // active schedule of an employee
+            builder.Entity<ScheduleLinesModel>().HasIndex(x => new { x.ScheduleId, x.DayOfWeekID });  // shift of a weekday
+            builder.Entity<HolidayModel>().HasIndex(x => new { x.TenantId, x.Date });  // holidays inside a leave period
+            builder.Entity<LeaveRequestModel>().HasIndex(x => new { x.UserId, x.FromDate }).IsDescending(false, true).IncludeProperties(x => new { x.ToDate, x.Status, x.LeaveTypeId });  // my leaves (ordered by FromDate) + overlap check
+            builder.Entity<LeaveRequestModel>().HasIndex(x => new { x.TenantId, x.FromDate }).IsDescending(false, true);  // HR list ordered by FromDate
+            builder.Entity<LeaveTracker>().HasIndex(x => new { x.UserId, x.LeaveTypeId, x.TransDate }).IncludeProperties(x => new { x.Days, x.IsOpeningBalance });  // leave balance
+            builder.Entity<NotificationModel>().HasIndex(x => new { x.ToUserId, x.IsViewed, x.CreatedAt }).IsDescending(false, false, true);  // my notifications / unread count
+            builder.Entity<LeaveRequestModel>().HasIndex(x => x.IsIntegrated).HasFilter("[IsIntegrated] = 0");  // ERP sync job
+            builder.Entity<TravelRequestModel>().HasIndex(x => new { x.IsIntegrated, x.Status }).HasFilter("[IsIntegrated] = 0");  // ERP sync job
+            builder.Entity<BankInstallationModel>().HasIndex(x => new { x.IsIntegrated, x.WorkflowState }).HasFilter("[IsIntegrated] = 0");  // ERP sync job
+            builder.Entity<ClearanceRequestModel>().HasIndex(x => new { x.IsIntegrated, x.WorkflowState }).HasFilter("[IsIntegrated] = 0");  // ERP sync job
+            builder.Entity<SalaryCertificateModel>().HasIndex(x => x.Integrated).HasFilter("[Integrated] = 0");  // ERP sync job
+            builder.Entity<SalaryReportModel>().HasIndex(x => x.IsIntegrated).HasFilter("[IsIntegrated] = 0");  // ERP sync job
+            builder.Entity<HR_SalaryModel>().HasIndex(x => new { x.WorkerCodeID, x.SalaryCodeID });  // salary of an employee
+            builder.Entity<BranchModel>().HasIndex(x => x.ERPCode);  // branch by ERP code
+            builder.Entity<ApplicationSetting>().HasIndex(x => new { x.TenantId, x.Key });  // setting of the tenant (replaces the Key-only index)
+            builder.Entity<PermissionRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<PermissionRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<TrainingRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<TrainingRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<TravelRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<TravelRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<ResignationRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<ResignationRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<ClearanceRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<ClearanceRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<VisaExitRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<VisaExitRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<LoanRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<LoanRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<ExpenseRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<ExpenseRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<BankInstallationModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<BankInstallationModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<RelativesRequestModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<RelativesRequestModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<TransferWorkerModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<TransferWorkerModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<SalaryCertificateModel>().HasIndex(x => new { x.UserId, x.CreatedAt }).IsDescending(false, true);  // my requests (newest first)
+            builder.Entity<SalaryCertificateModel>().HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);  // HR list of the tenant (newest first)
+            builder.Entity<DocumentRequestModel>().HasIndex(x => new { x.RequestedBy, x.CreatedAt }).IsDescending(false, true);  // my document requests
+            #endregion
+            #region Evaluation 
+            builder.Entity<EvalCompetencyModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalQuestionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalTemplateJobModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalTemplateQuestionModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalTemplateRaterRuleModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalCycleModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalParticipantModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalAssignmentModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<EvalAnswerModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            // batch 3
+            builder.Entity<PreEmploymentTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<PreEmploymentTemplateItemModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<PreEmploymentItemModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<HiringRecordModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<HiringSyncLogModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<OnboardingTaskTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<OnboardingPartyAssigneeModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<OnboardingPlanModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<OnboardingTaskModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateTagModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<CandidateContactLogModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            builder.Entity<RecruitmentMessageTemplateModel>().HasQueryFilter(x => (int?)x.TenantId == tenantId);
+            #endregion
+
+            builder.Entity<EvalQuestionModel>() .HasOne(x => x.Competency).WithMany(x => x.Questions).HasForeignKey(x => x.CompetencyId);
+
+            builder.Entity<EvalTemplateJobModel>()
+                .HasOne(x => x.Template).WithMany(x => x.Jobs).HasForeignKey(x => x.TemplateId);
+            builder.Entity<EvalTemplateJobModel>().HasIndex(x => new { x.TenantId, x.JobName });
+
+            builder.Entity<EvalTemplateQuestionModel>()
+                .HasOne(x => x.Template).WithMany(x => x.Questions).HasForeignKey(x => x.TemplateId);
+            builder.Entity<EvalTemplateQuestionModel>().HasIndex(x => new { x.TemplateId, x.QuestionId }).IsUnique();
+
+            builder.Entity<EvalTemplateRaterRuleModel>()
+                .HasOne(x => x.Template).WithMany(x => x.RaterRules).HasForeignKey(x => x.TemplateId);
+
+            builder.Entity<EvalParticipantModel>()
+                .HasOne(x => x.Cycle).WithMany(x => x.Participants).HasForeignKey(x => x.CycleId);
+            builder.Entity<EvalParticipantModel>().HasIndex(x => new { x.CycleId, x.EmployeeId }).IsUnique();
+
+            builder.Entity<EvalAssignmentModel>()
+                .HasOne(x => x.Participant).WithMany(x => x.Assignments).HasForeignKey(x => x.ParticipantId);
+            builder.Entity<EvalAssignmentModel>().HasIndex(x => new { x.ParticipantId, x.RaterId }).IsUnique();
+            builder.Entity<EvalAssignmentModel>().HasIndex(x => new { x.RaterId, x.Status });
+
+            builder.Entity<EvalAnswerModel>()
+                .HasOne(x => x.Assignment).WithMany(x => x.Answers).HasForeignKey(x => x.AssignmentId);
+            builder.Entity<EvalAnswerModel>().HasIndex(x => new { x.AssignmentId, x.QuestionId }).IsUnique();
+
+            builder.Entity<TenantSubscriptionModel>()
+                .HasOne(x => x.Plan)
+                .WithMany(x => x.TenantSubscriptions)
+                .OnDelete(DeleteBehavior.Restrict);
+            foreach (var relationship in builder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
+            {
+                relationship.DeleteBehavior = DeleteBehavior.NoAction;
+            }
+
+            base.OnModelCreating(builder);
+        }
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+        {
+
+            builder.Properties<DateOnly>()
+                .HaveConversion<DateOnlyConverter>()
+                .HaveColumnType("date");
+
+            builder.Properties<TimeOnly>()
+                .HaveConversion<TimeOnlyConverter>()
+                .HaveColumnType("date");
+            // .HaveColumnType("time(7)");
+
+
+            base.ConfigureConventions(builder);
+
+        }
+
+        public override int SaveChanges()
+        {
+            var entries = ChangeTracker
+                .Entries<BaseModel>()
+                .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified).ToList();
+
+            if (!entries.Any())
+                return base.SaveChanges();
+
+            int userId = GetUserID();
+            DateTime transactionTime = DateTime.UtcNow;
+
+            foreach (var entry in entries)
+            {
+                var entity = entry.Entity;
+
+                if (tenantId != entity.TenantId)
+                    tenantId = _tenantGetter?.SetDefualtTenant(entity.TenantId);
+
+                if (entry.State == EntityState.Added)
+                {
+                    if (tenantId.HasValue && tenantId.Value != 0)
+                    {
+                        entity.TenantId = tenantId.Value;
+                    }
+                    if (userId != 0)
+                    {
+                        entity.CreatedBy = userId;
+                        entity.UpdatedBy = userId;
+                    }
+
+                    entity.CreatedAt = transactionTime;
+                    entity.UpdatedAt = transactionTime;
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    if (userId != 0)
+                        entity.UpdatedBy = userId;
+
+                    entity.UpdatedAt = transactionTime;
+
+                    // Protect original values
+                    entry.Property(x => x.TenantId).IsModified = false;
+                    entry.Property(x => x.CreatedBy).IsModified = false;
+                    entry.Property(x => x.CreatedAt).IsModified = false;
+                }
+            }
+
+            return base.SaveChanges();
+        }
+
+        public override Task<int> SaveChangesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            var entries = ChangeTracker.Entries<BaseModel>()
+                .Where(e => e.State == EntityState.Added ||
+                            e.State == EntityState.Modified).ToList();
+
+            if (!entries.Any())
+                return base.SaveChangesAsync(cancellationToken);
+
+            int userId = GetUserID();
+            DateTime transactionTime = DateTime.UtcNow;
+
+            foreach (var entry in entries)
+            {
+                var entity = entry.Entity;
+                if (tenantId != entity.TenantId)
+                    tenantId = _tenantGetter?.SetDefualtTenant(entity.TenantId);
+
+                if (entry.State == EntityState.Added)
+                {
+                    if (tenantId.HasValue && tenantId.Value != 0 && entity.TenantId == 0)
+                    {
+                        entity.TenantId = tenantId.Value;
+                    }
+                    if (userId != 0)
+                    {
+                        entity.CreatedBy = userId;
+                        entity.UpdatedBy = userId;
+                    }
+
+                    entity.CreatedAt = transactionTime;
+                    entity.UpdatedAt = transactionTime;
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    if (userId != 0)
+                        entity.UpdatedBy = userId;
+
+                    entity.UpdatedAt = transactionTime;
+
+                    // Protect original values
+                    entry.Property(x => x.TenantId).IsModified = false;
+                    entry.Property(x => x.CreatedBy).IsModified = false;
+                    entry.Property(x => x.CreatedAt).IsModified = false;
+                }
+            }
+
+            return base.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+}

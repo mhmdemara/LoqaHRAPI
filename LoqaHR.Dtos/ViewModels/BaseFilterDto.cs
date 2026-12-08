@@ -1,0 +1,64 @@
+﻿using LoqaHR.Access.Enum;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace LoqaHR.Dtos.ViewModels
+{
+    public class BaseFilterDto
+    {
+        public int PageIndex { get; set; } = 1;
+        public int PageSize { get; set; } = 100;
+
+        public bool? ApplySort { get; set; } = false;
+        public string? SortProperty { get; set; }
+
+        public string? SearchProperty { get; set; }
+        public bool? IsAscending { get; set; } = false;
+    }
+
+    public class AttendanceReportFilter : BaseFilterDto
+    {
+        public DateTime? TransDate { get; set; }
+        public int? ManagerId { get; set; } = null;
+    }
+    public class AttendanceFilter : BaseFilterDto
+    {
+        public string? search { get; set; }
+        
+        public int? Day { get; set; } = null;
+
+        public int? ManagerId { get; set; } = null;
+        public int? Month { get; set; } = null;
+        public int? Year { get; set; } = null;
+    }
+
+    public class LeaveFilter : BaseFilterDto
+    {
+        public int? LeaveTypeId { get; set; } = null;
+
+        public int? ManagerId { get; set; } = null;
+
+        public DateTime? AsOfDate { get; set; } = DateTime.Now;
+
+    }
+    public class ApprovalFilter : BaseFilterDto
+    {
+        public WorkflowState? WorkflowState { get; set; } = null;
+        
+    }
+    public class ShiftFilter : BaseFilterDto
+    {
+        public int? ManagerId { get; set; } = null;
+
+        public int? TeamManagerId { get; set; } = null;
+
+    }
+    public class TravelFilter : BaseFilterDto
+    {
+        public int? TravelToID { get; set; } = null;
+
+    }
+}

@@ -1,0 +1,919 @@
+﻿namespace LoqaHRAPI.Routes
+{
+    public class APIRoutes
+    {
+        public const string Prefix = "api";
+
+        public const string Version = "v1";
+
+        public const string BaseAPI = Prefix + "/" + Version + "/";
+        public partial class Settings
+        {
+            private const string NewBase = BaseAPI + "settings/";
+
+            public const string GetAppSettings = NewBase + "getAppSettings";
+            public const string GetAzureConfig = NewBase + "getAzureConfig";
+
+            public const string GetBasicSettings = NewBase + "getBasicSettings";
+            public const string GetMobileAppSettings = NewBase + "getMobileAppSettings";
+            public const string GetDashboardSettings = NewBase + "getDashboardSettings";
+            public const string GetPaypalSettings = NewBase + "GetPaypalSettings";
+        }
+
+        public partial class Chat
+        {
+            private const string NewBase = BaseAPI + "chat/";
+
+            public const string PostChat = NewBase + "postChat";
+
+            public const string GetChats = NewBase + "getChats";
+        }
+
+
+        public partial class Visit
+        {
+            private const string NewBase = BaseAPI + "visit/";
+
+            public const string Create = NewBase + "create";
+
+            public const string Delete = NewBase + "delete";
+
+            public const string GetAll = NewBase + "getAll";
+        }
+
+        public partial class SignBoard
+        {
+            private const string NewBase = BaseAPI + "signBoard/";
+
+            public const string CreateRequest = NewBase + "createRequest";
+
+            public const string DeleteRequest = NewBase + "deleteRequest";
+
+            public const string GetRequests = NewBase + "getRequests";
+        }
+
+        public partial class LeaveJours
+        {
+            private const string NewBase = BaseAPI + "leaveJours/";
+
+            public const string GetRecs = NewBase + "getRecs";
+
+            public const string GetRecById = NewBase + "getRecById";
+
+            public const string CreateRec = NewBase + "createRec";
+
+            public const string DeleteRec = NewBase + "deleteRec";
+
+            public const string UpdateRec = NewBase + "updateRec";
+
+
+            public const string PostRec = NewBase + "postRec";
+        }
+
+        public partial class Leave
+        {
+            private const string NewBase = BaseAPI + "Leave/";
+            public const string GetLeaveRequests = NewBase + "getLeaveRequests";
+            public const string GetLeaveByManager = NewBase + "getLeaveByManager";
+
+            
+            public const string GetAllLeaveRequests = NewBase + "getAllLeaveRequests";
+
+            public const string GetVacationBalance = NewBase + "getVacationBalance";
+
+            public const string GetActiveLeaveERP = NewBase + "getActiveLeaveERP";
+            
+            public const string GetLeaveTypes = NewBase + "getLeaveTypes";
+            public const string CreateLeave = NewBase + "createLeave";
+            public const string UpdateDeductedDays = NewBase + "UpdateDeductedDays";
+
+            public const string CreateLeaveWithAttach = NewBase + "CreateLeaveWithAttach";
+            
+            public const string CreateLeaveRequest = NewBase + "createLeaveRequest";
+            public const string LeaveAdjustment = NewBase + "createLeaveAdjustment";
+            public const string UploadLeaveDocument = NewBase + "uploadLeaveDocument";
+            public const string GetActiveRequests = NewBase + "getActiveRequests";
+            public const string GetByID = NewBase + "getbyid";
+            public const string GetLeaves = NewBase + "getLeaves";
+            public const string DeleteLeaveRequest = NewBase + "deleteLeaveRequest";
+
+            public const string CancelLeaveRequest = NewBase + "CancelLeaveRequest";
+        }
+
+        public partial class WorkerSkills
+        {
+
+            private const string NewBase = BaseAPI + "WorkerSkills/";
+            public const string GetWorkerSkills = NewBase + "getWorkerSkills";
+            public const string GetSkills = NewBase + "getSkills";
+            public const string GetRatingLevel = NewBase + "getRatingLevel";
+            public const string CreateWorkerSkills = NewBase + "createWorkerSkills";
+            public const string UpdateWorkerSkills = NewBase + "updateWorkerSkills";
+            public const string DeleteWorkerSkills = NewBase + "deleteWorkerSkills";
+        }
+
+        public partial class WorkerCourses
+        {
+            private const string NewBase = BaseAPI + "WorkerCourses/";
+            public const string GetCourses = NewBase + "getCourses";
+            public const string GetWorkerCourses = NewBase + "getWorkerCourses";
+            public const string CreateCourses = NewBase + "createCourses";
+            public const string UpdateCourses = NewBase + "updateCourses";
+            public const string DeleteCourses = NewBase + "deleteCourses";
+        }
+        public partial class WorkerEducation
+        {
+            private const string NewBase = BaseAPI + "WorkerEducation/";
+            public const string GetEducationLevel = NewBase + "getEducationLevel";
+            public const string GetWorkerEducation = NewBase + "getWorkerEducation";
+            public const string CreateWorkerEducation = NewBase + "createWorkerEducation";
+            public const string UpdateWorkerEducation = NewBase + "updateWorkerEducation";
+            public const string DeleteWorkerEducation = NewBase + "deleteWorkerEducation";
+        }
+
+        public partial class WorkerCertificate
+        {
+
+            private const string NewBase = BaseAPI + "WorkerCertificate/";
+            public const string GetCertificateType = NewBase + "getCertificateType";
+            public const string GetWorkerCertificate = NewBase + "getWorkerCertificate";
+            public const string CreateWorkerCertificate = NewBase + "createWorkerCertificate";
+            public const string UpdateWorkerCertificate = NewBase + "updateWorkerCertificate";
+            public const string DeleteWorkerCertificate = NewBase + "deleteWorkerCertificate";
+        }
+
+        public partial class WorkerExperience
+        {
+            private const string NewBase = BaseAPI + "WorkerExperience/";
+            public const string GetWorkerExperience = NewBase + "getWorkerExperience";
+            public const string CreateWorkerExperience = NewBase + "createWorkerExperience";
+            public const string UpdateWorkerExperience = NewBase + "updateWorkerExperience";
+            public const string DeleteWorkerExperience = NewBase + "deleteWorkerExperience";
+        }
+
+        public partial class Review
+        {
+            private const string NewBase = BaseAPI + "Review/";
+            public const string GetSalaryList = NewBase + "GetSalaryList";
+            public const string GetSalaryDetails = NewBase + "GetSalaryDetails";
+            public const string GetEOSBalance = NewBase + "GetEOSBalance";
+            public const string GetVacationBalance = NewBase + "GetVacationBalance";
+
+            public const string MainDashboard = NewBase + "MainDashboard";
+
+            public const string Announcement = NewBase + "Announcement";
+        }
+
+        public partial class Announcement
+        {
+            private const string NewBase = BaseAPI + "Announcement/";
+            public const string ActiveAnnouncement = NewBase + "ActiveAnnouncement";
+            public const string CreateNew = NewBase + "create";
+        }
+        public partial class Loan
+        {
+            private const string NewBase = BaseAPI + "Loan/";
+            public const string GetLoanTypes = NewBase + "getLoanTypes";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string CreateLoanRequest = NewBase + "createLoanRequest";
+            public const string GetLoanRequests = NewBase + "getLoanRequests";
+            public const string DeleteLoanRequest = NewBase + "deleteLoanRequest";
+        }
+
+        public partial class Permission
+        {
+            private const string NewBase = BaseAPI + "Permission/";
+            public const string GetPermissionRequests = NewBase + "getPermissionRequests";
+            public const string GetByIdForAdmin = NewBase + "GetByIdForAdmin/{Id}";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string GetAllExcuseRequests = NewBase + "getAllExcuseRequests";
+            public const string GetPermissionTypes = NewBase + "getPermissionTypes";
+            public const string CreatePermissionRequest = NewBase + "createPermissionRequest";
+            public const string UpdatePermissionRequest = NewBase + "UpdatePermissionRequest";
+            public const string DeletePermissionRequest = NewBase + "deletePermissionRequest";
+        }
+
+        public partial class Resignation
+        {
+            private const string NewBase = BaseAPI + "Resignation/";
+
+            public const string getAllResignationRequests = NewBase + "getAllResignationRequests";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+
+            public const string GetRequestByUser = NewBase + "GetByUser/{id}";
+            public const string GetResignationTypes = NewBase + "getResignationTypes";
+            public const string CreateResignationRequest = NewBase + "createResignationRequest";
+            public const string UpdateResignationRequest = NewBase + "UpdateResignationRequest";
+            public const string GetResignationRequests = NewBase + "getResignationRequests";
+            public const string DeleteResignationRequest = NewBase + "deleteResignationRequest";
+        }
+
+        public partial class Travel
+        {
+            private const string NewBase = BaseAPI + "Travel/";
+            public const string GetAllTravelRequests = NewBase + "getAllTravelRequests";
+            public const string GetERPTravelRequests = NewBase + "GetERPTravelRequests";
+
+            
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string GetTravelRequests = NewBase + "getTravelRequests";
+            public const string GetTravelTypes = NewBase + "getTravelTypes";
+            public const string CreateTravelRequest = NewBase + "createTravelRequest";
+            public const string UpdateTravelRequest = NewBase + "UpdateTravelRequest";
+            public const string GetById = NewBase + "GetById/{id}";
+            public const string DeleteTravelRequest = NewBase + "deleteTravelRequest";
+        }
+        public partial class Training
+        {
+            private const string NewBase = BaseAPI + "Training/";
+            public const string GetAllTrainingRequests = NewBase + "getAllTrainingRequests";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string GetTrainingTypes = NewBase + "getTrainingTypes";
+            public const string CreateTrainingRequest = NewBase + "createTrainingRequest";
+            public const string UpdateTrainingRequest = NewBase + "UpdateTrainingRequest";
+            public const string GetTrainingRequests = NewBase + "getTrainingRequests";
+            public const string DeleteTrainingRequest = NewBase + "deleteTrainingRequest";
+        }
+
+
+        public partial class ExitVisaRoute
+        {
+            private const string NewBase = BaseAPI + "ExitVisa/";
+            public const string GetAllVisaRequests = NewBase + "getAllVisaRequests";
+
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            
+            public const string CreateVisaRequest = NewBase + "createVisaRequest";
+            public const string UpdateVisaRequest = NewBase + "UpdateVisaRequest";
+            public const string GetVisaRequests = NewBase + "getVisaRequests";
+            public const string DeleteVisaRequest = NewBase + "deleteVisaRequest";
+        }
+
+        public partial class AssetRoute
+        {
+            private const string NewBase = BaseAPI + "Asset/";
+            public const string GetAll = NewBase + "GetAll";
+
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+
+            public const string CreateFromERP = NewBase + "createFromERP";
+        }
+
+
+        public partial class EmployeeRoute
+        {
+            private const string NewBase = BaseAPI + "Employee/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetDropDownList = NewBase + "getDropDownList";
+            
+            public const string GetMyTeam = NewBase + "GetMyTeam";
+            public const string UpdateUserRoles = NewBase + "updateUserRoles";
+
+            public const string GetUserRoles = NewBase + "getUserRoles/{UserId}";
+
+            public const string SendDataEmail = NewBase + "SendDataEmail";
+            public const string UpdateProfile = NewBase + "UpdateProfile";
+
+            
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string CreateFromERP = NewBase + "createFromERP";
+            public const string Update = NewBase + "Update";
+            public const string UpdateUserManager = NewBase + "UpdateUserManager";
+
+            public const string UpdateUserData = NewBase + "UpdateUserData";
+            
+
+            public const string Delete = NewBase + "delete";
+            public const string Block = NewBase + "block";
+            public const string GetLocations = NewBase + "getLocations";
+            public const string Details = NewBase + "Details";
+            public const string GetManagers = NewBase + "getManagers";
+            
+        }
+
+        public partial class PermissionTypeRoute
+        {
+            private const string NewBase = BaseAPI + "PermissionType/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "Update";
+            public const string Delete = NewBase + "delete";
+
+        }
+
+        public partial class TimeKeeperRoute
+        {
+            private const string NewBase = BaseAPI + "TimeKeeper/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "Update";
+            public const string Delete = NewBase + "delete";
+
+        }
+
+        public partial class EmploymentCertificateRoute
+        {
+            private const string NewBase = BaseAPI + "EmploymentCertificate/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetAllByAdmin = NewBase + "GetAllByAdmin";
+            
+            public const string GetPendding= NewBase + "getPendding";
+            
+
+            public const string SendToERP = NewBase + "sendToERP";
+            
+            public const string GetLetterType = NewBase + "getlettertype";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "Update";
+            public const string Delete = NewBase + "delete";
+
+        }
+        public partial class MobileAppSetupRoute
+        {
+            private const string NewBase = BaseAPI + "MobileAppSetup/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "Update";
+            public const string Delete = NewBase + "delete";
+
+        }
+        public partial class TeamsRoute
+        {
+            private const string NewBase = BaseAPI + "Teams/";
+
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "Update";
+            public const string Delete = NewBase + "delete";
+            public const string GetChat = NewBase + "getChat";
+            public const string SendMessage = NewBase + "sendMessage";
+            public const string GetUsersAjax = NewBase + "getUsersAjax";
+            public const string GetChatDataAjax = NewBase + "getChatDataAjax";
+
+        }
+
+        public partial class Clearance
+        {
+            private const string NewBase = BaseAPI + "Clearance/";
+            public const string GetAllClearanceRequests = NewBase + "getAllClearanceRequests";
+            public const string GetAllRequestsERP = NewBase + "getAllRequestsERP";
+            
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string CreateClearanceRequest = NewBase + "createClearanceRequest";
+            public const string UpdateClearanceRequest = NewBase + "UpdateClearanceRequest";
+            public const string GetClearanceRequests = NewBase + "getClearanceRequests";
+            public const string DeleteClearanceRequest = NewBase + "deleteClearanceRequest";
+        }
+
+        public partial class Todo
+        {
+            private const string NewBase = BaseAPI + "Todo/";
+            public const string CreateRequest = NewBase + "create";
+            public const string UpdateRequest = NewBase + "Update";
+            public const string UpdateStatus = NewBase + "UpdateStatus";
+            public const string GetRequests = NewBase + "get";
+            public const string DeleteRequest = NewBase + "delete";
+        }
+
+        public partial class Calendar
+        {
+            private const string NewBase = BaseAPI + "Calendar/";
+            public const string GetRequests = NewBase + "get";
+            public const string GetTeamSchedule = NewBase + "GetTeamSchedule";
+            public const string GetByTeamManager = NewBase + "GetByTeamManager";
+
+            public const string GetRequestByID = NewBase + "getByID";
+            public const string CreateRequest = NewBase + "create";
+            public const string UpdateRequest = NewBase + "Update";
+            public const string DeleteRequest = NewBase + "delete";
+        }
+        public partial class BankInstallation
+        {
+            private const string NewBase = BaseAPI + "BankInstallation/";
+            public const string GetRequests = NewBase + "get";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string GetAllRequests = NewBase + "getAll";
+            public const string GetERPBankInstallation = NewBase + "GetERPBankInstallation";
+
+            
+            public const string CreateRequest = NewBase + "create";
+            public const string UpdateRequest = NewBase + "Update";
+            public const string DeleteRequest = NewBase + "delete";
+        }
+        public partial class WorkerBank
+        {
+            private const string NewBase = BaseAPI + "WorkerBank/";
+            public const string CreateRequest = NewBase + "create";
+            public const string CreateBankFromERP = NewBase + "createFromERP";
+            
+            public const string UpdateRequest = NewBase + "Update";
+            public const string GetRequests = NewBase + "get";
+            public const string DeleteRequest = NewBase + "delete";
+        }
+
+        public partial class TransferWorker
+        {
+            private const string NewBase = BaseAPI + "TransferWorker/";
+            public const string GetRequests = NewBase + "get";
+            public const string GetAll = NewBase + "getAll";
+            public const string CreateRequest = NewBase + "create";
+
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string GetCurrentUser = NewBase + "getCurrentUser/{UserID}";
+            public const string UpdateRequest = NewBase + "Update";
+            public const string DeleteRequest = NewBase + "delete";
+        }
+
+        public partial class Salary
+        {
+            private const string NewBase = BaseAPI + "Salary/";
+
+            public const string GetAll = NewBase + "get";
+            public const string GetById = NewBase + "GetById/{id}";
+            public const string GetUserSalaries = NewBase + "GetUserSalaries";
+            public const string CreateRequest = NewBase + "create";
+
+            public const string SalaryCertificate = NewBase + "salaryCertificate";
+
+            public const string GetSalaryReport = NewBase + "getSalaryReport";
+            
+
+            public const string UpdateRequest = NewBase + "Update";
+            
+            public const string DeleteRequest = NewBase + "delete";
+        }
+
+        public partial class Tenant
+        {
+            private const string NewBase = BaseAPI + "Tenant/";
+
+            public const string Get = NewBase + "get";
+
+            public const string CreateDefualtData = NewBase + "createDefualtData";
+
+            
+        }
+        public partial class Relatives
+        {
+            private const string NewBase = BaseAPI + "Relatives/";
+            public const string CreateRequest = NewBase + "createRequest";
+            public const string UpdateRequest = NewBase + "UpdateRequest";
+            public const string GetRequests = NewBase + "getRequests";
+            public const string DeleteRequest = NewBase + "deleteRequest";
+        }
+
+        public partial class Expense
+        {
+            private const string NewBase = BaseAPI + "expense/";
+
+            public const string GetExpenseTypes = NewBase + "getExpenseTypes";
+            public const string GetExpenseRequests = NewBase + "getExpenseRequests";
+            public const string GetAll = NewBase + "GetAll";
+            public const string GetRequestById = NewBase + "GetById/{Id}";
+            public const string CreateExpenseRequest = NewBase + "createExpenseRequest";
+            public const string UploadExpenseDocument = NewBase + "uploadExpenseDocument";
+            public const string DeleteExpenseRequest = NewBase + "deleteExpenseRequest";
+        }
+
+        public partial class Client
+        {
+            public const string NewBase = BaseAPI + "client/";
+
+            public const string GetAll = NewBase + "getAllClients";
+            public const string GetById = NewBase + "getClientById";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class Import
+        {
+            public const string NewBase = BaseAPI + "Import/";
+
+            public const string ImportData = NewBase + "importData";
+        }
+
+        public class Blogs
+        {
+            public const string NewBase = BaseAPI + "blogs/";
+            public const string GetAll = NewBase + "GetAll";
+            public const string GetAllActive = NewBase + "getAllActive";
+            public const string CreateNew = NewBase + "CreateNew";
+            public const string GetByID = NewBase + "GetByID";
+            public const string UpdateRec = NewBase + "UpdateRec";
+            public const string DeleteRec = NewBase + "DeleteRec";
+
+
+        }
+        public class Auth
+        {
+            public const string NewBase = BaseAPI + "auth/";
+            public const string Login = NewBase + "login";
+            public const string ForgotPassword = NewBase + "forgotPassword";
+            public const string CheckUsername = NewBase + "checkUsername";
+            public const string CheckEmail = NewBase + "checkEmail";
+            public const string Receive = NewBase + "receive";
+            public const string CheckPhoneNumber = NewBase + "checkPhoneNumber";
+            public const string VerifyOtp = NewBase + "verifyOtp";
+            public const string ResetPassword = NewBase + "resetPassword";
+            public const string ChangePassword = NewBase + "changePassword";
+            public const string UploadUserProfile = NewBase + "uploadUserProfile";
+
+            public const string DisableAccount = NewBase + "DisableAccount";
+            public const string DeleteAccount = NewBase + "DeleteAccount";
+            
+            public const string RefreshToken = NewBase + "refreshToken";
+            public const string LogOut = NewBase + "logout";
+
+
+        }
+
+        public static class Attendance
+        {
+            private const string NewBase = BaseAPI + "attendance/";
+
+            public const string StatusCheckingForDevice = NewBase + "checkStatus/{DeviceId}";
+
+            public const string StatusChecking = NewBase + "checkStatus";
+            public const string AttendanceReport = NewBase + "AttendanceReport";
+            
+            public const string GetLocationName = NewBase + "getLocationName";
+
+            public const string StatusUpdate = NewBase + "statusUpdate";
+
+            public const string ExportToExcel = NewBase + "ExportToExcel";
+            public const string AbsenceNotification = NewBase + "AbsenceNotification";
+            public const string GetMyTeamHistory = NewBase + "GetMyTeamHistory";
+
+            
+            public const string GetAttendanceHistory = NewBase + "getAttendanceHistory";
+
+            public const string GetAllAttendanceHistory = NewBase + "getAllAttendanceHistory";
+            public const string GetAllAttendanceTracker = NewBase + "GetAllAttendanceTracker";
+
+            public const string AttendanceDailyReport = NewBase + "AttendanceDailyReport";
+
+            public const string MyTeamAttendanceReport = NewBase + "MyTeamAttendanceReport";
+
+            public const string AttendanceDailyManagerReport = NewBase + "AttendanceDailyManagerReport";
+            
+
+
+
+            public const string GetTrackerHistory = NewBase + "getTrackerHistory";
+
+            public const string CheckInOut = NewBase + "checkInOut";
+
+            public const string GetSchedule = NewBase + "getSchedule";
+
+            public const string PostProof = NewBase + "postProof";
+        }
+
+        public static class Dashboard
+        {
+            private const string NewBase = BaseAPI + "Dashboard/";
+            public const string GetHomeAPI = NewBase + "GetHomeAPI";
+        }
+        public static class User
+        {
+            private const string NewBase = BaseAPI + "Users/";
+            public const string GetDashboardData = BaseAPI + "getDashboardData";
+            public const string ChangeAppColor = NewBase + "ChangeAppColor";
+            public const string GetAllDDL = NewBase + "GetAllUsersDDL";
+        }
+        public static class Device
+        {
+            private const string NewBase = BaseAPI + "Device/";
+            public const string RegisterDevice = NewBase + "registerDevice";
+            public const string checkDevice = NewBase + "checkDevice";
+            public const string UpdateDeviceStatus = NewBase + "updateDeviceStatus";
+            public const string DeleteByUserID = NewBase + "DeleteByUserID";
+            
+            public const string MessagingToken = NewBase + "messagingToken";
+        }
+        public class Seeder
+        {
+            private const string NewBase = BaseAPI + "Seeder/";
+            public const string AddCustomData = NewBase + "addData";
+            public const string RemoveCustomData = NewBase + "removeData";
+
+        }
+        public class Notification
+        {
+            private const string NewBase = BaseAPI + "Notification/";
+            public const string GetAdminNotifications = NewBase + "GetAdminNotifications";
+            public const string AddNotification = NewBase + "addNotification";
+            public const string SetasRead = NewBase + "setasRead";
+            public const string GetNotifications = NewBase + "getNotifications";
+            public const string GetNotificationDetails = NewBase + "getNotificationDetails";
+            public const string CreateRequest = NewBase + "Create";
+        }
+
+        public partial class Branch
+        {
+            private const string NewBase = BaseAPI + "Branch/";
+            public const string GetAll = NewBase + "getAllBranches";
+            public const string GetAllDDl = NewBase + "getAllBranchesDDL";
+
+
+            public const string GetBranchUsers = NewBase + "GetBranchUsers/{BranchId}";
+
+            public const string GetUserBranches = NewBase + "GetUserBranches/{UserId}";
+            
+            public const string GetById = NewBase + "getClientById";
+            public const string Create = NewBase + "create";
+
+            public const string UpdateUserBranch = NewBase + "UpdateUserBranch";
+            public const string UpdateBranchUsers = NewBase + "UpdateBranchUsers";
+
+            public const string Update = NewBase + "update/{id}";
+            public const string Delete = NewBase + "delete";
+        }
+
+        
+
+            public partial class BusinessUnit
+        {
+            private const string NewBase = BaseAPI + "BusinessUnit/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class Department
+        {
+            private const string NewBase = BaseAPI + "Department/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+        public class Account
+        {
+            private const string NewBase = BaseAPI + "Account/";
+
+            // users
+            public const string GetAllUsers = NewBase + "getAllUsers";
+            public const string GetUserById = NewBase + "getUserById";
+            public const string CreateUser = NewBase + "createUser";
+            public const string UpdateUser = NewBase + "updateUser";
+            public const string DeleteUser = NewBase + "deleteUser";
+            public const string ResetPasswordByAdmin = NewBase + "resetPasswordByAdmin";
+
+            // roles
+            public const string GetAllRoles = NewBase + "getAllRoles";
+            public const string GetRoleById = NewBase + "getRoleById";
+            public const string Profile = NewBase + "profile";
+
+            public const string UsersList = NewBase + "usersList";
+            public const string ChangePassword = NewBase + "changePassword";
+            public const string Details = NewBase + "details";
+
+            public const string CreateRole = NewBase + "createRole";
+            public const string UpdateRole = NewBase + "updateRole";
+            public const string DeleteRole = NewBase + "deleteRole";
+        }
+        public class WorkflowType
+        {
+            private const string NewBase = BaseAPI + "WorkflowType/";
+
+            public const string GetDDL = NewBase + "getDDL";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+            public const string GetTargetEntities = NewBase + "getTargetEntities";
+            public const string GetConditionFields = NewBase + "getConditionFields";
+            public const string ValidateCondition = NewBase + "validateCondition";
+
+            //steps
+            public const string AddSteps = NewBase + "addSteps";
+        }
+        public class WorkflowApproval
+        {
+            private const string NewBase = BaseAPI + "WorkflowApproval/";
+
+            public const string PendingForApprove = NewBase + "pendingForApprove";
+            public const string AllPendingRequests = NewBase + "allPendingRequests";
+            public const string InactivePendingRequests = NewBase + "inactivePendingApproval";
+
+            public const string GetApprovedTrans = NewBase + "getApprovedTrans";
+            public const string ApproveStep = NewBase + "approveStep";
+            public const string RejectStep = NewBase + "rejectStep";
+
+        }
+
+        public partial class RecruitmentRoutes
+        {
+            private const string NewBase = BaseAPI + "Recruitment/";
+            private const string Portal = BaseAPI + "Careers/";
+
+            // ------------------------- shared -------------------------
+            public const string Lookups = NewBase + "lookups";
+            public const string SearchUsers = NewBase + "users";
+            public const string Access = NewBase + "access";
+
+            // ------------------------- manpower plans (admin, superadmin, hr) -------------------------
+            public const string GetPlans = NewBase + "plans/getPlans";
+            public const string GetPlan = NewBase + "plans/getPlan/{id}";
+            public const string SavePlan = NewBase + "plans/savePlan";
+            public const string ActivatePlan = NewBase + "plans/activate/{id}";
+            public const string ClosePlan = NewBase + "plans/close/{id}";
+            public const string DeletePlan = NewBase + "plans/delete/{id}";
+
+            // ------------------------- requisitions -------------------------
+            public const string GetRequisitions = NewBase + "requisitions/getRequisitions";
+            public const string GetRequisition = NewBase + "requisitions/getRequisition/{id}";
+            public const string CheckRequisitionBudget = NewBase + "requisitions/checkBudget";
+            public const string SaveRequisition = NewBase + "requisitions/save";
+            public const string SubmitRequisition = NewBase + "requisitions/submit/{id}";
+            public const string CancelRequisition = NewBase + "requisitions/cancel/{id}";
+            public const string CloseRequisition = NewBase + "requisitions/close/{id}";
+            public const string DeleteRequisition = NewBase + "requisitions/delete/{id}";
+
+            // ------------------------- job openings -------------------------
+            public const string GetOpenings = NewBase + "openings/getOpenings";
+            public const string GetOpening = NewBase + "openings/getOpening/{id}";
+            public const string OpeningFromRequisition = NewBase + "openings/fromRequisition/{requisitionId}";
+            public const string SaveOpening = NewBase + "openings/save";
+            public const string ApproveOpening = NewBase + "openings/approve/{id}";
+            public const string PublishOpening = NewBase + "openings/publish/{id}";
+            public const string HoldOpening = NewBase + "openings/hold/{id}";
+            public const string ResumeOpening = NewBase + "openings/resume/{id}";
+            public const string ExtendOpening = NewBase + "openings/extend/{id}";
+            public const string CloseOpening = NewBase + "openings/close/{id}";
+            public const string CancelOpening = NewBase + "openings/cancel/{id}";
+            public const string SaveOpeningChannel = NewBase + "openings/{id}/channels/save";
+            public const string RemoveOpeningChannel = NewBase + "openings/{id}/channels/remove/{channelId}";
+
+            // ------------------------- candidates -------------------------
+            public const string GetCandidates = NewBase + "candidates/getCandidates";
+            public const string GetCandidate = NewBase + "candidates/getCandidate/{id}";
+            public const string SaveCandidate = NewBase + "candidates/save";
+            public const string AddApplication = NewBase + "candidates/addApplication";
+
+            // ------------------------- applications -------------------------
+            public const string GetApplications = NewBase + "applications/getApplications";
+            public const string GetApplication = NewBase + "applications/getApplication/{id}";
+            public const string StageCounts = NewBase + "applications/stageCounts/{jobOpeningId}";
+            public const string ChangeStage = NewBase + "applications/changeStage";
+            public const string AddNote = NewBase + "applications/{id}/notes/add";
+
+            // ------------------------- files (authorised download only) -------------------------
+            public const string UploadFile = NewBase + "files/upload";
+            public const string DownloadFile = NewBase + "files/download/{id}";
+            public const string DeleteFile = NewBase + "files/delete/{id}";
+
+            
+
+
+
+
+            // ------------------------- batch 2: setup (HR) -------------------------
+            public const string ScreeningTemplates = NewBase + "setup/screeningTemplates";
+            public const string SaveScreeningTemplate = NewBase + "setup/screeningTemplates/save";
+            public const string DeleteScreeningTemplate = NewBase + "setup/screeningTemplates/delete/{id}";
+            public const string OfferTemplates = NewBase + "setup/offerTemplates";
+            public const string SaveOfferTemplate = NewBase + "setup/offerTemplates/save";
+            public const string DeleteOfferTemplate = NewBase + "setup/offerTemplates/delete/{id}";
+            public const string OfferPlaceholders = NewBase + "setup/offerPlaceholders";
+
+            // ------------------------- batch 2: screening -------------------------
+            public const string GetScreening = NewBase + "screening/{applicationId:int}";
+            public const string SaveScreening = NewBase + "screening/save";
+
+            // ------------------------- batch 2: interviews -------------------------
+            public const string ApplicationInterviews = NewBase + "interviews/application/{applicationId}";
+            public const string MyInterviews = NewBase + "interviews/mine";
+            public const string GetInterview = NewBase + "interviews/{id:int}";
+            public const string ScheduleInterview = NewBase + "interviews/schedule";
+            public const string InterviewStatus = NewBase + "interviews/{id}/status";
+            public const string RemindEvaluators = NewBase + "interviews/{id}/remind";
+            public const string GetEvaluation = NewBase + "interviews/{id}/evaluation";
+            public const string SaveEvaluation = NewBase + "interviews/evaluation/save";
+
+            // ------------------------- batch 2: assessments -------------------------
+            public const string ApplicationAssessments = NewBase + "assessments/application/{applicationId}";
+            public const string SaveAssessment = NewBase + "assessments/save";
+            public const string DeleteAssessment = NewBase + "assessments/delete/{id}";
+
+            // ------------------------- batch 2: final selection -------------------------
+            public const string SelectionBoard = NewBase + "selection/board/{jobOpeningId}";
+            public const string GetRecommendation = NewBase + "selection/{id:int}";
+            public const string SaveRecommendation = NewBase + "selection/save";
+            public const string SubmitRecommendation = NewBase + "selection/submit/{id}";
+            public const string CancelRecommendation = NewBase + "selection/cancel/{id}";
+
+            // ------------------------- batch 2: offers -------------------------
+            public const string GetOffers = NewBase + "offers/getOffers";
+            public const string GetOffer = NewBase + "offers/{id:int}";
+            public const string CreateOffer = NewBase + "offers/create";
+            public const string SaveOffer = NewBase + "offers/save";
+            public const string SubmitOffer = NewBase + "offers/{id}/submit";
+            public const string SendOffer = NewBase + "offers/{id}/send";
+            public const string ReviseOffer = NewBase + "offers/{id}/revise";
+            public const string WithdrawOffer = NewBase + "offers/{id}/withdraw";
+            public const string OfferLetter = NewBase + "offers/{id}/letter";
+
+
+
+            // ------------------------- batch 3: pre-employment -------------------------
+            public const string PreEmploymentTemplates = NewBase + "setup/preEmploymentTemplates";
+            public const string SavePreEmploymentTemplate = NewBase + "setup/preEmploymentTemplates/save";
+            public const string DeletePreEmploymentTemplate = NewBase + "setup/preEmploymentTemplates/delete/{id}";
+            public const string PreEmployment = NewBase + "preEmployment/{applicationId:int}";
+            public const string StartPreEmployment = NewBase + "preEmployment/{applicationId:int}/start";
+            public const string AddPreEmploymentItem = NewBase + "preEmployment/items/add";
+            public const string DeletePreEmploymentItem = NewBase + "preEmployment/items/{id}/delete";
+            public const string ReviewPreEmploymentItem = NewBase + "preEmployment/items/{id}/review";
+
+            // ------------------------- batch 3: hiring + ERP -------------------------
+            public const string GetHires = NewBase + "hiring/getHires";
+            public const string HiringForApplication = NewBase + "hiring/application/{applicationId:int}";
+            public const string SaveHiring = NewBase + "hiring/save";
+            public const string SubmitHiring = NewBase + "hiring/{id}/submit";
+            public const string RetryHiring = NewBase + "hiring/{id}/retry";
+            public const string CancelHiring = NewBase + "hiring/{id}/cancel";
+            public const string CompleteHiring = NewBase + "hiring/{id}/complete";
+
+            // ------------------------- batch 3: onboarding -------------------------
+            public const string OnboardingTemplates = NewBase + "setup/onboardingTemplates";
+            public const string SaveOnboardingTemplate = NewBase + "setup/onboardingTemplates/save";
+            public const string DeleteOnboardingTemplate = NewBase + "setup/onboardingTemplates/delete/{id}";
+            public const string OnboardingAssignees = NewBase + "setup/onboardingAssignees";
+            public const string SaveOnboardingAssignees = NewBase + "setup/onboardingAssignees/save";
+            public const string OnboardingPlans = NewBase + "onboarding/getPlans";
+            public const string OnboardingPlan = NewBase + "onboarding/{id:int}";
+            public const string MyOnboardingTasks = NewBase + "onboarding/myTasks";
+            public const string UpdateOnboardingTask = NewBase + "onboarding/tasks/{id}/update";
+            public const string ReassignOnboardingTask = NewBase + "onboarding/tasks/{id}/reassign/{assigneeId}";
+            public const string AddOnboardingTask = NewBase + "onboarding/tasks/add";
+            public const string ConfirmJoining = NewBase + "onboarding/{id}/confirmJoining";
+            public const string ManagerConfirm = NewBase + "onboarding/{id}/managerConfirm";
+            public const string CancelOnboarding = NewBase + "onboarding/{id}/cancel";
+
+            // ------------------------- batch 3: talent pool, messages, reports -------------------------
+            public const string TalentSearch = NewBase + "talent/search";
+            public const string TalentTags = NewBase + "talent/tags";
+            public const string TalentProfile = NewBase + "talent/{candidateId:int}";
+            public const string TalentSetTags = NewBase + "talent/{candidateId:int}/tags";
+            public const string TalentAddContact = NewBase + "talent/{candidateId:int}/contacts/add";
+            public const string TalentAnonymize = NewBase + "talent/{candidateId:int}/anonymize";
+            public const string MessageTemplates = NewBase + "setup/messageTemplates";
+            public const string SaveMessageTemplate = NewBase + "setup/messageTemplates/save";
+            public const string ResetMessageTemplate = NewBase + "setup/messageTemplates/{key}/reset";
+            public const string PreviewMessageTemplate = NewBase + "setup/messageTemplates/preview";
+            public const string Dashboard = NewBase + "reports/dashboard";
+            public const string ReportRows = NewBase + "reports/rows/{kind}";
+
+            // ------------------------- batch 3: ERP integration (API key, no user) -------------------------
+            public const string ErpHires = NewBase + "Integration/erp/hires";
+            public const string ErpAck = NewBase + "Integration/erp/hires/{key}/ack";
+
+
+            public const string PortalCompany = Portal + "{company}";
+            public const string PortalFilters = Portal + "{company}/filters";
+            public const string PortalJobs = Portal + "{company}/jobs";
+            public const string PortalJob = Portal + "{company}/jobs/{reference}";
+            public const string PortalRequestCode = Portal + "{company}/auth/requestCode";
+            public const string PortalVerifyCode = Portal + "{company}/auth/verifyCode";
+            public const string PortalProfile = Portal + "me/profile";
+            public const string PortalUploadFile = Portal + "me/files/upload";
+            public const string PortalDownloadFile = Portal + "me/files/download/{id}";
+            public const string PortalDeleteFile = Portal + "me/files/delete/{id}";
+            public const string PortalApply = Portal + "me/apply";
+            public const string PortalApplications = Portal + "me/applications";
+            public const string PortalWithdraw = Portal + "me/applications/{id}/withdraw";
+
+            public const string PortalOffer = Portal + "me/offers/{id}";
+            public const string PortalOfferRespond = Portal + "me/offers/{id}/respond";
+            /// <summary>Public signed link (?s=...) of the calendar file of an interview.</summary>
+            public const string InterviewCalendar = Portal + "interviews/{id}/calendar.ics";
+
+           
+
+            // ------------------------- careers portal (public + candidate token) -------------------------
+           
+
+            public const string PortalPreEmployment = Portal + "me/preEmployment";
+            public const string PortalPreEmploymentUpload = Portal + "me/preEmployment/{itemId}/upload";
+            public const string PortalOnboarding = Portal + "me/onboarding";
+            public const string PortalOnboardingConfirm = Portal + "me/onboarding/{id}/confirm";
+        }
+    }
+}

@@ -1,0 +1,231 @@
+﻿using LoqaHR.ERPBasicCofig.Interfaces;
+using LoqaHR.ERPBasicCofig.Model;
+using LoqaHR.ERPIntegration.Interfaces;
+using LoqaHR.ERPIntegration.Model;
+using Microsoft.Extensions.Configuration;
+using System.Text.Json;
+
+namespace LoqaHR.ERPIntegration.Services
+{
+    public class ERPSrvs : IERPSrvs
+    {
+
+        private readonly IERPClient api_Client;
+        private readonly IConfiguration _configuration;
+        APIAuthenticateContract ConfigValues;
+        public ERPSrvs(IERPClient _apiClient, IConfiguration configuration)
+        {
+            api_Client = _apiClient;
+            _configuration = configuration;
+            ConfigValues = new APIAuthenticateContract();
+            ConfigValues = _configuration.GetSection("ERPEndPointConfig").Get<APIAuthenticateContract>();
+        }
+        public async Task<ERPResponseDTO> CreateUserOrders(List<CreateLetterRequestDTO> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new CreateLetterRequestWithCompanyDTO
+                {
+                    CompanyCodeID = ConfigValues.DataAreaId,
+                    LetterTypeId = l.LetterTypeId,
+                    RequestID = l.RequestID,
+                    ToWhom = l.ToWhom,
+                    TransDate = l.TransDate,
+                    UserId = l.UserId,
+                    WithSalary = l.WithSalary
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateLetterRequest, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPResponseDTO> CreateBankInstallation(List<ERPBankInstallationDto> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new CreateBankInstallationERPDTO
+                {
+                    BankId = l.BankId,
+                    LetterTypeId = l.LetterTypeId,
+                    ToWhom = l.ToWhom,
+                    TransDate = l.TransDate,
+                    UserId = l.UserId,
+                    RequestID = l.RequestID,
+                    CompanyCodeID = ConfigValues.DataAreaId
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateBankInstallation, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+        public async Task<ERPResponseDTO> CreateLeaves(List<VacationModelDTO> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new CreateVacationModelERPDTO
+                {
+                    CompanyCodeID = ConfigValues.DataAreaId,
+                    VacationTypeId = l.VacationTypeId,
+                    RequestID = l.RequestID,
+                    RequestDate = l.RequestDate,
+                    FromDate = l.FromDate,
+                    ToDate = l.ToDate,
+                    WorkerCodeId = l.WorkerCodeId,
+                    Notes = l.Notes
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateVacation, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPResponseDTO> CreateBusinessTrip(List<BusinessTripDto> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new CreateBusinessTripModelERPDTO
+                {
+                    CompanyCodeID = ConfigValues.DataAreaId,
+                    RequestID = l.RequestID,
+                    FromDate = l.FromDate,
+                    ToDate = l.ToDate,
+                    BusinessTripPlace = l.BusinessTripPlace,
+                    UserId = l.UserId,
+                    Note = l.Note
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateBusinessTrip, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPResponseDTO> CreateClearanceRequest(List<ERPClearanceRequestDto> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new ERPClearanceRequestERPDto
+                {
+                    CompanyCodeID = ConfigValues.DataAreaId,
+                    EosRequestCodeId = l.EosRequestCodeId,
+                    TransDate = l.TransDate,
+                    SelfServiceID = l.SelfServiceID,
+                    UserId = l.UserId
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateClearanceRequest, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPResponseDTO> CreateSalaryReport(List<SalaryReportDto> request)
+        {
+            try
+            {
+                ERPRequestDTO letterRequestDTO = new ERPRequestDTO();
+                var _newReq = request.Select(l => new SalaryReportERPDto
+                {
+                    RequestID = l.RequestID,
+                    SalaryCodeID = l.SalaryCodeID,
+                    WorkerCodeID = l.WorkerCodeID,
+                    CompanyCodeID = ConfigValues.DataAreaId
+                });
+                letterRequestDTO.RecData = _newReq;
+                string _data = JsonSerializer.Serialize(letterRequestDTO);
+                var _result = await api_Client.PostOperation(ERPURLModel.CreateSalaryLetterRequest, _data);
+                _result.PayLoad = _data;
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string Serializedata = JsonSerializer.Serialize(request);
+                string _msg = $"Error {ex.Message} - {ex.StackTrace} - Payload {Serializedata}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+        public async Task<ERPResponseDTO> GetAttendanceHistory(string _CompanyName)
+        {
+            try
+            {
+                var data = new
+                {
+                    _CompanyName = _CompanyName
+                };
+
+                string _data = JsonSerializer.Serialize(data);
+                var _result = await api_Client.PostOperation(ERPURLModel.GetAttendanceHistory, _data);
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string _msg = $"Error {ex.Message} - {ex.StackTrace}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPResponseDTO> GetWorkerDimensionData(string _CompanyName)
+        {
+            try
+            {
+                var data = new
+                {
+                    _CompanyName = _CompanyName
+                };
+
+                string _data = JsonSerializer.Serialize(data);
+                var _result = await api_Client.PostOperation(ERPURLModel.GetWorkerDimensionData, _data);
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                string _msg = $"Error {ex.Message} - {ex.StackTrace}";
+                return ERPResponseDTO.Error(_msg);
+            }
+        }
+    }
+}
