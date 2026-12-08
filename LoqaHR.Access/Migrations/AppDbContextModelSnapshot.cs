@@ -704,6 +704,231 @@ namespace LoqaHR.Access.Migrations
                     b.ToTable("OvertimeRequests");
                 });
 
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftAssignmentModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("GeneratedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RotationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StartDayIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tenant")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RotationId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UserId", "StartDate");
+
+                    b.ToTable("ShiftAssignments");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftRotationDayModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DayIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RotationId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ShiftTemplateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tenant")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftTemplateId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("RotationId", "DayIndex")
+                        .IsUnique();
+
+                    b.ToTable("ShiftRotationDays");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftRotationModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CycleDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Tenant")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ShiftRotations");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftTemplateModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeSpan?>("AutoCheckOutTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<int>("FlexMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GraceMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Tenant")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ShiftTemplates");
+                });
+
             modelBuilder.Entity("LoqaHR.Access.Models.Attendance.TimesheetPeriodModel", b =>
                 {
                     b.Property<int>("Id")
@@ -7403,6 +7628,9 @@ namespace LoqaHR.Access.Migrations
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time");
 
+                    b.Property<int>("FlexMinutes")
+                        .HasColumnType("int");
+
                     b.Property<int>("GraceMinutes")
                         .HasColumnType("int");
 
@@ -7413,6 +7641,9 @@ namespace LoqaHR.Access.Migrations
                         .HasColumnType("bit");
 
                     b.Property<int>("ScheduleId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ShiftTemplateId")
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("StartTime")
@@ -7471,6 +7702,9 @@ namespace LoqaHR.Access.Migrations
                     b.Property<bool?>("IsNightShift")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("ShiftAssignmentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -7497,6 +7731,8 @@ namespace LoqaHR.Access.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ShiftAssignmentId");
 
                     b.HasIndex("TenantId");
 
@@ -7967,6 +8203,9 @@ namespace LoqaHR.Access.Migrations
                     b.Property<int?>("CreatedBy")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EscalateToManager")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -7978,6 +8217,9 @@ namespace LoqaHR.Access.Migrations
 
                     b.Property<string>("Role")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SlaHours")
+                        .HasColumnType("int");
 
                     b.Property<int?>("SpecificUserId")
                         .HasColumnType("int");
@@ -8048,6 +8290,18 @@ namespace LoqaHR.Access.Migrations
                     b.Property<int?>("DelegationId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EscalatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EscalatedFromUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EscalationCount")
+                        .HasColumnType("int");
+
                     b.Property<int?>("OnBehalfOfUserId")
                         .HasColumnType("int");
 
@@ -8092,6 +8346,8 @@ namespace LoqaHR.Access.Migrations
                     b.HasIndex("Status", "AssignedRole");
 
                     b.HasIndex("Status", "AssignedToUserId");
+
+                    b.HasIndex("Status", "DueAt");
 
                     b.ToTable("WorkflowStepInstances");
                 });
@@ -9640,6 +9896,73 @@ namespace LoqaHR.Access.Migrations
                 });
 
             modelBuilder.Entity("LoqaHR.Access.Models.Attendance.OvertimeRequestModel", b =>
+                {
+                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("_company");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftAssignmentModel", b =>
+                {
+                    b.HasOne("LoqaHR.Access.Models.Attendance.ShiftRotationModel", "Rotation")
+                        .WithMany()
+                        .HasForeignKey("RotationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Rotation");
+
+                    b.Navigation("_company");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftRotationDayModel", b =>
+                {
+                    b.HasOne("LoqaHR.Access.Models.Attendance.ShiftRotationModel", "Rotation")
+                        .WithMany("Days")
+                        .HasForeignKey("RotationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LoqaHR.Access.Models.Attendance.ShiftTemplateModel", "ShiftTemplate")
+                        .WithMany()
+                        .HasForeignKey("ShiftTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Rotation");
+
+                    b.Navigation("ShiftTemplate");
+
+                    b.Navigation("_company");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftRotationModel", b =>
+                {
+                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("_company");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftTemplateModel", b =>
                 {
                     b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
                         .WithMany()
@@ -12064,6 +12387,11 @@ namespace LoqaHR.Access.Migrations
                     b.Navigation("UserBranches");
 
                     b.Navigation("UserDevice");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Attendance.ShiftRotationModel", b =>
+                {
+                    b.Navigation("Days");
                 });
 
             modelBuilder.Entity("LoqaHR.Access.Models.AttendanceModel", b =>
