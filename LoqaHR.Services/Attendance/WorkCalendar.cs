@@ -39,7 +39,7 @@ namespace LoqaHR.Services.Attendance
             public Dictionary<int, Person> People { get; } = new();
         }
 
-        private sealed record Shift(DateTime Start, DateTime End, int GraceMinutes);
+        private sealed record Shift(DateTime Start, DateTime End, int GraceMinutes, int FlexMinutes);
 
         /// <summary>Days of <paramref name="userIds"/> from <paramref name="from"/> to <paramref name="to"/> (inclusive).</summary>
         public async Task<Result> BuildAsync(IReadOnlyCollection<int> userIds, DateTime from, DateTime to)
@@ -117,7 +117,7 @@ namespace LoqaHR.Services.Attendance
                     var row = new TimesheetDayDto
                     {
                         Date = d,
-                        Scheduled = shifts.Count == 0 ? null : string.Join(", ", shifts.Select(s => $"{s.Start:HH\\:mm}-{s.End:HH\\:mm}")),
+                        Scheduled = shifts.Count == 0 ? null : string.Join(", ", shifts.Select(s => $"{s.Start:HH\\:mm}-{s.End:HH\\:mm}" + (s.FlexMinutes > 0 ? $" (+{s.FlexMinutes}m)" : ""))),
                         ScheduledMinutes = shifts.Sum(s => (int)(s.End - s.Start).TotalMinutes),
                         HasPendingCorrection = myCorrections.Contains(d),
                         HasPendingOvertime = myOvertime.Any(o => o.WorkDate.Date == d && o.Status == RequestStatus.Pending),
@@ -134,10 +134,15 @@ namespace LoqaHR.Services.Attendance
                     if (shifts.Count > 0 && dayPunches.Count > 0)
                     {
                         var first = shifts[0];
-                        var lateBy = (int)(dayPunches[0].CheckInTime - first.Start.AddMinutes(first.GraceMinutes)).TotalMinutes;
+                        // flexible: may start up to FlexMinutes later, then must work the shift's length
+                        var lateBy = (int)(dayPunches[0].CheckInTime - first.Start.AddMinutes(first.GraceMinutes + first.FlexMinutes)).TotalMinutes;
                         row.LateMinutes = Math.Max(0, lateBy);
                         if (lastOut != default)
-                            row.EarlyLeaveMinutes = Math.Max(0, (int)(shifts[^1].End - lastOut).TotalMinutes);
+                        {
+                            row.EarlyLeaveMinutes = shifts.Any(x => x.FlexMinutes > 0)
+                                ? Math.Max(0, row.ScheduledMinutes - row.WorkedMinutes)
+                                : Math.Max(0, (int)(shifts[^1].End - lastOut).TotalMinutes);
+                        }
                     }
 
                     // approved overtime / on-call
@@ -221,7 +226,7 @@ namespace LoqaHR.Services.Attendance
                     var start = day.Add(l.StartTime);
                     var end = day.Add(l.EndTime);
                     if (end <= start) end = end.AddDays(1);   // night shift
-                    return new Shift(start, end, Math.Max(0, l.GraceMinutes));
+                    return new Shift(start, end, Math.Max(0, l.GraceMinutes), Math.Max(0, l.FlexMinutes));
                 })
                 .ToList();
         }

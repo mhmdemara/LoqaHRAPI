@@ -57,7 +57,8 @@ namespace LoqaHR.Services.Schedule
                     StartTime = item.StartTime,
                     EndTime = item.EndTime,
                     AutoCheckOutTime = item.AutoCheckOutTime,
-                    IsOffDay = item.IsOffDay
+                    IsOffDay = item.IsOffDay,
+                    FlexMinutes = Math.Clamp(item.FlexMinutes ?? 0, 0, 240)
                 };
                 _scheduleList.Add(scheduleLines);
             }
@@ -91,7 +92,8 @@ namespace LoqaHR.Services.Schedule
                     IsOffDay = nln.IsOffDay,
                     IsVirtualOffDay = nln.IsVirtualOffDay,
                     ScheduleId = nln.ScheduleId,
-                    StartTime = nln.StartTime
+                    StartTime = nln.StartTime,
+                    FlexMinutes = nln.FlexMinutes
                 }).ToList(),
                 StartDate = scheduleData.FromDate,
                 Status = scheduleData.Status,
@@ -141,6 +143,7 @@ namespace LoqaHR.Services.Schedule
                         IsVirtualOffDay = xl.IsVirtualOffDay,
                         ScheduleId = xl.ScheduleId,
                         StartTime = xl.StartTime,
+                        FlexMinutes = xl.FlexMinutes,
 
                     }).ToList()
                 })
@@ -224,6 +227,7 @@ namespace LoqaHR.Services.Schedule
                         IsVirtualOffDay = xl.IsVirtualOffDay,
                         ScheduleId = xl.ScheduleId,
                         StartTime = xl.StartTime,
+                        FlexMinutes = xl.FlexMinutes,
 
                     }).ToList()
                 })
@@ -264,7 +268,8 @@ namespace LoqaHR.Services.Schedule
                             IsOffDay = line.IsOffDay,
                             StartTime = line.StartTime,
                             EndTime = line.EndTime,
-                            AutoCheckOutTime = line.AutoCheckOutTime
+                            AutoCheckOutTime = line.AutoCheckOutTime,
+                            FlexMinutes = Math.Clamp(line.FlexMinutes ?? 0, 0, 240)
                         });
                     }
                     else
@@ -280,6 +285,7 @@ namespace LoqaHR.Services.Schedule
                             existingLine.StartTime = line.StartTime;// ?? timeSpn;
                             existingLine.EndTime = line.EndTime;
                             existingLine.AutoCheckOutTime = line.AutoCheckOutTime;
+                            if (line.FlexMinutes.HasValue) existingLine.FlexMinutes = Math.Clamp(line.FlexMinutes.Value, 0, 240);
                         }
                     }
                 }

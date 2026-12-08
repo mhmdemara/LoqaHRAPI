@@ -102,6 +102,9 @@ namespace LoqaHR.Access.Models
         public bool? IsNightShift { get; set; } = false;
         public ScheduleStatus Status { get; set; }
 
+        /// <summary>Set on the week schedules generated from a shift rotation (they are replaced when it changes).</summary>
+        public int? ShiftAssignmentId { get; set; }
+
         [ForeignKey("EmployeeId")]
         public virtual AppUser? Employee { get; set; }
 
@@ -188,7 +191,13 @@ namespace LoqaHR.Access.Models
 
         public int GraceMinutes { get; set; }
 
+        /// <summary>Flexible start: may start up to this many minutes after StartTime, then must work the line's length. 0 = fixed.</summary>
+        public int FlexMinutes { get; set; }
+
         public TimeSpan? AutoCheckOutTime { get; set; }
+
+        /// <summary>Shift template the line came from (lines generated from a rotation).</summary>
+        public int? ShiftTemplateId { get; set; }
 
         [ForeignKey("ScheduleId")]
         public virtual ScheduleModel Schedule { get; set; }

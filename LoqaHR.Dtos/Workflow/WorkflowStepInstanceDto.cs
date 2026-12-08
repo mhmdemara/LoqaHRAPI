@@ -33,6 +33,12 @@ public class WorkflowStepInstanceDto
     /// <summary>"approved on behalf of" name (history screens).</summary>
     public string? OnBehalfOfUserName { get; set; }
 
+
+	// SLA: when the approver should act by (UTC), and escalations
+	public DateTime? DueAt { get; set; }
+	public bool IsOverdue { get; set; }
+	public int EscalationCount { get; set; }
+	public string? EscalatedFromUserName { get; set; }
 }
 public class RequestData
 {

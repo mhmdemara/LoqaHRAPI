@@ -45,6 +45,9 @@ namespace LoqaHR.Dtos.Schedule
         public TimeSpan EndTime { get; set; }
 
         public TimeSpan? AutoCheckOutTime { get; set; }
+
+        /// <summary>Flexible start window in minutes (0 = fixed). Null keeps the current value on update.</summary>
+        public int? FlexMinutes { get; set; }
     }
 
     public class AppUserDTO

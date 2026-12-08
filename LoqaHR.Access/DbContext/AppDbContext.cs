@@ -211,6 +211,10 @@ namespace LoqaHR.Access.DbContext
         public DbSet<AttendanceCorrectionRequestModel> AttendanceCorrections { get; set; }
         public DbSet<OvertimeRequestModel> OvertimeRequests { get; set; }
         public DbSet<TimesheetPeriodModel> TimesheetPeriods { get; set; }
+        public DbSet<ShiftTemplateModel> ShiftTemplates { get; set; }
+        public DbSet<ShiftRotationModel> ShiftRotations { get; set; }
+        public DbSet<ShiftRotationDayModel> ShiftRotationDays { get; set; }
+        public DbSet<ShiftAssignmentModel> ShiftAssignments { get; set; }
 
         // branches
         public DbSet<BranchModel> Branches { get; set; }
@@ -880,6 +884,19 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<OvertimeRequestModel>().HasIndex(x => new { x.UserId, x.WorkDate });
             builder.Entity<TimesheetPeriodModel>().HasQueryFilter(x => x.TenantId == tenantId);
             builder.Entity<TimesheetPeriodModel>().HasIndex(x => new { x.TenantId, x.UserId, x.Year, x.Month }).IsUnique();
+
+            // shift rotations
+            builder.Entity<ShiftTemplateModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ShiftRotationModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ShiftRotationDayModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ShiftAssignmentModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ShiftRotationDayModel>().HasOne(x => x.Rotation).WithMany(r => r.Days).HasForeignKey(x => x.RotationId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ShiftRotationDayModel>().HasOne(x => x.ShiftTemplate).WithMany().HasForeignKey(x => x.ShiftTemplateId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ShiftRotationDayModel>().HasIndex(x => new { x.RotationId, x.DayIndex }).IsUnique();
+            builder.Entity<ShiftAssignmentModel>().HasOne(x => x.Rotation).WithMany().HasForeignKey(x => x.RotationId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ShiftAssignmentModel>().HasIndex(x => new { x.UserId, x.StartDate });
+            builder.Entity<ScheduleModel>().HasIndex(x => x.ShiftAssignmentId);
+            builder.Entity<WorkflowStepInstance>().HasIndex(x => new { x.Status, x.DueAt });
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

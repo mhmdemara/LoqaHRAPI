@@ -102,6 +102,9 @@ public class ApprovalService : IApprovalService
 				s.StepId,
 				s.ActionByUserId,
 				s.OnBehalfOfUserId,
+				s.DueAt,
+				s.EscalationCount,
+				s.EscalatedFromUserId,
 				Instance = new WorkflowInstanceDto
 				{
 					Id = s.WorkflowInstance.Id,
@@ -114,7 +117,7 @@ public class ApprovalService : IApprovalService
 
 		// ---- names in one query
 		var names = await NamesAsync(rows
-			.SelectMany(r => new[] { r.AssignedToUserId, (int?)r.RequesterUserId, r.ActionByUserId, r.OnBehalfOfUserId })
+			.SelectMany(r => new[] { r.AssignedToUserId, (int?)r.RequesterUserId, r.ActionByUserId, r.OnBehalfOfUserId, r.EscalatedFromUserId })
 			.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList());
 
 		var list = new List<WorkflowStepInstanceDto>();
@@ -142,6 +145,10 @@ public class ApprovalService : IApprovalService
 				OnBehalfOfUserName = r.OnBehalfOfUserId.HasValue ? Name(names, r.OnBehalfOfUserId.Value) : null,
 				IsDelegated = delegated,
 				DelegatedFromUserName = delegated ? assignedName : null,
+				DueAt = r.DueAt,
+				IsOverdue = r.Status == WorkflowState.PendingApproval && r.DueAt.HasValue && r.DueAt < DateTime.UtcNow,
+				EscalationCount = r.EscalationCount,
+				EscalatedFromUserName = r.EscalatedFromUserId.HasValue ? Name(names, r.EscalatedFromUserId.Value) : null,
 				requestDetails = await GetRequestDataAsync(r.Instance.TargetEntity, r.Instance.TargetEntityId, r.WorkflowInstanceId)
 			});
 		}

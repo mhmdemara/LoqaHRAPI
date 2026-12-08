@@ -57,7 +57,9 @@ public class WorkflowTypeService : IWorkflowTypeService
 				ManagerLevel = xx.ManagerLevel,
 				Role = xx.Role,
 				SpecificUserId = xx.SpecificUserId,
-				StepOrder = xx.StepOrder
+				StepOrder = xx.StepOrder,
+				SlaHours = xx.SlaHours,
+				EscalateToManager = xx.EscalateToManager
 			}).ToList()
 		});
 	}
@@ -80,7 +82,9 @@ public class WorkflowTypeService : IWorkflowTypeService
 			Role = string.IsNullOrWhiteSpace(s.Role) ? null : s.Role.Trim(),
 			SpecificUserId = s.SpecificUserId,
 			ManagerLevel = s.SpecificUserId == null && string.IsNullOrWhiteSpace(s.Role) ? (s.ManagerLevel ?? 1) : null,
-			Condition = string.IsNullOrWhiteSpace(s.Condition) ? null : s.Condition.Trim()
+			Condition = string.IsNullOrWhiteSpace(s.Condition) ? null : s.Condition.Trim(),
+			SlaHours = s.SlaHours,
+			EscalateToManager = s.EscalateToManager && s.SlaHours.HasValue
 		}).ToList());
 
 		return ResponseDTO.Succeeded();
@@ -100,6 +104,8 @@ public class WorkflowTypeService : IWorkflowTypeService
 			SpecificUserId = s.SpecificUserId,
 			ManagerLevel = s.ManagerLevel,
 			Condition = s.Condition,
+			SlaHours = s.SlaHours,
+			EscalateToManager = s.EscalateToManager,
 			Version = newVersion,
 			IsActive = true
 		}).ToList();
@@ -221,6 +227,9 @@ public class WorkflowTypeService : IWorkflowTypeService
 				errors.Add(prefix + $"role '{s.Role}' not found");
 			if (sources == 0 && s.ManagerLevel.HasValue && (s.ManagerLevel < 1 || s.ManagerLevel > 3))
 				errors.Add(prefix + "manager level must be between 1 and 3");
+
+			if (s.SlaHours.HasValue && (s.SlaHours < 1 || s.SlaHours > 720))
+				errors.Add(prefix + "time to act must be between 1 and 720 hours");
 
 			var conditionError = WorkflowConditionEvaluator.Validate(s.Condition, fields);
 			if (conditionError != null)
