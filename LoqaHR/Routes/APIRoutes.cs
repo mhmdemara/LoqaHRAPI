@@ -719,6 +719,109 @@
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class JobPositionRoute
+        {
+            private const string NewBase = BaseAPI + "JobPosition/";
+            public const string GetAll = NewBase + "getAll";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class HolidayRoute
+        {
+            private const string NewBase = BaseAPI + "Holiday/";
+            public const string GetAll = NewBase + "getAll";
+            public const string Create = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class AttendanceCorrectionRoute
+        {
+            private const string NewBase = BaseAPI + "AttendanceCorrection/";
+            public const string GetMine = NewBase + "getMine";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class OvertimeRoute
+        {
+            private const string NewBase = BaseAPI + "Overtime/";
+            public const string GetMine = NewBase + "getMine";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class ShiftRotationRoute
+        {
+            private const string NewBase = BaseAPI + "ShiftRotation/";
+            public const string Templates = NewBase + "templates";
+            public const string SaveTemplate = NewBase + "saveTemplate";
+            public const string DeleteTemplate = NewBase + "deleteTemplate";
+            public const string Rotations = NewBase + "rotations";
+            public const string SaveRotation = NewBase + "saveRotation";
+            public const string DeleteRotation = NewBase + "deleteRotation";
+            public const string Assignments = NewBase + "assignments";
+            public const string SaveAssignment = NewBase + "saveAssignment";
+            public const string EndAssignment = NewBase + "endAssignment";
+            public const string DeleteAssignment = NewBase + "deleteAssignment";
+            public const string Roster = NewBase + "roster";
+        }
+
+        public partial class WorkflowAnalyticsRoute
+        {
+            private const string NewBase = BaseAPI + "WorkflowAnalytics/";
+            public const string Summary = NewBase + "summary";
+        }
+
+        public partial class TimesheetRoute
+        {
+            private const string NewBase = BaseAPI + "Timesheet/";
+            public const string Mine = NewBase + "mine";
+            public const string Team = NewBase + "team";
+            public const string Employee = NewBase + "employee";
+            public const string Approve = NewBase + "approve";
+            public const string Reject = NewBase + "reject";
+            public const string Reopen = NewBase + "reopen";
+        }
+
+        public partial class OrganizationRoute
+        {
+            private const string NewBase = BaseAPI + "Organization/";
+            public const string Chart = NewBase + "chart";
+        }
+
+        public partial class AuditLogRoute
+        {
+            private const string NewBase = BaseAPI + "AuditLog/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string EntityNames = NewBase + "entityNames";
+        }
+
+        public partial class BackgroundJobsRoute
+        {
+            private const string NewBase = BaseAPI + "BackgroundJobs/";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Stats = NewBase + "stats";
+            public const string Create = NewBase + "create";
+            public const string Retry = NewBase + "retry";
+            public const string RetryDeadLetters = NewBase + "retryDeadLetters";
+            public const string Cancel = NewBase + "cancel";
+            public const string Delete = NewBase + "delete";
+            public const string Recurring = NewBase + "recurring";
+            public const string CreateRecurring = NewBase + "recurring/create";
+            public const string UpdateRecurring = NewBase + "recurring/update";
+            public const string DeleteRecurring = NewBase + "recurring/delete";
+            public const string TriggerRecurring = NewBase + "recurring/trigger";
+        }
+
         public partial class Department
         {
             private const string NewBase = BaseAPI + "Department/";

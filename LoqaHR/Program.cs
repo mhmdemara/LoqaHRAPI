@@ -1,4 +1,5 @@
 
+using LoqaHRAPI.BackgroundJobs;
 using CorePush.Google;
 using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Identity;
@@ -47,6 +48,7 @@ builder.Services.ConfigureMSSqlContext(builder.Configuration);
 builder.Services.ConfigureIdentity();
 builder.Services.ConfigureSignalR();
 builder.Services.ConfigureRepository();
+builder.Services.AddBackgroundJobs(builder.Configuration);   // queue + workers + recurring jobs (BackgroundJobs/)
 //builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 

@@ -45,6 +45,7 @@ namespace LoqaHR.Access.Dtos.API_Dtos.Schedule
 
         public TimeSpan EndTime { get; set; }
 
+        public int FlexMinutes { get; set; }
 
         //public bool IsNightShift { get; set; }
     }

@@ -1,78 +1,64 @@
-﻿using DocumentFormat.OpenXml.Office2010.ExcelAc;
-using LoqaHR.Access.Dtos;
-using LoqaHR.Dtos.Branch;
-using LoqaHR.Services.Branch;
+﻿using LoqaHR.Access.Dtos;
+using LoqaHR.Dtos.Organization;
+using LoqaHR.Services.Organization;
 using LoqaHRAPI.Routes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Org.BouncyCastle.Asn1.Ocsp;
-using static LoqaHRAPI.Routes.APIRoutes;
 
 namespace LoqaHRAPI.Controllers
 {
+    /// <summary>
+    /// Departments of the company (was a fixed sample list).
+    /// getAll keeps the old shape (id, name, code, description, isActive) for the mobile app's transfer form.
+    /// </summary>
     [Authorize]
     [ApiController]
     public class DepartmentController : BaseController
     {
-        private readonly IBranchService _branchService;
-        public DepartmentController(IBranchService branchService)
+        private readonly IOrganizationService _org;
+
+        public DepartmentController(IOrganizationService org)
         {
-            _branchService = branchService;
+            _org = org;
         }
 
-        // GET: api/Branch
-        [HttpGet(Department.GetAll)]
-        public async Task<IActionResult> GetBranches()
+        [HttpGet(APIRoutes.Department.GetAll)]
+        public async Task<IActionResult> GetAll()
         {
-            List<BusinessUnitRecord> businessUnits = new()
-{
-    new BusinessUnitRecord(1, "Sales", "SALES", "Sales department"),
-    new BusinessUnitRecord(2, "Marketing", "MKTG", "Marketing team"),
-    new BusinessUnitRecord(3, "Development", "DEV", "Software development")
-};
-            var _result = ResponseDTO.Succeeded(_data: businessUnits);
-            return Ok(_result);
+            var result = await _org.GetDepartments();
+            return result.IsSuccess ? Ok(result) : BadRequest(result);
         }
 
-        public record BusinessUnitRecord(
-    int Id,
-    string Name,
-    string Code,
-    string Description = "",
-    bool IsActive = true,
-    DateTime? CreatedDate = null
-);
-
-        // GET: api/Branch/5
         [HttpGet(APIRoutes.Department.GetById)]
-        public async Task<IActionResult> GetBranch(int id)
+        public async Task<IActionResult> GetById(int id)
         {
-            var _result = await _branchService.GetBranchByIdAsync(id);
-            return Ok(_result);
+            var result = await _org.GetDepartments();
+            var row = (result.Data as IEnumerable<DepartmentDto>)?.FirstOrDefault(d => d.Id == id);
+            return row == null ? BadRequest(ResponseDTO.Error("Department not found")) : Ok(ResponseDTO.Succeeded("Done", row));
         }
 
-        // POST: api/Branch
         [HttpPost(APIRoutes.Department.Create)]
-        public async Task<IActionResult> PostBranch(CreateBranch branch)
+        [Authorize(Roles = "admin,hr")]
+        public async Task<IActionResult> Create([FromBody] CreateDepartment request)
         {
-            var _result = await _branchService.CreateBranchAsync(branch);
-            return Ok(_result);
+            var result = await _org.CreateDepartment(request);
+            return result.IsSuccess ? Ok(result) : BadRequest(result);
         }
 
-        // PUT: api/Branch/5
-        [HttpPut(APIRoutes.Department.Update)]
-        public async Task<IActionResult> PutBranch(int id, UpdateBranch branch)
+        [HttpPost(APIRoutes.Department.Update)]
+        [Authorize(Roles = "admin,hr")]
+        public async Task<IActionResult> Update([FromBody] UpdateDepartment request)
         {
-            var updateRes = await _branchService.UpdateBranchAsync(id, branch);
-            return Ok(updateRes);
+            var result = await _org.UpdateDepartment(request);
+            return result.IsSuccess ? Ok(result) : BadRequest(result);
         }
 
-        // DELETE: api/Branch/5
-        [HttpDelete(APIRoutes.Department.Delete)]
-        public async Task<IActionResult> DeleteBranch(int id)
+        [HttpPost(APIRoutes.Department.Delete)]
+        [Authorize(Roles = "admin,hr")]
+        public async Task<IActionResult> Delete([FromBody] int id)
         {
-            var deleteRes = await _branchService.DeleteBranchAsync(id);
-            return Ok(deleteRes);
+            var result = await _org.DeleteDepartment(id);
+            return result.IsSuccess ? Ok(result) : BadRequest(result);
         }
     }
 }

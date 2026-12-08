@@ -16,6 +16,12 @@ public class WorkflowStep : BaseModel
     public string? Condition { get; set; }    // optional
     public int Version { get; set; } // new
     public bool IsActive { get; set; } = true; // new
+
+    /// <summary>Hours the approver has to act (null = Workflow:DefaultSlaHours, 0 there = no limit).</summary>
+    public int? SlaHours { get; set; }
+
+    /// <summary>When the time is up, move the request to the approver's manager (otherwise it is only flagged as overdue).</summary>
+    public bool EscalateToManager { get; set; }
 }
 
 

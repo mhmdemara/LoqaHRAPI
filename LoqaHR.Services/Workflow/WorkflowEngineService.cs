@@ -31,13 +31,19 @@ public class WorkflowEngineService : IWorkflowEngineService
 	private readonly IPushNotification _push;
 	private readonly ILogger<WorkflowEngineService>? _logger;
 	private readonly IEnumerable<IWorkflowDecisionHandler> _decisionHandlers;
+	private readonly WorkflowEmailNotifier? _emails;
+	private readonly int _defaultSlaHours;
 
 	private const string NotificationTitle = "Workflow Approval";
 	private const string FallbackRole = "hr";
 
 	public WorkflowEngineService(AppDbContext db, IPushNotification push, ILogger<WorkflowEngineService>? logger = null,
-		IEnumerable<IWorkflowDecisionHandler>? decisionHandlers = null)
+		IEnumerable<IWorkflowDecisionHandler>? decisionHandlers = null, WorkflowEmailNotifier? emails = null,
+		Microsoft.Extensions.Configuration.IConfiguration? config = null)
 	{
+		_emails = emails;
+		// steps without their own SLA: Workflow:DefaultSlaHours (0 / missing = no limit)
+		_defaultSlaHours = int.TryParse(config?["Workflow:DefaultSlaHours"], out var sla) && sla > 0 ? sla : 0;
 		_db = db;
 		_push = push;
 		_logger = logger;
@@ -318,7 +324,8 @@ public class WorkflowEngineService : IWorkflowEngineService
 				RequesterUserId = ctx.RequesterUserId,
 				Status = WorkflowState.PendingApproval,
 				ActionDate = now,
-				Comment = conditionNote
+				Comment = conditionNote,
+				DueAt = DueAt(step, now)
 			};
 			AddStep(instance, pending);
 			return pending;
@@ -489,12 +496,23 @@ public class WorkflowEngineService : IWorkflowEngineService
 				targets.Add(d);
 		}
 		foreach (var t in targets) await SafePush(t, msg);
+
+		// e-mail too, queued in the background (Workflow:EmailNotifications = false turns it off)
+		if (_emails != null && targets.Count > 0)
+			await _emails.ApprovalNeededAsync(targets, WorkflowEntityRegistry.DisplayName(instance.TargetEntity), requester.Trim());
 	}
 
 	private async Task SafePush(int userId, string message)
 	{
 		try { await _push.SendPushToUser(userId, message, NotificationTitle, NotiTypeEnum.Workflow); }
 		catch (Exception ex) { _logger?.LogWarning(ex, "Workflow push to {User} failed", userId); }
+	}
+
+	/// <summary>When the approver should act by (UTC): the step's SLA, else the default, else no limit.</summary>
+	public DateTime? DueAt(WorkflowStep step, DateTime fromUtc)
+	{
+		var hours = step.SlaHours ?? _defaultSlaHours;
+		return hours > 0 ? fromUtc.AddHours(hours) : null;
 	}
 
 	private static string? Trim300(string? s) => s == null ? null : s.Length <= 300 ? s : s.Substring(0, 300);

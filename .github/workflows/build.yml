@@ -1,0 +1,24 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, 'feature/**']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore LoqaHR.slnx
+      - name: Build
+        run: dotnet build LoqaHR.slnx --no-restore -c Release
+      - name: Pending model changes (a migration is missing?)
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.*
+          dotnet ef migrations has-pending-model-changes --project LoqaHR.Access --startup-project LoqaHR --no-build --configuration Release \
+            || echo "::warning::The model has changes without a migration. Run: dotnet ef migrations add <Name> --project LoqaHR.Access --startup-project LoqaHR"

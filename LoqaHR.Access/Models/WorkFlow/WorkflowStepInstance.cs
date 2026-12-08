@@ -40,6 +40,18 @@ public class WorkflowStepInstance : BaseModel
     /// <summary>Delegation used for the action (if any).</summary>
     public int? DelegationId { get; set; }
 
+    // ------------------------------- SLA / escalation -------------------------------
+    /// <summary>The approver should act before this time (UTC); null = no limit.</summary>
+    public DateTime? DueAt { get; set; }
+
+    /// <summary>Last time the step was escalated (moved to the approver's manager, or flagged).</summary>
+    public DateTime? EscalatedAt { get; set; }
+
+    /// <summary>Approver the step was taken from by the last escalation.</summary>
+    public int? EscalatedFromUserId { get; set; }
+
+    public int EscalationCount { get; set; }
+
 }
 
 
