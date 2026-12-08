@@ -190,6 +190,8 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Attendance.IAttendanceCorrectionService, LoqaHR.Services.Attendance.AttendanceCorrectionService>();
             services.AddScoped<LoqaHR.Services.Attendance.IOvertimeRequestService, LoqaHR.Services.Attendance.OvertimeRequestService>();
             services.AddScoped<LoqaHR.Services.Attendance.ITimesheetService, LoqaHR.Services.Attendance.TimesheetService>();
+            services.AddScoped<LoqaHR.Services.Attendance.IShiftRotationService, LoqaHR.Services.Attendance.ShiftRotationService>();
+            services.AddScoped<LoqaHR.Services.Workflow.IWorkflowSlaService, LoqaHR.Services.Workflow.WorkflowSlaService>();
             services.AddScoped<LoqaHR.Services.Attendance.AttendanceWorkflow>();
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Attendance.AttendanceWorkflow>());

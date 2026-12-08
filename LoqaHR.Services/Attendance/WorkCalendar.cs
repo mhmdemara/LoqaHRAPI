@@ -39,7 +39,7 @@ namespace LoqaHR.Services.Attendance
             public Dictionary<int, Person> People { get; } = new();
         }
 
-        private sealed record Shift(DateTime Start, DateTime End, int GraceMinutes);
+        private sealed record Shift(DateTime Start, DateTime End, int GraceMinutes, int FlexMinutes);
 
         /// <summary>Days of <paramref name="userIds"/> from <paramref name="from"/> to <paramref name="to"/> (inclusive).</summary>
         public async Task<Result> BuildAsync(IReadOnlyCollection<int> userIds, DateTime from, DateTime to)
@@ -117,7 +117,7 @@ namespace LoqaHR.Services.Attendance
                     var row = new TimesheetDayDto
                     {
                         Date = d,
-                        Scheduled = shifts.Count == 0 ? null : string.Join(", ", shifts.Select(s => $"{s.Start:HH\\:mm}-{s.End:HH\\:mm}")),
+                        Scheduled = shifts.Count == 0 ? null : string.Join(", ", shifts.Select(s => $"{s.Start:HH\\:mm}-{s.End:HH\\:mm}" + (s.FlexMinutes > 0 ? $" (+{s.FlexMinutes}m)" : ""))),
                         ScheduledMinutes = shifts.Sum(s => (int)(s.End - s.Start).TotalMinutes),
                         HasPendingCorrection = myCorrections.Contains(d),
                         HasPendingOvertime = myOvertime.Any(o => o.WorkDate.Date == d && o.Status == RequestStatus.Pending),
@@ -134,10 +134,15 @@ namespace LoqaHR.Services.Attendance
                     if (shifts.Count > 0 && dayPunches.Count > 0)
                     {
                         var first = shifts[0];
-                        var lateBy = (int)(dayPunches[0].CheckInTime - first.Start.AddMinutes(first.GraceMinutes)).TotalMinutes;
+                        // flexible: may start up to FlexMinutes later, then must work the shift's length
+                        var lateBy = (int)(dayPunches[0].CheckInTime - first.Start.AddMinutes(first.GraceMinutes + first.FlexMinutes)).TotalMinutes;
                         row.LateMinutes = Math.Max(0, lateBy);
                         if (lastOut != default)
-                            row.EarlyLeaveMinutes = Math.Max(0, (int)(shifts[^1].End - lastOut).TotalMinutes);
+                        {
+                            row.EarlyLeaveMinutes = shifts.Any(x => x.FlexMinutes > 0)
+                                ? Math.Max(0, row.ScheduledMinutes - row.WorkedMinutes)
+                                : Math.Max(0, (int)(shifts[^1].End - lastOut).TotalMinutes);
+                        }
                     }
 
                     // approved overtime / on-call
@@ -191,7 +196,7 @@ namespace LoqaHR.Services.Attendance
 
         /// <summary>
         /// The schedule that applies on <paramref name="day"/>, by the same rule as AppUser.Schedule (used at check-in):
-        /// a dated schedule that covers the day (FromDate &lt;= day &lt; ToDate), the latest one first;
+        /// a dated schedule that covers the day (FromDate &lt;= day &lt; ToDate), a shift-rotation week first, then the latest;
         /// otherwise the employee's default schedule, which has no dates (created with the employee).
         /// Unlike AppUser.Schedule, a dated schedule is never used outside its dates.
         /// </summary>
@@ -201,7 +206,8 @@ namespace LoqaHR.Services.Attendance
             var list = schedules.ToList();
             var dated = list
                 .Where(s => s.ToDate > s.FromDate && s.FromDate.Date <= day && s.ToDate.Date > day)
-                .OrderByDescending(s => s.Id)
+                .OrderByDescending(s => s.ShiftAssignmentId != null)   // a shift-rotation week first
+                .ThenByDescending(s => s.Id)
                 .FirstOrDefault();
             if (dated != null) return dated;
             // a dated schedule outside its dates (e.g. a past rotation week) does not apply
@@ -221,7 +227,7 @@ namespace LoqaHR.Services.Attendance
                     var start = day.Add(l.StartTime);
                     var end = day.Add(l.EndTime);
                     if (end <= start) end = end.AddDays(1);   // night shift
-                    return new Shift(start, end, Math.Max(0, l.GraceMinutes));
+                    return new Shift(start, end, Math.Max(0, l.GraceMinutes), Math.Max(0, l.FlexMinutes));
                 })
                 .ToList();
         }

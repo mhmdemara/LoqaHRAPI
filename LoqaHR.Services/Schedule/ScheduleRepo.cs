@@ -17,6 +17,8 @@ namespace LoqaHR.Services.Schedule
 {
     public class ScheduleRepo : IScheduleManager
     {
+        public const string RotationManaged = "This schedule comes from a shift rotation: change it from Shift rotations / Shift assignments";
+
         private readonly AppDbContext _db;
         //private readonly IMapper _mapper;
 
@@ -57,7 +59,8 @@ namespace LoqaHR.Services.Schedule
                     StartTime = item.StartTime,
                     EndTime = item.EndTime,
                     AutoCheckOutTime = item.AutoCheckOutTime,
-                    IsOffDay = item.IsOffDay
+                    IsOffDay = item.IsOffDay,
+                    FlexMinutes = Math.Clamp(item.FlexMinutes ?? 0, 0, 240)
                 };
                 _scheduleList.Add(scheduleLines);
             }
@@ -91,7 +94,8 @@ namespace LoqaHR.Services.Schedule
                     IsOffDay = nln.IsOffDay,
                     IsVirtualOffDay = nln.IsVirtualOffDay,
                     ScheduleId = nln.ScheduleId,
-                    StartTime = nln.StartTime
+                    StartTime = nln.StartTime,
+                    FlexMinutes = nln.FlexMinutes
                 }).ToList(),
                 StartDate = scheduleData.FromDate,
                 Status = scheduleData.Status,
@@ -141,6 +145,7 @@ namespace LoqaHR.Services.Schedule
                         IsVirtualOffDay = xl.IsVirtualOffDay,
                         ScheduleId = xl.ScheduleId,
                         StartTime = xl.StartTime,
+                        FlexMinutes = xl.FlexMinutes,
 
                     }).ToList()
                 })
@@ -151,7 +156,10 @@ namespace LoqaHR.Services.Schedule
         }
         public async Task<ResponseDTO> GetSchedules(ShiftFilter _serch)
         {
-            var newSchedule = _db.Schedules.Include(u => u.Employee).ThenInclude(e => e.Team).Include(i => i.ScheduleLines).AsQueryable();
+            // weeks generated from a shift rotation are managed from the rotation screens
+            var newSchedule = _db.Schedules.Include(u => u.Employee).ThenInclude(e => e.Team).Include(i => i.ScheduleLines)
+                .Where(s => s.ShiftAssignmentId == null)
+                .AsQueryable();
 
             if (_serch.ManagerId != null && _serch.ManagerId != 0)
                 newSchedule = newSchedule.Where(l => l.Employee.ParentId == _serch.ManagerId);
@@ -224,6 +232,7 @@ namespace LoqaHR.Services.Schedule
                         IsVirtualOffDay = xl.IsVirtualOffDay,
                         ScheduleId = xl.ScheduleId,
                         StartTime = xl.StartTime,
+                        FlexMinutes = xl.FlexMinutes,
 
                     }).ToList()
                 })
@@ -243,6 +252,8 @@ namespace LoqaHR.Services.Schedule
 
                 if (schedule == null)
                     throw new Exception("Schedule not found");
+                if (schedule.ShiftAssignmentId != null)
+                    return ResponseDTO.Error(RotationManaged);
 
                 // 1️⃣ Update master fields
                 schedule.Title = model.Title;
@@ -264,7 +275,8 @@ namespace LoqaHR.Services.Schedule
                             IsOffDay = line.IsOffDay,
                             StartTime = line.StartTime,
                             EndTime = line.EndTime,
-                            AutoCheckOutTime = line.AutoCheckOutTime
+                            AutoCheckOutTime = line.AutoCheckOutTime,
+                            FlexMinutes = Math.Clamp(line.FlexMinutes ?? 0, 0, 240)
                         });
                     }
                     else
@@ -280,6 +292,7 @@ namespace LoqaHR.Services.Schedule
                             existingLine.StartTime = line.StartTime;// ?? timeSpn;
                             existingLine.EndTime = line.EndTime;
                             existingLine.AutoCheckOutTime = line.AutoCheckOutTime;
+                            if (line.FlexMinutes.HasValue) existingLine.FlexMinutes = Math.Clamp(line.FlexMinutes.Value, 0, 240);
                         }
                     }
                 }

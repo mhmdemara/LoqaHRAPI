@@ -45,6 +45,8 @@ namespace LoqaHRAPI.BackgroundJobs
 
             // app jobs
             services.AddBackgroundJob<WorkflowReminderPayload, WorkflowReminderJob>("notifications");
+            services.AddBackgroundJob<WorkflowSlaPayload, WorkflowSlaJob>("notifications");
+            services.AddBackgroundJob<RotationExtendPayload, RotationExtendJob>("default");
 
             return services;
         }

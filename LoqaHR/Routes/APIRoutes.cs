@@ -757,6 +757,28 @@
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class ShiftRotationRoute
+        {
+            private const string NewBase = BaseAPI + "ShiftRotation/";
+            public const string Templates = NewBase + "templates";
+            public const string SaveTemplate = NewBase + "saveTemplate";
+            public const string DeleteTemplate = NewBase + "deleteTemplate";
+            public const string Rotations = NewBase + "rotations";
+            public const string SaveRotation = NewBase + "saveRotation";
+            public const string DeleteRotation = NewBase + "deleteRotation";
+            public const string Assignments = NewBase + "assignments";
+            public const string SaveAssignment = NewBase + "saveAssignment";
+            public const string EndAssignment = NewBase + "endAssignment";
+            public const string DeleteAssignment = NewBase + "deleteAssignment";
+            public const string Roster = NewBase + "roster";
+        }
+
+        public partial class WorkflowAnalyticsRoute
+        {
+            private const string NewBase = BaseAPI + "WorkflowAnalytics/";
+            public const string Summary = NewBase + "summary";
+        }
+
         public partial class TimesheetRoute
         {
             private const string NewBase = BaseAPI + "Timesheet/";

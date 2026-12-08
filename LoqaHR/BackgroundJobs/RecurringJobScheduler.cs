@@ -121,6 +121,24 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "06:00",   // 09:00 Riyadh
                 Payload = "{}",
             },
+            // approval steps past their time limit: escalate to the approver's manager / flag
+            new RecurringJobSeed
+            {
+                Name = "workflow-sla",
+                JobType = "workflow.sla-escalation",
+                Queue = "notifications",
+                IntervalMinutes = 30,
+                Payload = "{}",
+            },
+            // shift rotations: keep the schedules generated ahead
+            new RecurringJobSeed
+            {
+                Name = "shift-rotations",
+                JobType = "attendance.rotation-extend",
+                Queue = "default",
+                DailyAtUtc = "00:30",   // 03:30 Riyadh
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
