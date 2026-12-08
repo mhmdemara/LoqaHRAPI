@@ -66,10 +66,10 @@ namespace LoqaHR.Services.Attendance
                 .ToListAsync();
             foreach (var p in people) result.People[p.Id] = p;
 
+            // all of them: the default schedule of an employee usually has no dates (see PickSchedule)
             var schedules = await _db.Schedules!.AsNoTracking()
                 .Include(s => s.ScheduleLines)
-                .Where(s => ids.Contains(s.EmployeeId) && s.Status == ScheduleStatus.Active
-                            && s.FromDate < toExclusive && s.ToDate >= from)
+                .Where(s => ids.Contains(s.EmployeeId) && s.Status == ScheduleStatus.Active)
                 .ToListAsync();
 
             var punches = await _db.Attendances!.AsNoTracking()
@@ -104,7 +104,7 @@ namespace LoqaHR.Services.Attendance
             foreach (var id in ids)
             {
                 var days = new List<TimesheetDayDto>();
-                var mySchedules = schedules.Where(s => s.EmployeeId == id).OrderByDescending(s => s.FromDate).ToList();
+                var mySchedules = schedules.Where(s => s.EmployeeId == id).ToList();
                 var myPunches = punches.Where(p => p.EmployeeId == id).ToList();
                 var myLeaves = leaves.Where(l => l.UserId == id).ToList();
                 var myOvertime = overtime.Where(o => o.UserId == id).ToList();
@@ -171,8 +171,7 @@ namespace LoqaHR.Services.Attendance
             day = day.Date;
             var next = day.AddDays(1);
             var schedules = await _db.Schedules!.AsNoTracking().Include(s => s.ScheduleLines)
-                .Where(s => s.EmployeeId == userId && s.Status == ScheduleStatus.Active && s.FromDate < next && s.ToDate >= day)
-                .OrderByDescending(s => s.FromDate)
+                .Where(s => s.EmployeeId == userId && s.Status == ScheduleStatus.Active)
                 .ToListAsync();
             var punches = await _db.Attendances!.AsNoTracking()
                 .Where(a => a.EmployeeId == userId && a.CheckInTime >= day && a.CheckInTime < next && a.CheckOutTime != null)
@@ -190,10 +189,29 @@ namespace LoqaHR.Services.Attendance
             return outside;
         }
 
-        /// <summary>Shifts of a day from the latest active schedule that covers it (off days give none).</summary>
-        private static List<Shift> ShiftsOn(List<ScheduleModel> schedulesNewestFirst, DateTime day)
+        /// <summary>
+        /// The schedule that applies on <paramref name="day"/>, by the same rule as AppUser.Schedule (used at check-in):
+        /// a dated schedule that covers the day (FromDate &lt;= day &lt; ToDate), the latest one first;
+        /// otherwise the employee's default schedule, which has no dates (created with the employee).
+        /// Unlike AppUser.Schedule, a dated schedule is never used outside its dates.
+        /// </summary>
+        public static ScheduleModel? PickSchedule(IEnumerable<ScheduleModel> schedules, DateTime day)
         {
-            var schedule = schedulesNewestFirst.FirstOrDefault(s => s.FromDate.Date <= day && s.ToDate.Date >= day);
+            day = day.Date;
+            var list = schedules.ToList();
+            var dated = list
+                .Where(s => s.ToDate > s.FromDate && s.FromDate.Date <= day && s.ToDate.Date > day)
+                .OrderByDescending(s => s.Id)
+                .FirstOrDefault();
+            if (dated != null) return dated;
+            // a dated schedule outside its dates (e.g. a past rotation week) does not apply
+            return list.Where(s => s.ToDate <= s.FromDate).OrderBy(s => s.Id).FirstOrDefault();
+        }
+
+        /// <summary>Shifts of a day from the schedule that applies on it (off days give none).</summary>
+        private static List<Shift> ShiftsOn(List<ScheduleModel> schedules, DateTime day)
+        {
+            var schedule = PickSchedule(schedules, day);
             if (schedule?.ScheduleLines == null) return new List<Shift>();
             return schedule.ScheduleLines
                 .Where(l => l.DayOfWeekID == day.DayOfWeek && !l.IsOffDay && !l.IsVirtualOffDay)

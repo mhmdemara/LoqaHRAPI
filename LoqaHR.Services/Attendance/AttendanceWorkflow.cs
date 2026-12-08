@@ -60,12 +60,10 @@ namespace LoqaHR.Services.Attendance
             {
                 if (!c.CheckIn.HasValue) return; // validated on create; nothing sensible to write
                 var checkIn = day.Add(c.CheckIn.Value);
-                var scheduleId = await _db.Schedules!.IgnoreQueryFilters()
-                    .Where(s => s.TenantId == c.TenantId && s.EmployeeId == c.UserId && s.Status == ScheduleStatus.Active
-                                && s.FromDate < next && s.ToDate >= day)
-                    .OrderByDescending(s => s.FromDate)
-                    .Select(s => (int?)s.Id)
-                    .FirstOrDefaultAsync();
+                var schedules = await _db.Schedules!.IgnoreQueryFilters().AsNoTracking()
+                    .Where(s => s.TenantId == c.TenantId && s.EmployeeId == c.UserId && s.Status == ScheduleStatus.Active)
+                    .ToListAsync();
+                var scheduleId = WorkCalendar.PickSchedule(schedules, day)?.Id;
 
                 record = new AttendanceModel
                 {
