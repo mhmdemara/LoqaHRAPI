@@ -81,6 +81,8 @@ namespace LoqaHRAPI.Controllers
                 return BadRequest("Entity set 'AppDbContext.Schedules'  is null.");
             }
             var scheduleModel = await _context.Schedules.FindAsync(id);
+            if (scheduleModel?.ShiftAssignmentId != null)
+                return Ok(ResponseDTO.Error(ScheduleRepo.RotationManaged));
             if (scheduleModel != null)
             {
                 _context.Schedules.Remove(scheduleModel);
