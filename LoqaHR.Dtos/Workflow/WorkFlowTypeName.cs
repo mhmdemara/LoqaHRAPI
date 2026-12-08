@@ -22,6 +22,9 @@ namespace LoqaHR.Dtos.Workflow
         public const string TrainingRequests = "TrainingRequests";
         
         public const string TransferRequest = "TransferRequest";
+
+        public const string AttendanceCorrections = "AttendanceCorrections";
+        public const string OvertimeRequests = "OvertimeRequests";
         
         // public const string SalaryCertificateRequestWithSalary = "SalaryCertificateRequestWithSalary";
     }

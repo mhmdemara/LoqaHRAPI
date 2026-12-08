@@ -737,6 +737,37 @@
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class AttendanceCorrectionRoute
+        {
+            private const string NewBase = BaseAPI + "AttendanceCorrection/";
+            public const string GetMine = NewBase + "getMine";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class OvertimeRoute
+        {
+            private const string NewBase = BaseAPI + "Overtime/";
+            public const string GetMine = NewBase + "getMine";
+            public const string GetAll = NewBase + "getAll";
+            public const string GetById = NewBase + "getById";
+            public const string Create = NewBase + "create";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class TimesheetRoute
+        {
+            private const string NewBase = BaseAPI + "Timesheet/";
+            public const string Mine = NewBase + "mine";
+            public const string Team = NewBase + "team";
+            public const string Employee = NewBase + "employee";
+            public const string Approve = NewBase + "approve";
+            public const string Reject = NewBase + "reject";
+            public const string Reopen = NewBase + "reopen";
+        }
+
         public partial class OrganizationRoute
         {
             private const string NewBase = BaseAPI + "Organization/";

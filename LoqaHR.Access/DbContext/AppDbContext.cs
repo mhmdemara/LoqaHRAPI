@@ -30,6 +30,12 @@ namespace LoqaHR.Access.DbContext
     public class AppDbContext : IdentityDbContext<AppUser, AppRole, int>
     {
         private int? tenantId;
+
+        /// <summary>New rows whose CreatedAt was set on purpose (e.g. an attendance day added by a correction): SaveChanges keeps it.</summary>
+        private readonly HashSet<object> _keepCreatedAt = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>Keep the CreatedAt of this new row instead of stamping "now" (rows dated in the past).</summary>
+        public void KeepCreatedAt(object entity) => _keepCreatedAt.Add(entity);
         private readonly ITenant? _tenantGetter;
         protected readonly IHttpContextAccessor httpContext;
 
@@ -200,6 +206,11 @@ namespace LoqaHR.Access.DbContext
         // Background jobs (outbox + recurring schedule)
         public DbSet<BackgroundJob> BackgroundJobs { get; set; }
         public DbSet<RecurringJob> RecurringJobs { get; set; }
+
+        // Time & attendance (phase 1)
+        public DbSet<AttendanceCorrectionRequestModel> AttendanceCorrections { get; set; }
+        public DbSet<OvertimeRequestModel> OvertimeRequests { get; set; }
+        public DbSet<TimesheetPeriodModel> TimesheetPeriods { get; set; }
 
         // branches
         public DbSet<BranchModel> Branches { get; set; }
@@ -861,6 +872,15 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<AuditLogEntry>().HasIndex(x => new { x.EntityName, x.EntityId });
             builder.Entity<AuditLogEntry>().HasIndex(x => x.UserId);
 
+            // ---- Time & attendance (phase 1)
+            builder.Entity<AttendanceCorrectionRequestModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendanceCorrectionRequestModel>().HasIndex(x => new { x.UserId, x.AttendanceDate });
+            builder.Entity<AttendanceCorrectionRequestModel>().HasOne(x => x.AppliedAttendance).WithMany().HasForeignKey(x => x.AppliedAttendanceId).OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<OvertimeRequestModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<OvertimeRequestModel>().HasIndex(x => new { x.UserId, x.WorkDate });
+            builder.Entity<TimesheetPeriodModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<TimesheetPeriodModel>().HasIndex(x => new { x.TenantId, x.UserId, x.Year, x.Month }).IsUnique();
+
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();
 
@@ -915,7 +935,8 @@ namespace LoqaHR.Access.DbContext
                         entity.UpdatedBy = userId;
                     }
 
-                    entity.CreatedAt = transactionTime;
+                    if (!_keepCreatedAt.Contains(entity))
+                        entity.CreatedAt = transactionTime;
                     entity.UpdatedAt = transactionTime;
                 }
                 else if (entry.State == EntityState.Modified)
@@ -966,7 +987,8 @@ namespace LoqaHR.Access.DbContext
                         entity.UpdatedBy = userId;
                     }
 
-                    entity.CreatedAt = transactionTime;
+                    if (!_keepCreatedAt.Contains(entity))
+                        entity.CreatedAt = transactionTime;
                     entity.UpdatedAt = transactionTime;
                 }
                 else if (entry.State == EntityState.Modified)
@@ -993,6 +1015,7 @@ namespace LoqaHR.Access.DbContext
         {
             var pending = AuditTrail.Collect(ChangeTracker, AuditActor());
             var result = base.SaveChanges();
+            _keepCreatedAt.Clear();
             if (pending.Count > 0)
             {
                 var logs = AuditTrail.Complete(pending);
@@ -1014,6 +1037,7 @@ namespace LoqaHR.Access.DbContext
         {
             var pending = AuditTrail.Collect(ChangeTracker, AuditActor());
             var result = await base.SaveChangesAsync(cancellationToken);
+            _keepCreatedAt.Clear();
             if (pending.Count > 0)
             {
                 var logs = AuditTrail.Complete(pending);
