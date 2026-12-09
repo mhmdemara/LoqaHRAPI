@@ -252,6 +252,7 @@ public class OnboardingTaskTemplateDto
     public string? NameAr { get; set; }
     public string? Description { get; set; }
     public OnboardingParty Party { get; set; }
+    public OnboardingTaskCategory Category { get; set; }
     public TaskPriority Priority { get; set; } = TaskPriority.Normal;
     public int DueDaysFromJoining { get; set; }
     public bool IsMandatory { get; set; } = true;
@@ -280,6 +281,7 @@ public class OnboardingTaskDto
     public string? NameAr { get; set; }
     public string? Description { get; set; }
     public OnboardingParty Party { get; set; }
+    public OnboardingTaskCategory Category { get; set; }
     public int? AssigneeId { get; set; }
     public string? AssigneeName { get; set; }
     public DateTime DueDate { get; set; }

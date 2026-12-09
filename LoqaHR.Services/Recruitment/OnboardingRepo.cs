@@ -60,7 +60,7 @@ public class OnboardingRepo : IOnboardingRepo
         var rows = await _db.OnboardingTaskTemplates.OrderBy(t => t.Party).ThenBy(t => t.SortOrder).ThenBy(t => t.DueDaysFromJoining).ToListAsync();
         return ResponseDTO.Succeeded("Done", rows.Select(t => new OnboardingTaskTemplateDto
         {
-            Id = t.Id, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, Priority = t.Priority, DueDaysFromJoining = t.DueDaysFromJoining,
+            Id = t.Id, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, Category = t.Category, Priority = t.Priority, DueDaysFromJoining = t.DueDaysFromJoining,
             IsMandatory = t.IsMandatory, BranchId = t.BranchId, DepartmentCode = t.DepartmentCode, JobTitle = t.JobTitle, IsActive = t.IsActive, SortOrder = t.SortOrder
         }).ToList());
     }
@@ -87,6 +87,7 @@ public class OnboardingRepo : IOnboardingRepo
         t.NameAr = RecruitmentCore.Trim(m.NameAr, 200);
         t.Description = RecruitmentCore.Trim(m.Description, 1000);
         t.Party = m.Party;
+        t.Category = Enum.IsDefined(m.Category) ? m.Category : OnboardingTaskCategory.General;
         t.Priority = m.Priority;
         t.DueDaysFromJoining = m.DueDaysFromJoining;
         t.IsMandatory = m.IsMandatory;
@@ -126,22 +127,23 @@ public class OnboardingRepo : IOnboardingRepo
         if (await _db.OnboardingTaskTemplates.IgnoreQueryFilters().AnyAsync(t => t.TenantId == tenantId)) return;
         var now = DateTime.UtcNow;
         int n = 1;
-        void Add(OnboardingParty p, string en, string ar, int days, bool mandatory = true, TaskPriority pr = TaskPriority.Normal) =>
+        void Add(OnboardingParty p, string en, string ar, int days, bool mandatory = true, TaskPriority pr = TaskPriority.Normal,
+                 OnboardingTaskCategory category = OnboardingTaskCategory.General) =>
             _db.OnboardingTaskTemplates.Add(new OnboardingTaskTemplateModel
             {
-                Party = p, Name = en, NameAr = ar, DueDaysFromJoining = days, IsMandatory = mandatory, Priority = pr, IsActive = true, SortOrder = n++,
+                Party = p, Category = category, Name = en, NameAr = ar, DueDaysFromJoining = days, IsMandatory = mandatory, Priority = pr, IsActive = true, SortOrder = n++,
                 TenantId = tenantId, CreatedAt = now, UpdatedAt = now
             });
         Add(OnboardingParty.Hr, "Sign the employment contract", "توقيع عقد العمل", 0, true, TaskPriority.High);
         Add(OnboardingParty.Hr, "Open the employee file", "فتح ملف الموظف", 0);
-        Add(OnboardingParty.Hr, "Policies and orientation session", "التعريف بالسياسات والجلسة التعريفية", 2);
-        Add(OnboardingParty.It, "Create the e-mail account", "إنشاء البريد الإلكتروني", -2, true, TaskPriority.High);
-        Add(OnboardingParty.It, "Prepare the laptop / device", "تجهيز الجهاز", -1);
-        Add(OnboardingParty.It, "System access and permissions", "الحسابات والصلاحيات على الأنظمة", 0);
-        Add(OnboardingParty.Administration, "Desk, badge and equipment", "المكتب والبطاقة والتجهيزات", -1);
+        Add(OnboardingParty.Hr, "Policies and orientation session", "التعريف بالسياسات والجلسة التعريفية", 2, true, TaskPriority.Normal, OnboardingTaskCategory.Orientation);
+        Add(OnboardingParty.It, "Create the e-mail account", "إنشاء البريد الإلكتروني", -2, true, TaskPriority.High, OnboardingTaskCategory.Provisioning);
+        Add(OnboardingParty.It, "Prepare the laptop / device", "تجهيز الجهاز", -1, true, TaskPriority.Normal, OnboardingTaskCategory.Provisioning);
+        Add(OnboardingParty.It, "System access and permissions", "الحسابات والصلاحيات على الأنظمة", 0, true, TaskPriority.Normal, OnboardingTaskCategory.Provisioning);
+        Add(OnboardingParty.Administration, "Desk, badge and equipment", "المكتب والبطاقة والتجهيزات", -1, true, TaskPriority.Normal, OnboardingTaskCategory.Provisioning);
         Add(OnboardingParty.Finance, "Check bank and payroll data", "مراجعة بيانات البنك والرواتب", 5);
-        Add(OnboardingParty.HiringManager, "Responsibilities and 30/60/90-day plan", "تحديد المسؤوليات وخطة أول 30/60/90 يومًا", 7);
-        Add(OnboardingParty.Security, "Building access permit", "تصريح الدخول", -1, false);
+        Add(OnboardingParty.HiringManager, "Responsibilities and 30/60/90-day plan", "تحديد المسؤوليات وخطة أول 30/60/90 يومًا", 7, true, TaskPriority.Normal, OnboardingTaskCategory.Orientation);
+        Add(OnboardingParty.Security, "Building access permit", "تصريح الدخول", -1, false, TaskPriority.Normal, OnboardingTaskCategory.Provisioning);
         await _db.SaveChangesAsync();
     }
 
@@ -200,7 +202,7 @@ public class OnboardingRepo : IOnboardingRepo
         foreach (var t in templates)
             plan.Tasks.Add(new OnboardingTaskModel
             {
-                Plan = plan, TemplateId = t.Id, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, Priority = t.Priority, IsMandatory = t.IsMandatory,
+                Plan = plan, TemplateId = t.Id, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, Category = t.Category, Priority = t.Priority, IsMandatory = t.IsMandatory,
                 AssigneeId = Assignee(t.Party, plan, h, assignees), DueDate = h.JoiningDate.Date.AddDays(t.DueDaysFromJoining), SortOrder = n++,
                 TenantId = tenantId, CreatedAt = now, UpdatedAt = now
             });
@@ -323,7 +325,7 @@ public class OnboardingRepo : IOnboardingRepo
 
     private async Task<OnboardingTaskDto> TaskDto(OnboardingTaskModel t, OnboardingPlanModel p, RecruitmentScope scope, Dictionary<int, string> names, bool files = true) => new()
     {
-        Id = t.Id, PlanId = t.PlanId, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, AssigneeId = t.AssigneeId,
+        Id = t.Id, PlanId = t.PlanId, Name = t.Name, NameAr = t.NameAr, Description = t.Description, Party = t.Party, Category = t.Category, AssigneeId = t.AssigneeId,
         AssigneeName = RecruitmentCore.Name(names, t.AssigneeId), DueDate = t.DueDate, Priority = t.Priority, IsMandatory = t.IsMandatory, Status = t.Status,
         Comment = t.Comment, CompletedAt = t.CompletedAt, CompletedByName = RecruitmentCore.Name(names, t.CompletedBy),
         IsOverdue = p.Status == OnboardingPlanStatus.InProgress && !Closed.Contains(t.Status) && t.DueDate < DateTime.UtcNow.Date,
@@ -425,7 +427,8 @@ public class OnboardingRepo : IOnboardingRepo
         var t = new OnboardingTaskModel
         {
             PlanId = p.Id, Name = RecruitmentCore.Trim(m.Name, 200)!, NameAr = RecruitmentCore.Trim(m.NameAr, 200), Description = RecruitmentCore.Trim(m.Description, 1000),
-            Party = m.Party, Priority = m.Priority, IsMandatory = m.IsMandatory, AssigneeId = assignee,
+            Party = m.Party, Category = Enum.IsDefined(m.Category) ? m.Category : OnboardingTaskCategory.General,
+            Priority = m.Priority, IsMandatory = m.IsMandatory, AssigneeId = assignee,
             DueDate = (m.DueDate ?? p.JoiningDate.AddDays(m.DueDaysFromJoining)).Date, SortOrder = 100, CreatedBy = userId, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
         };
         _db.OnboardingTasks.Add(t);

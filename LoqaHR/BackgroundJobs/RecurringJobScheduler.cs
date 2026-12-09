@@ -148,6 +148,15 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "05:00",   // 08:00 Riyadh
                 Payload = "{}",
             },
+            // approved promotions / terminations / rehires whose effective date has come
+            new RecurringJobSeed
+            {
+                Name = "employee-actions",
+                JobType = "employee.apply-actions",
+                Queue = "default",
+                DailyAtUtc = "21:05",   // 00:05 Riyadh
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
