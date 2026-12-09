@@ -158,10 +158,18 @@ namespace LoqaHR.Access.Identity
                 DateTime currentDate = DateTime.Now;
                 if (this.Schedules != null && Schedules.Count > 0)
                 {
-                    var _schdule = Schedules.FirstOrDefault(s => s != null && s.FromDate.Date <= currentDate.Date && s.ToDate.Date > currentDate.Date);
+                    // a dated schedule that covers today wins (a shift-rotation week first, then the latest);
+                    // the same rule as WorkCalendar.PickSchedule, so check-in and timesheets agree
+                    var _schdule = Schedules
+                        .Where(s => s != null && s.ToDate > s.FromDate && s.FromDate.Date <= currentDate.Date && s.ToDate.Date > currentDate.Date)
+                        .OrderByDescending(s => s.ShiftAssignmentId != null)
+                        .ThenByDescending(s => s.Id)
+                        .FirstOrDefault();
                     if (_schdule == null)
                     {
-                        _schdule = Schedules.FirstOrDefault();
+                        // the default schedule (no dates); old behaviour as the last resort
+                        _schdule = Schedules.Where(s => s != null && s.ToDate <= s.FromDate).OrderBy(s => s.Id).FirstOrDefault()
+                                   ?? Schedules.FirstOrDefault();
                     }
                    return _schdule;
                 }

@@ -757,6 +757,92 @@
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class EmployeeDocumentTypeRoute
+        {
+            private const string NewBase = BaseAPI + "EmployeeDocumentType/";
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class ProbationCriterionRoute
+        {
+            private const string NewBase = BaseAPI + "ProbationCriterion/";
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
+        public partial class EmployeeRecordsRoute
+        {
+            private const string NewBase = BaseAPI + "EmployeeRecords/";
+            public const string Documents = NewBase + "documents";
+            public const string MyDocuments = NewBase + "myDocuments";
+            public const string MissingDocuments = NewBase + "missingDocuments";
+            public const string DocumentsSummary = NewBase + "documentsSummary";
+            public const string SaveDocument = NewBase + "saveDocument";
+            public const string DeleteDocument = NewBase + "deleteDocument";
+            public const string UploadDocumentFile = NewBase + "uploadDocumentFile";
+            public const string Contracts = NewBase + "contracts";
+            public const string MyContracts = NewBase + "myContracts";
+            public const string SaveContract = NewBase + "saveContract";
+            public const string RenewContract = NewBase + "renewContract";
+            public const string EndContract = NewBase + "endContract";
+            public const string DeleteContract = NewBase + "deleteContract";
+            public const string UploadContractFile = NewBase + "uploadContractFile";
+            public const string DownloadFile = NewBase + "file/{fileId}";
+        }
+
+        public partial class EmployeeActionRoute
+        {
+            private const string NewBase = BaseAPI + "EmployeeAction/";
+            public const string List = NewBase + "list";
+            public const string EmployeeJob = NewBase + "employeeJob";
+            public const string Create = NewBase + "create";
+            public const string Cancel = NewBase + "cancel";
+        }
+
+        public partial class ExitRoute
+        {
+            private const string NewBase = BaseAPI + "Exit/";
+            public const string Leavers = NewBase + "leavers";
+            public const string Interviews = NewBase + "interviews";
+            public const string MyInterview = NewBase + "myInterview";
+            public const string SubmitInterview = NewBase + "submitInterview";
+            public const string SkipInterview = NewBase + "skipInterview";
+            public const string Handover = NewBase + "handover";
+            public const string MyHandover = NewBase + "myHandover";
+            public const string SaveHandover = NewBase + "saveHandover";
+            public const string SetHandoverStatus = NewBase + "setHandoverStatus";
+            public const string DeleteHandover = NewBase + "deleteHandover";
+        }
+
+        public partial class ProvisioningRoute
+        {
+            private const string NewBase = BaseAPI + "Provisioning/";
+            public const string Requests = NewBase + "requests";
+            public const string MyItems = NewBase + "myItems";
+            public const string Create = NewBase + "create";
+            public const string Cancel = NewBase + "cancel";
+            public const string UpdateItem = NewBase + "updateItem";
+        }
+
+        public partial class ProbationRoute
+        {
+            private const string NewBase = BaseAPI + "Probation/";
+            public const string List = NewBase + "list";
+            public const string GetById = NewBase + "getById";
+            public const string Mine = NewBase + "mine";
+            public const string Start = NewBase + "start";
+            public const string Evaluate = NewBase + "evaluate";
+            public const string CancelEvaluation = NewBase + "cancelEvaluation";
+            public const string Delete = NewBase + "delete";
+        }
+
         public partial class ShiftRotationRoute
         {
             private const string NewBase = BaseAPI + "ShiftRotation/";

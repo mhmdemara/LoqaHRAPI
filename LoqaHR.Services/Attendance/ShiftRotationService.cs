@@ -323,6 +323,19 @@ namespace LoqaHR.Services.Attendance
                 return ResponseDTO.ErrorData("These employees already have a rotation in this period: end it first", names);
             }
 
+            // hand-made dated schedules (not from a rotation) in the same days would compete with the rotation
+            var manual = await _db.Schedules!.AsNoTracking()
+                .Where(s => userIds.Contains(s.EmployeeId) && s.ShiftAssignmentId == null && s.Status == ScheduleStatus.Active
+                            && s.ToDate > s.FromDate && s.FromDate <= (end ?? maxDate) && s.ToDate > start)
+                .Select(s => new { s.EmployeeId, s.Title, s.FromDate, s.ToDate })
+                .ToListAsync();
+            if (manual.Count > 0)
+            {
+                var list = manual.Select(m =>
+                    $"{users.First(u => u.Id == m.EmployeeId).Name.Trim()}: {m.Title} ({m.FromDate:yyyy-MM-dd} - {m.ToDate.AddDays(-1):yyyy-MM-dd})").ToList();
+                return ResponseDTO.ErrorData("These employees have a dated schedule in this period: end it or start the rotation after it", list);
+            }
+
             var changed = new List<ShiftAssignmentModel>();
             if (ownId == 0)
             {
