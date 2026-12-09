@@ -6,14 +6,14 @@ using LoqaHR.Core.Services.PushNotification;
 using LoqaHR.Dtos.Employee;
 using LoqaHR.Services.Attendance;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Employee
 {
     /// <summary>
     /// Leaving employees: the exit interview (filled by the employee, or HR on his behalf), the handover tasks
     /// (knowledge transfer to colleagues) and an overview of every leaver (last day, interview, handover, clearance).
-    /// Clearance can't be requested while handover tasks are open (Employee:ClearanceRequiresHandover, default true).
+    /// Clearance can't be requested while handover tasks are open (company setting Employee.ClearanceRequiresHandover, default true).
     /// </summary>
     public interface IExitService
     {
@@ -38,13 +38,13 @@ namespace LoqaHR.Services.Employee
         private const string Ok = "Done";
         private readonly AppDbContext _db;
         private readonly IPushNotification _push;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public ExitService(AppDbContext db, IPushNotification push, IConfiguration config)
+        public ExitService(AppDbContext db, IPushNotification push, ITenantSettings settings)
         {
             _db = db;
             _push = push;
-            _config = config;
+            _settings = settings;
         }
 
         // ================================================================== leavers
@@ -306,7 +306,7 @@ namespace LoqaHR.Services.Employee
 
         public async Task<string?> ClearanceBlockAsync(int userId)
         {
-            if (string.Equals(_config["Employee:ClearanceRequiresHandover"], "false", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!(await _settings.CurrentAsync()).Bool(TenantSettingsCatalog.Keys.ClearanceRequiresHandover)) return null;
             var open = await _db.HandoverTasks.CountAsync(h => h.UserId == userId && h.Status == HandoverStatus.Open);
             return open == 0 ? null : $"{open} handover task(s) are still open: complete the handover before the clearance";
         }

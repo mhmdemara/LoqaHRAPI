@@ -1,3 +1,4 @@
+using LoqaHR.Services.Settings;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,18 +33,18 @@ public class WorkflowEngineService : IWorkflowEngineService
 	private readonly ILogger<WorkflowEngineService>? _logger;
 	private readonly IEnumerable<IWorkflowDecisionHandler> _decisionHandlers;
 	private readonly WorkflowEmailNotifier? _emails;
-	private readonly int _defaultSlaHours;
+	private readonly ITenantSettings? _settings;
 
 	private const string NotificationTitle = "Workflow Approval";
 	private const string FallbackRole = "hr";
 
 	public WorkflowEngineService(AppDbContext db, IPushNotification push, ILogger<WorkflowEngineService>? logger = null,
 		IEnumerable<IWorkflowDecisionHandler>? decisionHandlers = null, WorkflowEmailNotifier? emails = null,
-		Microsoft.Extensions.Configuration.IConfiguration? config = null)
+		ITenantSettings? settings = null)
 	{
 		_emails = emails;
-		// steps without their own SLA: Workflow:DefaultSlaHours (0 / missing = no limit)
-		_defaultSlaHours = int.TryParse(config?["Workflow:DefaultSlaHours"], out var sla) && sla > 0 ? sla : 0;
+		// steps without their own SLA: the company setting Workflow.DefaultSlaHours (0 = no limit)
+		_settings = settings;
 		_db = db;
 		_push = push;
 		_logger = logger;
@@ -497,7 +498,7 @@ public class WorkflowEngineService : IWorkflowEngineService
 		}
 		foreach (var t in targets) await SafePush(t, msg);
 
-		// e-mail too, queued in the background (Workflow:EmailNotifications = false turns it off)
+		// e-mail too, queued in the background (company setting Workflow.EmailNotifications = false turns it off)
 		if (_emails != null && targets.Count > 0)
 			await _emails.ApprovalNeededAsync(targets, WorkflowEntityRegistry.DisplayName(instance.TargetEntity), requester.Trim());
 	}
@@ -511,7 +512,7 @@ public class WorkflowEngineService : IWorkflowEngineService
 	/// <summary>When the approver should act by (UTC): the step's SLA, else the default, else no limit.</summary>
 	public DateTime? DueAt(WorkflowStep step, DateTime fromUtc)
 	{
-		var hours = step.SlaHours ?? _defaultSlaHours;
+		var hours = step.SlaHours ?? (_settings?.Current.Int(TenantSettingsCatalog.Keys.DefaultSlaHours) ?? 0);
 		return hours > 0 ? fromUtc.AddHours(hours) : null;
 	}
 

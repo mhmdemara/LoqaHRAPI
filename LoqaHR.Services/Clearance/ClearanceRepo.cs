@@ -51,7 +51,7 @@ namespace LoqaHR.Services.Clearance
                 if (!isAuthorized)
                     return ResponseDTO.Error("Cannot submit a request on behalf of this user.");
 
-                // knowledge transfer first: open handover tasks block the clearance (Employee:ClearanceRequiresHandover)
+                // knowledge transfer first: open handover tasks block the clearance (company setting Employee.ClearanceRequiresHandover)
                 var handoverBlock = _exit == null ? null : await _exit.ClearanceBlockAsync(requesterId);
                 if (handoverBlock != null)
                     return ResponseDTO.Error(handoverBlock);

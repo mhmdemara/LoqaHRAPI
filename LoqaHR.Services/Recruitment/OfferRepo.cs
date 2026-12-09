@@ -414,7 +414,7 @@ public class OfferRepo : IOfferRepo
 
         var c = await _db.Candidates.FirstOrDefaultAsync(x => x.Id == o.CandidateId);
         var code = (await _db.Tenants.IgnoreQueryFilters().Where(t => t.Id == o.TenantId).Select(t => t.NormalizedName).FirstOrDefaultAsync() ?? "").ToLowerInvariant();
-        var url = _msg.PortalUrl(code, $"offers/{o.Id}");
+        var url = _msg.PortalUrl(code, $"offers/{o.Id}", o.TenantId);
         if (c != null)
             await _msg.SendEventAsync(_db, o.TenantId, RecruitmentTemplates.OfferSent, c.Email, new MessageValues()
                 .Set("CandidateName", c.FullName).Set("JobTitle", v.JobTitle).Set("OfferNumber", o.OfferNumber)

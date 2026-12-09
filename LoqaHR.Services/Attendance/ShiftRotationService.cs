@@ -6,7 +6,7 @@ using LoqaHR.Access.Models;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Dtos.Attendance;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Attendance
 {
@@ -17,7 +17,7 @@ namespace LoqaHR.Services.Attendance
     /// A rotation is turned into week-long ScheduleModel rows (FromDate / ToDate, ShiftAssignmentId), so check-in,
     /// the attendance reports and the timesheets use it without any change: for a day, a dated schedule that covers it
     /// wins over the employee's default (undated) schedule. Schedules are generated up to
-    /// Attendance:RotationHorizonDays ahead (42) and a daily job keeps extending them.
+    /// the company setting Attendance.RotationHorizonDays ahead (42) and a daily job keeps extending them.
     /// </summary>
     public interface IShiftRotationService
     {
@@ -47,15 +47,15 @@ namespace LoqaHR.Services.Attendance
         private static readonly Regex ColorRx = new("^#[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
 
         private readonly AppDbContext _db;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public ShiftRotationService(AppDbContext db, IConfiguration config)
+        public ShiftRotationService(AppDbContext db, ITenantSettings settings)
         {
             _db = db;
-            _config = config;
+            _settings = settings;
         }
 
-        private int HorizonDays => TimeRequestHelpers.ConfigInt(_config, "Attendance:RotationHorizonDays", 42);
+        private int HorizonDays => _settings.Current.Int(TenantSettingsCatalog.Keys.RotationHorizonDays);
 
         // ================================================================== templates
 
@@ -298,7 +298,7 @@ namespace LoqaHR.Services.Attendance
             if (rotation == null) errors.Add("Rotation not found");
             else if (!rotation.IsActive) errors.Add("The rotation is inactive");
             if (start == null) errors.Add("Start date is required (yyyy-MM-dd)");
-            else if (start < today.AddDays(-TimeRequestHelpers.ConfigInt(_config, "Attendance:RotationMaxBackDays", 31)))
+            else if (start < today.AddDays(-_settings.Current.Int(TenantSettingsCatalog.Keys.RotationMaxBackDays)))
                 errors.Add("The start date is too far in the past");
             if (!string.IsNullOrWhiteSpace(dto.EndDate) && end == null) errors.Add("End date is not valid (yyyy-MM-dd)");
             if (start.HasValue && end.HasValue && end < start) errors.Add("The end date must be on or after the start date");

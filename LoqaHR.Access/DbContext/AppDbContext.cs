@@ -1,4 +1,4 @@
-﻿using LoqaHR.Access.Enum;
+using LoqaHR.Access.Enum;
 using LoqaHR.Access.Helper;
 using LoqaHR.Access.Identity;
 using LoqaHR.Access.Models;
@@ -38,6 +38,9 @@ namespace LoqaHR.Access.DbContext
         /// <summary>Keep the CreatedAt of this new row instead of stamping "now" (rows dated in the past).</summary>
         public void KeepCreatedAt(object entity) => _keepCreatedAt.Add(entity);
         private readonly ITenant? _tenantGetter;
+
+        /// <summary>The company of this context (null when there is none, e.g. an anonymous call).</summary>
+        public int? CurrentTenantId => tenantId;
         protected readonly IHttpContextAccessor httpContext;
 
         public AppDbContext( DbContextOptions<AppDbContext> options, ITenant? tenantGetter, IHttpContextAccessor? httpContextAccessor)

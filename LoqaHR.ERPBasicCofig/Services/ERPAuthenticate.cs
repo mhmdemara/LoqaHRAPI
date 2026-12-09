@@ -1,6 +1,5 @@
-﻿using LoqaHR.ERPBasicCofig.Interfaces;
+using LoqaHR.ERPBasicCofig.Interfaces;
 using LoqaHR.ERPBasicCofig.Model;
-using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Clients.ActiveDirectory;
 using System.Text;
 
@@ -9,26 +8,47 @@ namespace LoqaHR.ERPBasicCofig.Services
     public class ERPAuthenticate : IERPAuthenticate
     {
         public const string OAuthHeader = "Authorization";
-        private readonly IConfiguration _configuration;
+        private readonly IERPConfigProvider _config;
+        private APIAuthenticateContract? _contract;
         string bearerkey;
-        public APIAuthenticateContract authContract { get; set; }
+
+        /// <summary>The ERP connection of the current company (read from its settings on first use).</summary>
+        public APIAuthenticateContract authContract
+        {
+            get => _contract ??= _config.Get() ?? new APIAuthenticateContract();
+            set => _contract = value;
+        }
         public string BearerKey
         {
             get { return bearerkey; }
         }
-        public ERPAuthenticate(IConfiguration configuration)
+        public ERPAuthenticate(IERPConfigProvider config)
         {
-
-            _configuration = configuration;
-            authContract = new APIAuthenticateContract();
-
-            var ConfigValue = _configuration.GetSection("ERPEndPointConfig").Get<APIAuthenticateContract>();
-            authContract.BaseURL = ConfigValue.BaseURL;// _configuration["SysData:baseURL"];// "https://axuat.chi.gov.sa/";
-            authContract.SubURL = ConfigValue.SubURL;//_configuration["SysData:subURL"];
-            authContract.ApplicationId = ConfigValue.ApplicationId;//_configuration["SysData:applicationId"]; //"d06545d9-e190-47ac-bda0-43e20ba8ec0a";
-            authContract.ClientSecret = ConfigValue.ClientSecret;//_configuration["SysData:clientSecret"]; //"myT_WII2VL_n6ZcuS8aRvxp8yYdh5B5lrVy492ot";
-            authContract.Authority = ConfigValue.Authority;//_configuration["SysData:authority"]; //"https://devadfs.chi.gov.sa/adfs/";
+            _config = config;
         }
+        public async Task<(bool Ok, string? Error)> TestConnectionAsync()
+        {
+            var c = authContract;
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(c.BaseURL)) missing.Add("Base URL");
+            if (string.IsNullOrWhiteSpace(c.Authority)) missing.Add("Authority");
+            if (string.IsNullOrWhiteSpace(c.ApplicationId)) missing.Add("Application ID");
+            if (string.IsNullOrWhiteSpace(c.ClientSecret)) missing.Add("Client secret");
+            if (missing.Count > 0) return (false, "Missing: " + string.Join(", ", missing));
+            try
+            {
+                var credentials = new ClientCredential(c.ApplicationId, c.ClientSecret);
+                var authContext = new AuthenticationContext(c.Authority, false);
+                var token = await authContext.AcquireTokenAsync(resource: c.BaseURL, credentials);
+                return token != null && !string.IsNullOrEmpty(token.AccessToken) ? (true, null) : (false, "No token returned");
+            }
+            catch (Exception ex)
+            {
+                var msg = (ex.InnerException ?? ex).Message;
+                return (false, msg.Length > 400 ? msg[..400] : msg);
+            }
+        }
+
         public async Task<AuthenticationResult> AccessTokenGenerator()
         {
             AuthenticationResult resulttxt = null;

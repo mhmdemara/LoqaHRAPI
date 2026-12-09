@@ -7,7 +7,7 @@ using LoqaHR.Services.BackgroundJobs.Core;
 using LoqaHR.Services.BackgroundJobs.Handlers;
 using LoqaHR.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LoqaHR.Services.BackgroundJobs.Jobs
@@ -20,7 +20,7 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
     [JobName("workflow.pending-reminders")]
     public class WorkflowReminderPayload
     {
-        /// <summary>Only steps waiting at least this long. 0 = use Workflow:ReminderAfterHours (default 24).</summary>
+        /// <summary>Only steps waiting at least this long. 0 = each company's Workflow.ReminderAfterHours setting (default 24).</summary>
         public int AfterHours { get; set; }
 
         public bool SendEmail { get; set; } = true;
@@ -32,23 +32,21 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
         private readonly AppDbContext _db;
         private readonly IServiceProvider _services;
         private readonly IBackgroundJobQueue _jobs;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public WorkflowReminderJob(AppDbContext db, IServiceProvider services, IBackgroundJobQueue jobs, IConfiguration config)
+        public WorkflowReminderJob(AppDbContext db, IServiceProvider services, IBackgroundJobQueue jobs, ITenantSettings settings)
         {
             _db = db;
             _services = services;
             _jobs = jobs;
-            _config = config;
+            _settings = settings;
         }
 
         public async Task HandleAsync(WorkflowReminderPayload payload, JobContext context, CancellationToken ct)
         {
-            var hours = payload.AfterHours > 0
-                ? payload.AfterHours
-                : int.TryParse(_config["Workflow:ReminderAfterHours"], out var h) && h > 0 ? h : 24;
+            // each company sets its own delay (Workflow.ReminderAfterHours, at least 1 hour); a payload value overrides it
             var now = DateTime.UtcNow;
-            var before = now.AddHours(-hours);
+            var before = now.AddHours(-(payload.AfterHours > 0 ? payload.AfterHours : 1));
 
             // every company at once: the job has no request, so the company filter is switched off here
             var waiting = await _db.WorkflowStepInstances.IgnoreQueryFilters()
@@ -66,8 +64,17 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
                 .ToListAsync(ct);
 
             var reminded = 0;
-            foreach (var company in waiting.GroupBy(s => s.TenantId))
+            var counted = 0;
+            foreach (var all in waiting.GroupBy(s => s.TenantId))
             {
+                var hours = payload.AfterHours > 0
+                    ? payload.AfterHours
+                    : (await _settings.ForAsync(all.Key)).Int(TenantSettingsCatalog.Keys.ReminderAfterHours);
+                var limit = now.AddHours(-hours);
+                var company = all.Where(s => s.CreatedAt <= limit).GroupBy(s => s.TenantId).FirstOrDefault();
+                if (company == null) continue;
+                counted += company.Count();
+                var webUrl = (await _settings.ForAsync(all.Key)).OptionalString(TenantSettingsCatalog.Keys.WebUrl);
                 // approver -> (count, oldest)
                 var perUser = new Dictionary<int, (int Count, DateTime Oldest)>();
                 void Add(int userId, DateTime created)
@@ -123,7 +130,7 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
                             {
                                 To = new List<string> { p.Email! },
                                 Subject = $"تذكير: {count} طلب بانتظار موافقتك | Reminder: {count} pending approval(s)",
-                                Content = WorkflowEmailTemplates.PendingReminder(p.FirstName, count, days, _config["App:WebUrl"]),
+                                Content = WorkflowEmailTemplates.PendingReminder(p.FirstName, count, days, webUrl),
                             }, new JobOptions { IdempotencyKey = $"wf-reminder:{p.Id}:{now:yyyyMMdd}" }, ct);
                         }
                         reminded++;
@@ -131,7 +138,7 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
                 });
             }
 
-            context.Result = new { waitingSteps = waiting.Count, remindedUsers = reminded, afterHours = hours };
+            context.Result = new { waitingSteps = counted, remindedUsers = reminded, afterHours = payload.AfterHours > 0 ? payload.AfterHours : (int?)null };
         }
     }
 }

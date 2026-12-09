@@ -33,9 +33,5 @@ namespace LoqaHR.Services.Attendance
                 p.UserId == userId && p.Year == day.Year && p.Month == day.Month && p.Status == RequestStatus.Approved);
             return locked ? $"The timesheet of {day:yyyy-MM} is already approved. Ask HR to reopen it first." : null;
         }
-
-        /// <summary>Config int with a default (e.g. Attendance:CorrectionMaxDays).</summary>
-        public static int ConfigInt(Microsoft.Extensions.Configuration.IConfiguration config, string key, int fallback) =>
-            int.TryParse(config[key], out var v) && v > 0 ? v : fallback;
     }
 }

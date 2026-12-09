@@ -5,7 +5,7 @@ using LoqaHR.Access.Models;
 using LoqaHR.Core.Services.PushNotification;
 using LoqaHR.Dtos.Workflow;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace LoqaHR.Services.Workflow
@@ -13,10 +13,10 @@ namespace LoqaHR.Services.Workflow
     /// <summary>
     /// Approval time limits (SLA): escalation of overdue steps and approval-time analytics.
     ///
-    /// A pending step gets DueAt when it starts (WorkflowStep.SlaHours, else Workflow:DefaultSlaHours).
+    /// A pending step gets DueAt when it starts (WorkflowStep.SlaHours, else the company setting Workflow.DefaultSlaHours).
     /// When DueAt passes:
     ///   - step with EscalateToManager and a person as approver: the step moves to that person's manager
-    ///     (EscalatedFromUserId keeps who had it) with a new DueAt; at most Workflow:MaxEscalations times (2);
+    ///     (EscalatedFromUserId keeps who had it) with a new DueAt; at most Workflow.MaxEscalations times (company setting, 2);
     ///   - otherwise (role step, no manager, limit reached): it is flagged overdue once and the approver is reminded.
     /// </summary>
     public interface IWorkflowSlaService
@@ -31,22 +31,22 @@ namespace LoqaHR.Services.Workflow
     {
         private readonly AppDbContext _db;
         private readonly IPushNotification _push;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
         private readonly WorkflowEmailNotifier? _emails;
         private readonly ILogger<WorkflowSlaService>? _logger;
 
-        public WorkflowSlaService(AppDbContext db, IPushNotification push, IConfiguration config,
+        public WorkflowSlaService(AppDbContext db, IPushNotification push, ITenantSettings settings,
             WorkflowEmailNotifier? emails = null, ILogger<WorkflowSlaService>? logger = null)
         {
             _db = db;
             _push = push;
-            _config = config;
+            _settings = settings;
             _emails = emails;
             _logger = logger;
         }
 
-        private int DefaultSlaHours => int.TryParse(_config["Workflow:DefaultSlaHours"], out var h) && h > 0 ? h : 0;
-        private int MaxEscalations => int.TryParse(_config["Workflow:MaxEscalations"], out var m) && m >= 0 ? m : 2;
+        private int DefaultSlaHours => _settings.Current.Int(TenantSettingsCatalog.Keys.DefaultSlaHours);
+        private int MaxEscalations => _settings.Current.Int(TenantSettingsCatalog.Keys.MaxEscalations);
 
         // ================================================================== escalation
 

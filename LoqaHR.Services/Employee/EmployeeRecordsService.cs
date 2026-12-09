@@ -7,7 +7,7 @@ using LoqaHR.Dtos.Employee;
 using LoqaHR.Services.Attendance;
 using LoqaHR.Services.Recruitment;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Employee
 {
@@ -45,16 +45,16 @@ namespace LoqaHR.Services.Employee
         private const string Ok = "Done";
         private readonly AppDbContext _db;
         private readonly IRecruitmentFileService _files;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public EmployeeRecordsService(AppDbContext db, IRecruitmentFileService files, IConfiguration config)
+        public EmployeeRecordsService(AppDbContext db, IRecruitmentFileService files, ITenantSettings settings)
         {
             _db = db;
             _files = files;
-            _config = config;
+            _settings = settings;
         }
 
-        private int MaxProbationDays => TimeRequestHelpers.ConfigInt(_config, "Employee:MaxProbationDays", 180);
+        private int MaxProbationDays => _settings.Current.Int(TenantSettingsCatalog.Keys.MaxProbationDays);
 
         // ================================================================== documents
 

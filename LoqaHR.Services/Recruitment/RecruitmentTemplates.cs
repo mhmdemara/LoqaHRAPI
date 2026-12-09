@@ -169,7 +169,7 @@ public partial class RecruitmentMessaging
         if (c == null || c.IsAnonymized) return false;
         var job = await db.JobOpenings.IgnoreQueryFilters().Where(o => o.Id == a.JobOpeningId).Select(o => new { o.Title, o.TitleAr }).FirstOrDefaultAsync();
         var code = (await db.Tenants.IgnoreQueryFilters().Where(t => t.Id == a.TenantId).Select(t => t.NormalizedName).FirstOrDefaultAsync() ?? "").ToLowerInvariant();
-        var url = PortalUrl(code, "applications");
+        var url = PortalUrl(code, "applications", a.TenantId);
         return await SendEventAsync(db, a.TenantId, RecruitmentTemplates.CandidateRejected, c.Email, new MessageValues()
             .Set("CandidateName", c.FullName).Set("JobTitle", job?.Title, job?.TitleAr ?? job?.Title)
             .Html("PortalButtonHtml", Button(url, "My applications"), Button(url, "طلباتي")));

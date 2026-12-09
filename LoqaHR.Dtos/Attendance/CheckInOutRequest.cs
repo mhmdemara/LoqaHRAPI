@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace LoqaHR.Dtos.Attendance
 {
@@ -27,9 +27,4 @@ namespace LoqaHR.Dtos.Attendance
         public decimal? Longitude { get; set; }
     }
 
-
-    public class AttendanceOptions
-    {
-        public bool? AllowAdminAttendance { get; set; }
-    }
 }

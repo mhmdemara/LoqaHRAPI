@@ -9,7 +9,7 @@ using LoqaHR.Services.BackgroundJobs.Abstractions;
 using LoqaHR.Services.BackgroundJobs.Core;
 using LoqaHR.Services.BackgroundJobs.Handlers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LoqaHR.Services.BackgroundJobs.Jobs
@@ -17,8 +17,8 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
     /// <summary>
     /// Daily, company by company:
     ///  - documents expiring within their type's AlertDaysBefore, and documents just expired: push to the employee;
-    ///  - active contracts ending within Employee:ContractAlertDays (60): push to the manager;
-    ///  - probations ending within Employee:ProbationAlertDays (14) and not evaluated: push to the manager;
+    ///  - active contracts ending within the company setting Employee.ContractAlertDays (60): push to the manager;
+    ///  - probations ending within Employee.ProbationAlertDays (14) and not evaluated: push to the manager;
     /// and ONE e-mail to HR (hr / admin roles) listing everything new of the day.
     /// Each item alerts once per date (a renewed document or extended probation alerts again).
     /// Seeded as the recurring job "employee-expiry-alerts".
@@ -35,17 +35,15 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
         private readonly AppDbContext _db;
         private readonly IServiceProvider _services;
         private readonly IBackgroundJobQueue _jobs;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public EmployeeExpiryAlertsJob(AppDbContext db, IServiceProvider services, IBackgroundJobQueue jobs, IConfiguration config)
+        public EmployeeExpiryAlertsJob(AppDbContext db, IServiceProvider services, IBackgroundJobQueue jobs, ITenantSettings settings)
         {
             _db = db;
             _services = services;
             _jobs = jobs;
-            _config = config;
+            _settings = settings;
         }
-
-        private int Cfg(string key, int fallback) => int.TryParse(_config[key], out var v) && v > 0 ? v : fallback;
 
         public async Task HandleAsync(EmployeeExpiryAlertsPayload payload, JobContext context, CancellationToken ct)
         {
@@ -71,8 +69,9 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
             var db = sp.GetRequiredService<AppDbContext>();
             var push = sp.GetRequiredService<IPushNotification>();
             var today = DateTime.Now.Date;
-            var contractDays = Cfg("Employee:ContractAlertDays", 60);
-            var probationDays = Cfg("Employee:ProbationAlertDays", 14);
+            var settings = await _settings.ForAsync(tenant);
+            var contractDays = settings.Int(TenantSettingsCatalog.Keys.ContractAlertDays);
+            var probationDays = settings.Int(TenantSettingsCatalog.Keys.ProbationAlertDays);
             var notices = new List<(int UserId, string Message)>();
             var lines = new List<(string Section, string Who, string What, DateTime When)>();
 
@@ -147,7 +146,7 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
                     {
                         To = hr,
                         Subject = $"تنبيهات الموظفين | Employee alerts ({lines.Count}) {today:yyyy-MM-dd}",
-                        Content = Html(lines, _config["App:WebUrl"]),
+                        Content = Html(lines, settings.OptionalString(TenantSettingsCatalog.Keys.WebUrl)),
                     }, new JobOptions { IdempotencyKey = $"employee-alerts:{tenant}:{today:yyyyMMdd}" }, ct);
                 }
             }

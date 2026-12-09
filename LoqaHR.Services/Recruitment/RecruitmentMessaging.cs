@@ -8,14 +8,15 @@ using System.Threading.Tasks;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models.Recruitment;
 using LoqaHR.Services.EmailSender;
+using LoqaHR.Services.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace LoqaHR.Services.Recruitment;
 
-/// <summary>"Recruitment" section of appsettings (see the ServiceExtensions snippet).</summary>
+/// <summary>The recruitment settings of one company, read from its settings (see TenantSettingsCatalog).</summary>
 public class RecruitmentSettings
 {
-    /// <summary>Time zone used in e-mails (Windows or IANA id, e.g. "Egypt Standard Time" / "Africa/Cairo"). Default UTC.</summary>
+    /// <summary>Time zone used in e-mails (Windows or IANA id, e.g. "Arab Standard Time" / "Asia/Riyadh"). Default UTC.</summary>
     public string? TimeZone { get; set; }
 
     /// <summary>Address of the Angular site, used in the links of the e-mails (e.g. https://ess.company.com).</summary>
@@ -24,7 +25,7 @@ public class RecruitmentSettings
     /// <summary>Address of the API ending with /api/v1 (calendar links). Example: https://essapi.company.com/api/v1</summary>
     public string? ApiBaseUrl { get; set; }
 
-    /// <summary>Batch 3: HRMS / ERP integration (section 14).</summary>
+    /// <summary>HRMS / ERP integration of the new hires (section 14).</summary>
     public ErpSettings Erp { get; set; } = new();
 
     /// <summary>Days after the due date before an overdue onboarding task is escalated to HR / the manager.</summary>
@@ -33,13 +34,36 @@ public class RecruitmentSettings
     /// <summary>Candidates without activity for this many months can be anonymized (talent pool retention).</summary>
     public int RetentionMonths { get; set; } = 24;
 
-    /// <summary>Target days per application stage (Recruitment SLA report). Missing stages use the defaults.</summary>
+    /// <summary>Target days per application stage (Recruitment SLA report).</summary>
     public Dictionary<string, int> SlaDays { get; set; } = new();
 
     public TimeZoneInfo Zone()
     {
         if (string.IsNullOrWhiteSpace(TimeZone)) return TimeZoneInfo.Utc;
         try { return TimeZoneInfo.FindSystemTimeZoneById(TimeZone); } catch { return TimeZoneInfo.Utc; }
+    }
+
+    /// <summary>Builds the recruitment settings from a company's settings (defaults where it has none).</summary>
+    public static RecruitmentSettings From(TenantSettingsSnapshot s)
+    {
+        return new RecruitmentSettings
+        {
+            TimeZone = s.OptionalString(TenantSettingsCatalog.Keys.TimeZone),
+            PortalBaseUrl = s.OptionalString(TenantSettingsCatalog.Keys.WebUrl),
+            ApiBaseUrl = s.OptionalString(TenantSettingsCatalog.Keys.ApiBaseUrl),
+            OnboardingEscalationDays = s.Int(TenantSettingsCatalog.Keys.OnboardingEscalationDays),
+            RetentionMonths = s.Int(TenantSettingsCatalog.Keys.RetentionMonths),
+            SlaDays = TenantSettingsCatalog.DefaultStageSla.Keys.ToDictionary(st => st.ToString(), st => s.Int(TenantSettingsCatalog.Keys.StageSla(st))),
+            Erp = new ErpSettings
+            {
+                Mode = s.String(TenantSettingsCatalog.Keys.HiresMode),
+                PushUrl = s.OptionalString(TenantSettingsCatalog.Keys.HiresPushUrl),
+                AuthHeaderName = s.OptionalString(TenantSettingsCatalog.Keys.HiresAuthHeaderName),
+                AuthHeaderValue = s.OptionalString(TenantSettingsCatalog.Keys.HiresAuthHeaderValue),
+                MaxAttempts = s.Int(TenantSettingsCatalog.Keys.HiresMaxAttempts),
+                TimeoutSeconds = s.Int(TenantSettingsCatalog.Keys.HiresTimeoutSeconds),
+            },
+        };
     }
 }
 
@@ -58,17 +82,8 @@ public class ErpSettings
     public int MaxAttempts { get; set; } = 6;
     public int TimeoutSeconds { get; set; } = 30;
 
-    /// <summary>Pull: API keys of the ERP per company (header X-Api-Key). Keep them in a secret store.</summary>
-    public List<ErpClientKey> Clients { get; set; } = new();
-
     public bool PullEnabled => Mode.Equals("Pull", StringComparison.OrdinalIgnoreCase) || Mode.Equals("Both", StringComparison.OrdinalIgnoreCase);
     public bool PushEnabled => (Mode.Equals("Push", StringComparison.OrdinalIgnoreCase) || Mode.Equals("Both", StringComparison.OrdinalIgnoreCase)) && !string.IsNullOrWhiteSpace(PushUrl);
-}
-
-public class ErpClientKey
-{
-    public int TenantId { get; set; }
-    public string ApiKey { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -78,40 +93,74 @@ public class ErpClientKey
 public partial class RecruitmentMessaging
 {
     private readonly IAppEmailSender _email;
-    private readonly RecruitmentSettings _settings;
+    private readonly ITenantSettings _tenantSettings;
     private readonly ICandidateTokenService _tokens;
     private readonly ILogger<RecruitmentMessaging>? _logger;
+    private int? _tenantOverride;
 
-    public RecruitmentMessaging(IAppEmailSender email, RecruitmentSettings settings, ICandidateTokenService tokens, ILogger<RecruitmentMessaging>? logger = null)
+    public RecruitmentMessaging(IAppEmailSender email, ITenantSettings tenantSettings, ICandidateTokenService tokens, ILogger<RecruitmentMessaging>? logger = null)
     {
         _email = email;
-        _settings = settings;
+        _tenantSettings = tenantSettings;
         _tokens = tokens;
         _logger = logger;
     }
 
-    public RecruitmentSettings Settings => _settings;
+    /// <summary>The settings of the current company, or of the company set by <see cref="ForTenant"/>.</summary>
+    public RecruitmentSettings Settings => RecruitmentSettings.From(
+        _tenantOverride is int t ? _tenantSettings.For(t) : _tenantSettings.Current);
+
+    /// <summary>
+    /// Jobs that work across companies: until the returned scope is disposed, <see cref="Settings"/> and the links
+    /// of the e-mails use the settings of <paramref name="tenantId"/>.
+    /// </summary>
+    public IDisposable ForTenant(int tenantId)
+    {
+        var previous = _tenantOverride;
+        _tenantOverride = tenantId;
+        return new Restore(() => _tenantOverride = previous);
+    }
+
+    private sealed class Restore : IDisposable
+    {
+        private Action? _undo;
+        public Restore(Action undo) => _undo = undo;
+        public void Dispose() { _undo?.Invoke(); _undo = null; }
+    }
+
+    /// <summary>The settings of <paramref name="tenantId"/> when given (candidate / anonymous calls), else <see cref="Settings"/>.</summary>
+    private RecruitmentSettings SettingsOf(int? tenantId) =>
+        tenantId is int t && t > 0 && _tenantOverride == null ? RecruitmentSettings.From(_tenantSettings.For(t)) : Settings;
 
     // ------------------------------------------------------------------ helpers
 
-    public string LocalTime(DateTime utc, bool ar)
+    public string LocalTime(DateTime utc, bool ar, int? tenantId = null)
     {
-        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _settings.Zone());
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), SettingsOf(tenantId).Zone());
         var culture = ar ? new CultureInfo("ar-EG") : new CultureInfo("en-GB");
         return local.ToString(ar ? "dddd d MMMM yyyy - h:mm tt" : "dddd d MMMM yyyy, h:mm tt", culture);
     }
 
-    public string? PortalUrl(string companyCode, string path) =>
-        string.IsNullOrWhiteSpace(_settings.PortalBaseUrl) ? null : $"{_settings.PortalBaseUrl!.TrimEnd('/')}/careers/{companyCode}/{path.TrimStart('/')}";
+    public string? PortalUrl(string companyCode, string path, int? tenantId = null)
+    {
+        var baseUrl = SettingsOf(tenantId).PortalBaseUrl;
+        return string.IsNullOrWhiteSpace(baseUrl) ? null : $"{baseUrl.TrimEnd('/')}/careers/{companyCode}/{path.TrimStart('/')}";
+    }
 
-    public string? AppUrl(string path) =>
-        string.IsNullOrWhiteSpace(_settings.PortalBaseUrl) ? null : $"{_settings.PortalBaseUrl!.TrimEnd('/')}/{path.TrimStart('/')}";
+    public string? AppUrl(string path, int? tenantId = null)
+    {
+        var baseUrl = SettingsOf(tenantId).PortalBaseUrl;
+        return string.IsNullOrWhiteSpace(baseUrl) ? null : $"{baseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
+    }
 
     /// <summary>Signed public link of the calendar file of an interview (no login needed, can not be guessed).</summary>
     public string IcsPath(InterviewModel i) => $"Careers/interviews/{i.Id}/calendar.ics?s={_tokens.SignLink(IcsKey(i))}";
 
-    public string? IcsUrl(InterviewModel i) =>
-        string.IsNullOrWhiteSpace(_settings.ApiBaseUrl) ? null : $"{_settings.ApiBaseUrl!.TrimEnd('/')}/{IcsPath(i)}";
+    public string? IcsUrl(InterviewModel i)
+    {
+        var api = SettingsOf(i.TenantId).ApiBaseUrl;
+        return string.IsNullOrWhiteSpace(api) ? null : $"{api.TrimEnd('/')}/{IcsPath(i)}";
+    }
 
     public bool VerifyIcs(InterviewModel i, string? signature) => _tokens.VerifyLink(IcsKey(i), signature);
 

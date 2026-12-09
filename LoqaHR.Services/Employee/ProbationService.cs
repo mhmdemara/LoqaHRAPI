@@ -7,7 +7,7 @@ using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Attendance;
 using LoqaHR.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Employee
 {
@@ -32,16 +32,16 @@ namespace LoqaHR.Services.Employee
         private const string Ok = "Done";
         private readonly AppDbContext _db;
         private readonly IWorkflowEngineService _workflow;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public ProbationService(AppDbContext db, IWorkflowEngineService workflow, IConfiguration config)
+        public ProbationService(AppDbContext db, IWorkflowEngineService workflow, ITenantSettings settings)
         {
             _db = db;
             _workflow = workflow;
-            _config = config;
+            _settings = settings;
         }
 
-        private int MaxProbationDays => TimeRequestHelpers.ConfigInt(_config, "Employee:MaxProbationDays", 180);
+        private int MaxProbationDays => _settings.Current.Int(TenantSettingsCatalog.Keys.MaxProbationDays);
 
         public async Task<ResponseDTO> GetList(int currentUserId, bool isHr, ProbationStatus? status, int? endingWithinDays)
         {

@@ -35,7 +35,7 @@ public interface IOnboardingRepo
 /// Section 15: the plan is created when the employee is created (hiring completed). Tasks come from the
 /// templates (company / branch / department / job title), each one goes to the responsible employee of its party
 /// (HR, IT, Administration, Finance, Security) or to the direct manager. Overdue tasks are reminded every day and
-/// escalated after <see cref="RecruitmentSettings.OnboardingEscalationDays"/>. The plan closes (BR-18) when the
+/// escalated after the company setting Recruitment.OnboardingEscalationDays. The plan closes (BR-18) when the
 /// mandatory tasks are done and HR (actual joining date) + the manager confirmed.
 /// </summary>
 public class OnboardingRepo : IOnboardingRepo
@@ -557,10 +557,12 @@ public class OnboardingRepo : IOnboardingRepo
                         && t.Status != OnboardingTaskStatus.OnHold && t.DueDate < today)
             .ToListAsync();
         int reminded = 0, escalated = 0;
-        int escalateAfter = Math.Max(0, _msg.Settings.OnboardingEscalationDays);
-        var url = _msg.AppUrl("recruitment/my-onboarding-tasks");
         foreach (var t in tasks)
         {
+            // every company has its own escalation delay and web address
+            using var _ = _msg.ForTenant(t.TenantId);
+            int escalateAfter = Math.Max(0, _msg.Settings.OnboardingEscalationDays);
+            var url = _msg.AppUrl("recruitment/my-onboarding-tasks");
             var p = t.Plan!;
             if (t.AssigneeId.HasValue && (!t.LastReminderAt.HasValue || t.LastReminderAt.Value.Date < today))
             {
