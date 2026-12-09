@@ -1,4 +1,4 @@
-﻿
+
 using LoqaHR.Access.Models.Base;
 
 namespace LoqaHR.Access.Models.WorkFlow;
@@ -17,7 +17,7 @@ public class WorkflowStep : BaseModel
     public int Version { get; set; } // new
     public bool IsActive { get; set; } = true; // new
 
-    /// <summary>Hours the approver has to act (null = Workflow:DefaultSlaHours, 0 there = no limit).</summary>
+    /// <summary>Hours the approver has to act (null = the company setting Workflow.DefaultSlaHours, 0 there = no limit).</summary>
     public int? SlaHours { get; set; }
 
     /// <summary>When the time is up, move the request to the approver's manager (otherwise it is only flagged as overdue).</summary>

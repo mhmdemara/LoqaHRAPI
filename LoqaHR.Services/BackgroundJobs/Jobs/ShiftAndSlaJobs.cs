@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LoqaHR.Services.BackgroundJobs.Jobs
 {
     /// <summary>
-    /// Keeps the schedules of employees on shift rotations generated ahead (Attendance:RotationHorizonDays).
+    /// Keeps the schedules of employees on shift rotations generated ahead (company setting Attendance.RotationHorizonDays).
     /// Seeded as the recurring job "shift-rotations" (daily).
     /// </summary>
     [JobName("attendance.rotation-extend")]

@@ -49,7 +49,8 @@ public class TalentPoolRepo : ITalentPoolRepo
 
     public static string NormalizeTag(string? t) => string.Join('-', (t ?? "").Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private DateTime RetentionLimit => DateTime.UtcNow.AddMonths(-Math.Max(1, _msg.Settings.RetentionMonths));
+    private int? _retentionMonths;
+    private DateTime RetentionLimit => DateTime.UtcNow.AddMonths(-Math.Max(1, _retentionMonths ??= _msg.Settings.RetentionMonths));
 
     private sealed record Stats(int Count, bool Active, string? LastJob, ApplicationStage? LastStage, DateTime? LastActivity, decimal? Screening, decimal? Interview, bool Shortlisted, bool HasHire);
 

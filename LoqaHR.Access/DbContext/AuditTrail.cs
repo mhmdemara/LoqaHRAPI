@@ -1,3 +1,4 @@
+using LoqaHR.Access.Models;
 using System.Globalization;
 using System.Text.Json;
 using LoqaHR.Access.Identity;
@@ -139,7 +140,7 @@ namespace LoqaHR.Access.DbContext
                         break;
                 }
 
-                if (IsSecret(field))
+                if (IsSecret(field) || (field == nameof(ApplicationSetting.Value) && entry.Entity is ApplicationSetting setting && ApplicationSetting.IsSensitiveKey(setting.Key)))
                 {
                     oldValue = oldValue == null ? null : "***";
                     newValue = newValue == null ? null : "***";

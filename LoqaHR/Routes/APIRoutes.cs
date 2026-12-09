@@ -1,4 +1,4 @@
-﻿namespace LoqaHRAPI.Routes
+namespace LoqaHRAPI.Routes
 {
     public class APIRoutes
     {
@@ -857,6 +857,14 @@
             public const string EndAssignment = NewBase + "endAssignment";
             public const string DeleteAssignment = NewBase + "deleteAssignment";
             public const string Roster = NewBase + "roster";
+        }
+
+        public partial class CompanySettingsRoute
+        {
+            private const string NewBase = BaseAPI + "CompanySettings/";
+            public const string Get = NewBase + "get";
+            public const string Save = NewBase + "save";
+            public const string TestErp = NewBase + "testErp";
         }
 
         public partial class WorkflowAnalyticsRoute

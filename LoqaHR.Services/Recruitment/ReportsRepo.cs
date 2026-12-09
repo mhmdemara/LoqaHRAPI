@@ -6,6 +6,7 @@ using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Dtos;
 using LoqaHR.Access.Enum;
 using LoqaHR.Dtos.Recruitment;
+using LoqaHR.Services.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoqaHR.Services.Recruitment;
@@ -36,15 +37,14 @@ public class ReportsRepo : IReportsRepo
         _msg = msg;
     }
 
-    public static readonly Dictionary<ApplicationStage, int> DefaultSla = new()
-    {
-        [ApplicationStage.New] = 3, [ApplicationStage.CvScreening] = 3, [ApplicationStage.UnderReview] = 5, [ApplicationStage.Shortlisted] = 5,
-        [ApplicationStage.HrInterview] = 7, [ApplicationStage.TechnicalInterview] = 7, [ApplicationStage.Assessment] = 7, [ApplicationStage.FinalInterview] = 7,
-        [ApplicationStage.Selected] = 5, [ApplicationStage.OfferPreparation] = 3, [ApplicationStage.OfferSent] = 7, [ApplicationStage.OfferAccepted] = 30,
-    };
+    /// <summary>Default target days per stage (each company can change them in its settings).</summary>
+    public static IReadOnlyDictionary<ApplicationStage, int> DefaultSla => TenantSettingsCatalog.DefaultStageSla;
+
+    private RecruitmentSettings? _settingsCache;
+    private RecruitmentSettings Settings => _settingsCache ??= _msg.Settings;
 
     private int Target(ApplicationStage s) =>
-        _msg.Settings.SlaDays.TryGetValue(s.ToString(), out var d) && d > 0 ? d : DefaultSla.TryGetValue(s, out var x) ? x : 7;
+        Settings.SlaDays.TryGetValue(s.ToString(), out var d) && d > 0 ? d : DefaultSla.TryGetValue(s, out var x) ? x : 7;
 
     private sealed record Scope(RecruitmentScope User, List<int> OpeningIds, DateTime From, DateTime To);
 

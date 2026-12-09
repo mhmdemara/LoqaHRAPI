@@ -14,6 +14,7 @@ using LoqaHR.Access.Dtos;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models.Recruitment;
 using LoqaHR.Dtos.Recruitment;
+using LoqaHR.Services.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -27,7 +28,7 @@ public sealed record ErpPushResult(bool Success, bool Transient, int? HttpStatus
 
 public interface IErpClient
 {
-    Task<ErpPushResult> CreateEmployeeAsync(ErpEmployeeDto payload, CancellationToken ct = default);
+    Task<ErpPushResult> CreateEmployeeAsync(ErpEmployeeDto payload, ErpSettings erp, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -38,17 +39,12 @@ public interface IErpClient
 public class HttpErpClient : IErpClient
 {
     private readonly HttpClient _http;
-    private readonly RecruitmentSettings _settings;
 
-    public HttpErpClient(HttpClient http, RecruitmentSettings settings)
-    {
-        _http = http;
-        _settings = settings;
-    }
+    public HttpErpClient(HttpClient http) => _http = http;
 
-    public async Task<ErpPushResult> CreateEmployeeAsync(ErpEmployeeDto payload, CancellationToken ct = default)
+    /// <summary>Sends one hire with the push settings of its company.</summary>
+    public async Task<ErpPushResult> CreateEmployeeAsync(ErpEmployeeDto payload, ErpSettings erp, CancellationToken ct = default)
     {
-        var erp = _settings.Erp;
         var sw = Stopwatch.StartNew();
         try
         {
@@ -115,7 +111,7 @@ public interface IHiringRepo
     Task<ResponseDTO> Cancel(int userId, int id, string? reason);
     Task<ResponseDTO> CompleteManually(int userId, int id, CompleteHiringDto m);
     // ERP (api key)
-    int? TenantOfApiKey(string? apiKey);
+    Task<int?> TenantOfApiKeyAsync(string? apiKey);
     Task<List<ErpEmployeeDto>> PullAsync(int tenantId, int take);
     Task<ResponseDTO> AckAsync(int tenantId, string idempotencyKey, ErpAckDto ack);
 }
@@ -129,12 +125,14 @@ public class HiringRepo : IHiringRepo
     private readonly RecruitmentMessaging _msg;
     private readonly OnboardingRepo _onboarding;
     private readonly IErpClient? _erp;
+    private readonly ITenantSettings _settings;
     private readonly ILogger<HiringRepo>? _logger;
     private AppDbContext _db => _core.Db;
     private ErpSettings Erp => _msg.Settings.Erp;
 
-    public HiringRepo(RecruitmentCore core, RecruitmentMessaging msg, OnboardingRepo onboarding, IErpClient? erp = null, ILogger<HiringRepo>? logger = null)
+    public HiringRepo(RecruitmentCore core, RecruitmentMessaging msg, OnboardingRepo onboarding, ITenantSettings settings, IErpClient? erp = null, ILogger<HiringRepo>? logger = null)
     {
+        _settings = settings;
         _core = core;
         _msg = msg;
         _onboarding = onboarding;
@@ -523,16 +521,12 @@ public class HiringRepo : IHiringRepo
 
     // ------------------------------------------------------------------ ERP: pull
 
-    public int? TenantOfApiKey(string? apiKey)
+    /// <summary>The company whose pull API key (setting RecruitmentErp.PullApiKey) is <paramref name="apiKey"/>, if it uses pull mode.</summary>
+    public async Task<int?> TenantOfApiKeyAsync(string? apiKey)
     {
-        if (string.IsNullOrWhiteSpace(apiKey) || !Erp.PullEnabled) return null;
-        var given = Encoding.UTF8.GetBytes(apiKey);
-        foreach (var c in Erp.Clients.Where(c => !string.IsNullOrWhiteSpace(c.ApiKey)))
-        {
-            var expected = Encoding.UTF8.GetBytes(c.ApiKey);
-            if (given.Length == expected.Length && CryptographicOperations.FixedTimeEquals(given, expected)) return c.TenantId;
-        }
-        return null;
+        var tenant = await _settings.TenantOfSecretAsync(TenantSettingsCatalog.Keys.HiresPullApiKey, apiKey);
+        if (tenant == null) return null;
+        return RecruitmentSettings.From(await _settings.ForAsync(tenant.Value)).Erp.PullEnabled ? tenant : null;
     }
 
     /// <summary>Ready hires (+ pulled ones not confirmed for 1 hour: delivered again with the same key).</summary>
@@ -591,12 +585,22 @@ public class HiringRepo : IHiringRepo
 
     public async Task<int> PushDueAsync(DateTime now, CancellationToken ct = default)
     {
-        if (!Erp.PushEnabled || _erp == null) return 0;
+        if (_erp == null) return 0;
+        // companies that push their hires (each company has its own ERP settings)
+        var pushModes = await _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => s.Key == TenantSettingsCatalog.Keys.HiresMode && (s.Value == "Push" || s.Value == "Both"))
+            .Select(s => s.TenantId).Distinct().ToListAsync(ct);
+        var tenants = new List<int>();
+        foreach (var t in pushModes)
+            if (RecruitmentSettings.From(await _settings.ForAsync(t)).Erp.PushEnabled) tenants.Add(t);
+        if (tenants.Count == 0) return 0;
+
         var due = await _db.HiringRecords.IgnoreQueryFilters()
-            .Where(h => h.Status == HiringStatus.Ready && (h.NextAttemptAt == null || h.NextAttemptAt <= now))
+            .Where(h => tenants.Contains(h.TenantId) && h.Status == HiringStatus.Ready && (h.NextAttemptAt == null || h.NextAttemptAt <= now))
             .OrderBy(h => h.NextAttemptAt).Take(20).ToListAsync(ct);
         foreach (var h in due)
         {
+            using var _ = _msg.ForTenant(h.TenantId);
             var p = await PayloadAsync(h);
             h.Status = HiringStatus.Sent;
             h.SentAt = now;
@@ -605,7 +609,7 @@ public class HiringRepo : IHiringRepo
             h.UpdatedAt = now;
             await _db.SaveChangesAsync(ct);
 
-            var r = await _erp.CreateEmployeeAsync(p, ct);
+            var r = await _erp.CreateEmployeeAsync(p, Erp, ct);
             Log(h, ErpSyncDirection.Push, r.Success, r.HttpStatus, r.Success ? "Employee " + r.EmployeeNumber : r.Error, Hash(p), r.DurationMs);
             if (r.Success)
             {

@@ -7,7 +7,7 @@ using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Auth;
 using LoqaHR.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Attendance
 {
@@ -27,14 +27,14 @@ namespace LoqaHR.Services.Attendance
         private readonly AppDbContext _db;
         private readonly IAuthentication _auth;
         private readonly IWorkflowEngineService _workflow;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public AttendanceCorrectionService(AppDbContext db, IAuthentication auth, IWorkflowEngineService workflow, IConfiguration config)
+        public AttendanceCorrectionService(AppDbContext db, IAuthentication auth, IWorkflowEngineService workflow, ITenantSettings settings)
         {
             _db = db;
             _auth = auth;
             _workflow = workflow;
-            _config = config;
+            _settings = settings;
         }
 
         public async Task<ResponseDTO> GetMine(int userId)
@@ -75,7 +75,7 @@ namespace LoqaHR.Services.Attendance
             var checkOut = TimeRequestHelpers.ParseTime(dto.CheckOut);
             var reason = (dto.Reason ?? "").Trim();
             var today = DateTime.Now.Date;
-            var maxDays = TimeRequestHelpers.ConfigInt(_config, "Attendance:CorrectionMaxDays", 30);
+            var maxDays = _settings.Current.Int(TenantSettingsCatalog.Keys.CorrectionMaxDays);
 
             if (date == null) errors.Add("Date is required (yyyy-MM-dd)");
             else if (date > today) errors.Add("The date can't be in the future");

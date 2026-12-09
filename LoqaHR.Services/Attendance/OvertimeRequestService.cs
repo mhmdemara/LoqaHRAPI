@@ -7,7 +7,7 @@ using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Auth;
 using LoqaHR.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 
 namespace LoqaHR.Services.Attendance
 {
@@ -31,15 +31,15 @@ namespace LoqaHR.Services.Attendance
         private readonly IAuthentication _auth;
         private readonly IWorkflowEngineService _workflow;
         private readonly WorkCalendar _calendar;
-        private readonly IConfiguration _config;
+        private readonly ITenantSettings _settings;
 
-        public OvertimeRequestService(AppDbContext db, IAuthentication auth, IWorkflowEngineService workflow, WorkCalendar calendar, IConfiguration config)
+        public OvertimeRequestService(AppDbContext db, IAuthentication auth, IWorkflowEngineService workflow, WorkCalendar calendar, ITenantSettings settings)
         {
             _db = db;
             _auth = auth;
             _workflow = workflow;
             _calendar = calendar;
-            _config = config;
+            _settings = settings;
         }
 
         public async Task<ResponseDTO> GetMine(int userId)
@@ -84,8 +84,8 @@ namespace LoqaHR.Services.Attendance
             var toTime = TimeRequestHelpers.ParseTime(dto.ToTime);
             var reason = (dto.Reason ?? "").Trim();
             var today = DateTime.Now.Date;
-            var maxPast = TimeRequestHelpers.ConfigInt(_config, "Attendance:OvertimeMaxPastDays", 30);
-            var maxAhead = TimeRequestHelpers.ConfigInt(_config, "Attendance:OvertimeMaxAheadDays", 60);
+            var maxPast = _settings.Current.Int(TenantSettingsCatalog.Keys.OvertimeMaxPastDays);
+            var maxAhead = _settings.Current.Int(TenantSettingsCatalog.Keys.OvertimeMaxAheadDays);
 
             if (!Enum.IsDefined(dto.Kind)) errors.Add("Type is not valid");
             if (date == null) errors.Add("Date is required (yyyy-MM-dd)");

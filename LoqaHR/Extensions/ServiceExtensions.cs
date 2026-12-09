@@ -1,4 +1,4 @@
-﻿using CorePush.Google;
+using CorePush.Google;
 using CorePush.Interfaces;
 using LoqaHR.ERPBasicCofig.Interfaces;
 using LoqaHR.ERPBasicCofig.Services;
@@ -172,6 +172,12 @@ namespace LoqaHRAPI.Extensions
             services.AddTransient<IClient, ClientService>();
             services.AddTransient<ISMS, SMSService>();
             services.AddTransient<ISettings, SettingsService>();
+
+            // per-company settings (ApplicationSettings table, defaults in TenantSettingsCatalog)
+            services.AddMemoryCache();
+            services.AddScoped<ITenantSettings, TenantSettings>();
+            services.AddScoped<IERPConfigProvider, TenantErpConfigProvider>();
+            services.AddHostedService<LegacySettingsImporter>();   // one-time copy of the old appsettings values
             services.AddTransient<ITodo, TodoRepo>();
             services.AddTransient<IBankInstallation, BankInstallationRepo>();
             services.AddTransient<IWorkerBank, WorkerBankRepo>();
@@ -296,13 +302,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<RecruitmentMessaging>();
             services.AddScoped<IWorkflowRequestDetailsProvider, SelectionWorkflowDetails>();      // recommendations + offers in the inbox
             services.AddScoped<IWorkflowDecisionHandler, RecruitmentDecisionHandler>();          // follow-up of the approvals
-            services.AddSingleton(sp =>
-            {
-                var cfg = sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
-                // binds the whole "Recruitment" section (batch 3: Erp, OnboardingEscalationDays, RetentionMonths, SlaDays)
-                var settings = cfg.GetSection("Recruitment").Get<RecruitmentSettings>() ?? new RecruitmentSettings();
-                return settings;   // TimeZone e.g. "Egypt Standard Time" (Windows) / "Africa/Cairo" (Linux); PortalBaseUrl = Angular site; ApiBaseUrl = .../api/v1
-            });
+            // recruitment settings (time zone, links, ERP, SLA…) are per company: RecruitmentMessaging.Settings
 
             // batch 3: pre-employment, hiring + ERP, onboarding, talent pool, message templates, reports, background jobs
             services.AddScoped<PreEmploymentRepo>();
@@ -315,7 +315,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<IMessageTemplateRepo, MessageTemplateRepo>();
             services.AddScoped<IReportsRepo, ReportsRepo>();
             services.AddScoped<RecruitmentJobs>();
-            services.AddHttpClient<IErpClient, HttpErpClient>();                     // push mode (Recruitment:Erp:Mode = Push / Both)
+            services.AddHttpClient<IErpClient, HttpErpClient>();                     // push mode (company setting RecruitmentErp.Mode = Push / Both)
             services.AddHostedService<RecruitmentJobsHostedService>();
 
             services.AddSingleton(sp =>

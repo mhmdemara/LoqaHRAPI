@@ -3,32 +3,31 @@ using LoqaHR.Access.DbContext;
 using LoqaHR.Services.BackgroundJobs.Abstractions;
 using LoqaHR.Services.BackgroundJobs.Handlers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using LoqaHR.Services.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace LoqaHR.Services.Workflow;
 
 /// <summary>
 /// E-mails for approvals, queued as background jobs (the request never waits for SMTP).
-///   Workflow:EmailNotifications   true (default) / false
-///   App:WebUrl                    link to the web app in the e-mail, e.g. https://ess.example.com (optional)
+/// Company settings: Workflow.EmailNotifications (on by default) and General.WebUrl (the link in the e-mail, optional).
 /// </summary>
 public class WorkflowEmailNotifier
 {
 	private readonly AppDbContext _db;
 	private readonly IBackgroundJobQueue _jobs;
-	private readonly IConfiguration _config;
+	private readonly ITenantSettings _settings;
 	private readonly ILogger<WorkflowEmailNotifier>? _logger;
 
-	public WorkflowEmailNotifier(AppDbContext db, IBackgroundJobQueue jobs, IConfiguration config, ILogger<WorkflowEmailNotifier>? logger = null)
+	public WorkflowEmailNotifier(AppDbContext db, IBackgroundJobQueue jobs, ITenantSettings settings, ILogger<WorkflowEmailNotifier>? logger = null)
 	{
 		_db = db;
 		_jobs = jobs;
-		_config = config;
+		_settings = settings;
 		_logger = logger;
 	}
 
-	public bool Enabled => !string.Equals(_config["Workflow:EmailNotifications"], "false", StringComparison.OrdinalIgnoreCase);
+	public bool Enabled => _settings.Current.Bool(TenantSettingsCatalog.Keys.EmailNotifications);
 
 	/// <summary>A step is waiting for these users (assignee + delegates).</summary>
 	public async Task ApprovalNeededAsync(IEnumerable<int> userIds, string requestName, string requesterName)
@@ -47,7 +46,7 @@ public class WorkflowEmailNotifier
 				{
 					To = new List<string> { p.Email! },
 					Subject = $"طلب بانتظار موافقتك | Approval needed: {requestName}",
-					Content = WorkflowEmailTemplates.ApprovalNeeded(p.FirstName, requestName, requesterName, _config["App:WebUrl"]),
+					Content = WorkflowEmailTemplates.ApprovalNeeded(p.FirstName, requestName, requesterName, _settings.Current.OptionalString(TenantSettingsCatalog.Keys.WebUrl)),
 				});
 			}
 		}

@@ -1,4 +1,4 @@
-﻿using LoqaHR.Access.Models.WorkFlow;
+using LoqaHR.Access.Models.WorkFlow;
 
 namespace LoqaHR.Dtos.Workflow
 {
@@ -11,7 +11,7 @@ namespace LoqaHR.Dtos.Workflow
         public int? ManagerLevel { get; set; } // e.g. "1" for direct manager, "2" for next level manager, etc. Max 3 (Configuration)
         public string? Condition { get; set; }    // optional
 
-        /// <summary>Hours to act (1..720); null = Workflow:DefaultSlaHours.</summary>
+        /// <summary>Hours to act (1..720); null = the company setting Workflow.DefaultSlaHours.</summary>
         public int? SlaHours { get; set; }
 
         /// <summary>When the time is up, move the request to the approver's manager.</summary>

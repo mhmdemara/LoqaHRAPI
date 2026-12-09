@@ -1,4 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Spreadsheet;
 using LoqaHR.ERPBasicCofig.Model;
 using LoqaHR.Core.Services.Notification;
 using LoqaHR.Access.DbContext;
@@ -14,6 +14,7 @@ using LoqaHR.Services.Attendance;
 using LoqaHR.Services.Extensions;
 using LoqaHR.Services.Helpers;
 using LoqaHR.Services.Schedule;
+using LoqaHR.Services.Settings;
 using LoqaHRAPI.Routes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,7 @@ namespace LoqaHRAPI.Controllers
         private readonly INotification _notification;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
-        private readonly IConfiguration _configuration;
+        private readonly ITenantSettings _tenantSettings;
         private readonly IAttendanceValidator AttenSrvs;
         private readonly IScheduleManager ScheduleSrvs;
 
@@ -40,7 +41,7 @@ namespace LoqaHRAPI.Controllers
             INotification notification,
             IWebHostEnvironment webHostEnvironment,
             IAttendanceValidator _attenSrvs,
-            IConfiguration configuration,
+            ITenantSettings tenantSettings,
             IScheduleManager ScheduleManager, ILogger loger)
         {
             _context = context;
@@ -49,7 +50,7 @@ namespace LoqaHRAPI.Controllers
             AttenSrvs = _attenSrvs;
             ScheduleSrvs = ScheduleManager;
             _loger = loger;
-            _configuration = configuration;
+            _tenantSettings = tenantSettings;
         }
 
         [HttpPost(APIRoutes.Attendance.AbsenceNotification)]
@@ -166,9 +167,9 @@ namespace LoqaHRAPI.Controllers
             DateTime _timeNow = DateTime.Now;
             int AttendanceId = 0;
             TrackingTypeEnum _TrackingTypeEnum = TrackingTypeEnum.CheckedIn;
-            var ConfigValue = _configuration.GetSection("AttendanceOptions").Get<AttendanceOptions>();
+            var allowAdmin = (await _tenantSettings.CurrentAsync()).Bool(TenantSettingsCatalog.Keys.AllowAdminAttendance);
 
-            var isAdmin = (HttpContext?.User?.IsInRole("admin") ?? false ) && (ConfigValue?.AllowAdminAttendance == true);
+            var isAdmin = (HttpContext?.User?.IsInRole("admin") ?? false ) && allowAdmin;
             
             var userId = HttpContext.GetUserId();
             try

@@ -112,7 +112,7 @@ namespace LoqaHRAPI.BackgroundJobs
         /// </summary>
         public static readonly RecurringJobSeed[] DefaultSeeds =
         {
-            // approvers with requests waiting more than Workflow:ReminderAfterHours (24): one reminder a day
+            // approvers with requests waiting more than the company setting Workflow.ReminderAfterHours (24): one reminder a day
             new RecurringJobSeed
             {
                 Name = "workflow-reminders",

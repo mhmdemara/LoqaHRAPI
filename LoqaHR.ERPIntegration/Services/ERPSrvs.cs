@@ -1,8 +1,7 @@
-﻿using LoqaHR.ERPBasicCofig.Interfaces;
+using LoqaHR.ERPBasicCofig.Interfaces;
 using LoqaHR.ERPBasicCofig.Model;
 using LoqaHR.ERPIntegration.Interfaces;
 using LoqaHR.ERPIntegration.Model;
-using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 
 namespace LoqaHR.ERPIntegration.Services
@@ -11,14 +10,16 @@ namespace LoqaHR.ERPIntegration.Services
     {
 
         private readonly IERPClient api_Client;
-        private readonly IConfiguration _configuration;
-        APIAuthenticateContract ConfigValues;
-        public ERPSrvs(IERPClient _apiClient, IConfiguration configuration)
+        private readonly IERPConfigProvider _config;
+        private APIAuthenticateContract? _configValues;
+
+        /// <summary>The ERP connection of the current company (its DataAreaId goes with every request).</summary>
+        private APIAuthenticateContract ConfigValues => _configValues ??= _config.Get() ?? new APIAuthenticateContract();
+
+        public ERPSrvs(IERPClient _apiClient, IERPConfigProvider config)
         {
             api_Client = _apiClient;
-            _configuration = configuration;
-            ConfigValues = new APIAuthenticateContract();
-            ConfigValues = _configuration.GetSection("ERPEndPointConfig").Get<APIAuthenticateContract>();
+            _config = config;
         }
         public async Task<ERPResponseDTO> CreateUserOrders(List<CreateLetterRequestDTO> request)
         {
