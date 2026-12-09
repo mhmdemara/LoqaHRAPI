@@ -13,7 +13,7 @@ namespace LoqaHRAPI.Extensions
     /// <summary>
     /// One-time move of the settings that used to be in appsettings.json into each company's settings, so the
     /// switch to the database changes nothing. Runs at start-up for every company that was not imported yet
-    /// (marker row <see cref="MarkerKey"/>); a company's own saved values are never overwritten. After it ran,
+    /// (marker row <see cref="MarkerKey"/>); a company's own saved values are never overwritten. Secrets are stored encrypted. After it ran,
     /// the old sections (ERPEndPointConfig, Recruitment, Workflow, …) can be deleted from appsettings.json.
     /// </summary>
     public class LegacySettingsImporter : IHostedService
@@ -38,7 +38,10 @@ namespace LoqaHRAPI.Extensions
                 using var scope = _scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var cache = scope.ServiceProvider.GetRequiredService<IMemoryCache>();
-                var imported = await ImportAsync(db, ct);
+                var protector = scope.ServiceProvider.GetRequiredService<ISettingsProtector>();
+                var imported = await ImportAsync(db, protector, ct);
+                var encrypted = await EncryptPlainSecretsAsync(db, protector, ct);
+                if (encrypted > 0) _logger.LogInformation("Encrypted {Count} secret settings stored in clear text", encrypted);
                 foreach (var t in imported) TenantSettings.Invalidate(cache, t);
                 if (imported.Count > 0)
                     _logger.LogInformation("Settings from appsettings.json copied to {Count} companies", imported.Count);
@@ -51,6 +54,18 @@ namespace LoqaHRAPI.Extensions
         }
 
         public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+
+        /// <summary>Secret settings saved before encryption existed (or typed into the table by hand) get encrypted.</summary>
+        private static async Task<int> EncryptPlainSecretsAsync(AppDbContext db, ISettingsProtector protector, CancellationToken ct)
+        {
+            var secretKeys = TenantSettingsCatalog.All.Where(d => d.IsSecret).Select(d => d.Key).ToList();
+            var rows = await db.ApplicationSettings.IgnoreQueryFilters()
+                .Where(s => secretKeys.Contains(s.Key) && s.Value != null && s.Value != "" && !s.Value.StartsWith("enc:"))
+                .ToListAsync(ct);
+            foreach (var r in rows) r.Value = protector.Protect(r.Value!);
+            if (rows.Count > 0) await db.SaveChangesAsync(ct);
+            return rows.Count;
+        }
 
         /// <summary>The values found in appsettings.json, normalized, without those equal to the default.</summary>
         public Dictionary<string, string> LegacyValues()
@@ -69,7 +84,7 @@ namespace LoqaHRAPI.Extensions
             return values;
         }
 
-        private async Task<List<int>> ImportAsync(AppDbContext db, CancellationToken ct)
+        private async Task<List<int>> ImportAsync(AppDbContext db, ISettingsProtector protector, CancellationToken ct)
         {
             var tenants = await db.Tenants.AsNoTracking().Select(t => t.Id).ToListAsync(ct);
             var done = await db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
@@ -94,7 +109,14 @@ namespace LoqaHRAPI.Extensions
                 if (apiKeys.TryGetValue(tenant, out var k)) values[TenantSettingsCatalog.Keys.HiresPullApiKey] = k;
                 foreach (var (key, value) in values)
                     if (!has.Contains(key))
-                        db.ApplicationSettings.Add(new ApplicationSetting { TenantId = tenant, Key = key, Value = value, CreatedAt = now, UpdatedAt = now });
+                        db.ApplicationSettings.Add(new ApplicationSetting
+                        {
+                            TenantId = tenant,
+                            Key = key,
+                            Value = TenantSettingsCatalog.Find(key)!.IsSecret ? protector.Protect(value) : value,
+                            CreatedAt = now,
+                            UpdatedAt = now,
+                        });
                 db.ApplicationSettings.Add(new ApplicationSetting { TenantId = tenant, Key = MarkerKey, Value = now.ToString("O"), CreatedAt = now, UpdatedAt = now });
             }
             await db.SaveChangesAsync(ct);

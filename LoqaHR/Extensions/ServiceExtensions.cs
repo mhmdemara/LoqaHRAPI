@@ -175,6 +175,7 @@ namespace LoqaHRAPI.Extensions
 
             // per-company settings (ApplicationSettings table, defaults in TenantSettingsCatalog)
             services.AddMemoryCache();
+            services.AddSingleton<ISettingsProtector, SettingsProtector>();   // encrypts the secret settings (key: SettingsEncryption:Key)
             services.AddScoped<ITenantSettings, TenantSettings>();
             services.AddScoped<IERPConfigProvider, TenantErpConfigProvider>();
             services.AddHostedService<LegacySettingsImporter>();   // one-time copy of the old appsettings values

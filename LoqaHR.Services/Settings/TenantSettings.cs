@@ -92,23 +92,36 @@ namespace LoqaHR.Services.Settings
 
     public class TenantSettings : ITenantSettings
     {
-        private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(5);
+        /// <summary>A cached company is re-checked against the database (one tiny query) at most this often.</summary>
+        private static readonly TimeSpan RecheckEvery = TimeSpan.FromSeconds(15);
+
+        /// <summary>Row whose value changes on every save: lets every server notice a save made on another one.</summary>
+        public const string VersionKey = "_System.SettingsVersion";
 
         private readonly AppDbContext _db;
         private readonly IMemoryCache _cache;
+        private readonly ISettingsProtector _protector;
         private TenantSettingsSnapshot? _current;
 
-        public TenantSettings(AppDbContext db, IMemoryCache cache)
+        public TenantSettings(AppDbContext db, IMemoryCache cache, ISettingsProtector protector)
         {
             _db = db;
             _cache = cache;
+            _protector = protector;
+        }
+
+        private sealed class Entry
+        {
+            public required TenantSettingsSnapshot Snapshot { get; init; }
+            public required string? Version { get; init; }
+            public DateTime CheckedAt { get; set; }
         }
 
         private int? TenantId => _db.CurrentTenantId is > 0 ? _db.CurrentTenantId : null;
 
         private static string CacheKey(int tenantId) => $"tenant-settings:{tenantId}";
 
-        /// <summary>Drops the cached settings of a company (after a save).</summary>
+        /// <summary>Drops the cached settings of a company on this server (other servers notice the new version).</summary>
         public static void Invalidate(IMemoryCache cache, int tenantId) => cache.Remove(CacheKey(tenantId));
 
         public TenantSettingsSnapshot Current => _current ??= TenantId is int t ? For(t) : TenantSettingsSnapshot.Defaults;
@@ -116,35 +129,51 @@ namespace LoqaHR.Services.Settings
         public async Task<TenantSettingsSnapshot> CurrentAsync() =>
             _current ??= TenantId is int t ? await ForAsync(t) : TenantSettingsSnapshot.Defaults;
 
-        public TenantSettingsSnapshot For(int tenantId) =>
-            _cache.GetOrCreate(CacheKey(tenantId), e =>
+        private IQueryable<ApplicationSetting> Rows(int tenantId) =>
+            _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking().Where(s => s.TenantId == tenantId);
+
+        private IQueryable<string?> VersionQuery(int tenantId) =>
+            Rows(tenantId).Where(s => s.Key == VersionKey).Select(s => s.Value);
+
+        public TenantSettingsSnapshot For(int tenantId)
+        {
+            var now = DateTime.UtcNow;
+            if (_cache.TryGetValue(CacheKey(tenantId), out Entry? hit) && hit != null)
             {
-                e.AbsoluteExpirationRelativeToNow = CacheFor;
-                var rows = _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
-                    .Where(s => s.TenantId == tenantId).Select(s => new { s.Key, s.Value }).ToList();
-                return Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)));
-            })!;
+                if (now - hit.CheckedAt < RecheckEvery) return hit.Snapshot;
+                if (VersionQuery(tenantId).FirstOrDefault() == hit.Version) { hit.CheckedAt = now; return hit.Snapshot; }
+            }
+            var rows = Rows(tenantId).Select(s => new { s.Key, s.Value }).ToList();
+            return Store(tenantId, rows.Select(r => (r.Key, r.Value)), now);
+        }
 
         public async Task<TenantSettingsSnapshot> ForAsync(int tenantId)
         {
-            if (_cache.TryGetValue(CacheKey(tenantId), out TenantSettingsSnapshot? hit) && hit != null) return hit;
-            var rows = await _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
-                .Where(s => s.TenantId == tenantId).Select(s => new { s.Key, s.Value }).ToListAsync();
-            var snap = Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)));
-            _cache.Set(CacheKey(tenantId), snap, CacheFor);
-            return snap;
+            var now = DateTime.UtcNow;
+            if (_cache.TryGetValue(CacheKey(tenantId), out Entry? hit) && hit != null)
+            {
+                if (now - hit.CheckedAt < RecheckEvery) return hit.Snapshot;
+                if (await VersionQuery(tenantId).FirstOrDefaultAsync() == hit.Version) { hit.CheckedAt = now; return hit.Snapshot; }
+            }
+            var rows = await Rows(tenantId).Select(s => new { s.Key, s.Value }).ToListAsync();
+            return Store(tenantId, rows.Select(r => (r.Key, r.Value)), now);
         }
 
-        /// <summary>Only catalog keys count (other rows of the table, e.g. CurrencySymbol, are not settings of this kind).</summary>
-        private static TenantSettingsSnapshot Snapshot(int tenantId, IEnumerable<(string Key, string? Value)> rows)
+        /// <summary>Only catalog keys count (other rows of the table, e.g. CurrencySymbol, are not settings of this kind).
+        /// Secrets are decrypted here, in memory only.</summary>
+        private TenantSettingsSnapshot Store(int tenantId, IEnumerable<(string Key, string? Value)> rows, DateTime now)
         {
             var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            string? version = null;
             foreach (var (key, value) in rows)
             {
+                if (key == VersionKey) { version = value; continue; }
                 var def = TenantSettingsCatalog.Find(key);
-                if (def != null) values[def.Key] = value;
+                if (def != null) values[def.Key] = def.IsSecret ? _protector.Unprotect(value) : value;
             }
-            return new TenantSettingsSnapshot(tenantId, values);
+            var snap = new TenantSettingsSnapshot(tenantId, values);
+            _cache.Set(CacheKey(tenantId), new Entry { Snapshot = snap, Version = version, CheckedAt = now }, TimeSpan.FromHours(1));
+            return snap;
         }
 
         // ------------------------------------------------------------------ screen
@@ -221,21 +250,33 @@ namespace LoqaHR.Services.Settings
                     _db.ApplicationSettings.RemoveRange(existing);
                     continue;
                 }
+                // secrets are stored encrypted, never as typed
+                var stored = TenantSettingsCatalog.Find(key)!.IsSecret ? _protector.Protect(value) : value;
                 var row = existing.FirstOrDefault();
                 if (row == null)
                 {
-                    _db.ApplicationSettings.Add(new ApplicationSetting { Key = key, Value = value, TenantId = tenant, CreatedBy = userId, CreatedAt = now });
+                    _db.ApplicationSettings.Add(new ApplicationSetting { Key = key, Value = stored, TenantId = tenant, CreatedBy = userId, CreatedAt = now });
                 }
                 else
                 {
-                    if (row.Value != value) { row.Value = value; row.UpdatedBy = userId; row.UpdatedAt = now; }
+                    if (row.Value != stored) { row.Value = stored; row.UpdatedBy = userId; row.UpdatedAt = now; }
                     _db.ApplicationSettings.RemoveRange(existing.Skip(1));   // duplicates of older versions
                 }
             }
+            await BumpVersionAsync(tenant, userId, now);
             await _db.SaveChangesAsync();
             Invalidate(_cache, tenant);
             _current = null;
             return ResponseDTO.Succeeded("Saved");
+        }
+
+        /// <summary>A new version for the company: the other servers reload its settings within seconds.</summary>
+        private async Task BumpVersionAsync(int tenant, int userId, DateTime now)
+        {
+            var row = await _db.ApplicationSettings.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.TenantId == tenant && s.Key == VersionKey);
+            var version = Guid.NewGuid().ToString("N");
+            if (row == null) _db.ApplicationSettings.Add(new ApplicationSetting { TenantId = tenant, Key = VersionKey, Value = version, CreatedBy = userId, CreatedAt = now, UpdatedAt = now });
+            else { row.Value = version; row.UpdatedBy = userId; row.UpdatedAt = now; }
         }
 
         public async Task<int?> TenantOfSecretAsync(string key, string? value)
@@ -247,7 +288,9 @@ namespace LoqaHR.Services.Settings
             var given = Encoding.UTF8.GetBytes(value.Trim());
             foreach (var r in rows)
             {
-                var expected = Encoding.UTF8.GetBytes(r.Value!);
+                var plain = _protector.Unprotect(r.Value);
+                if (string.IsNullOrEmpty(plain)) continue;
+                var expected = Encoding.UTF8.GetBytes(plain);
                 if (given.Length == expected.Length && CryptographicOperations.FixedTimeEquals(given, expected)) return (int?)r.TenantId;
             }
             return null;

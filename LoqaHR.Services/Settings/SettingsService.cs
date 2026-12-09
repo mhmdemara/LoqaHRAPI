@@ -1,4 +1,4 @@
-﻿using LoqaHR.Access.DbContext;
+using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Dtos;
 using LoqaHR.Dtos.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -84,7 +84,7 @@ namespace LoqaHR.Services.Settings
                     AzureDomain = adminSettings.AzureDomain,
                     AzureTenantId = adminSettings.AzureTenantId,
                     ClientId = adminSettings.ClientId,
-                    ClientSecret = adminSettings.ClientSecret,
+                    // ClientSecret is never sent: this endpoint is anonymous and no client needs it
                     CallbackPath = adminSettings.CallbackPath,
                     MobileCallbackPath = adminSettings.MobileCallbackPath,
                 };
