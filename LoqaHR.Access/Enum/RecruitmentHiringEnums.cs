@@ -78,6 +78,14 @@ public enum OnboardingPlanStatus
     Cancelled = 2
 }
 
+/// <summary>Kind of onboarding task: orientation (welcome, induction, policies) and provisioning (assets, accounts) can be followed apart.</summary>
+public enum OnboardingTaskCategory
+{
+    General = 0,
+    Orientation = 1,
+    Provisioning = 2
+}
+
 public enum TaskPriority
 {
     Low = 0,

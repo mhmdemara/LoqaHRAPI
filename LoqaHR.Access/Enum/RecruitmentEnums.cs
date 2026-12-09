@@ -151,7 +151,10 @@ public enum RecruitmentEntity
     PreEmploymentItem = 10,
     HiringRecord = 11,
     OnboardingPlan = 12,
-    OnboardingTask = 13
+    OnboardingTask = 13,
+    // employee records (the same secure file store)
+    EmployeeDocument = 20,
+    EmployeeContract = 21
 }
 
 public enum RecruitmentFileCategory

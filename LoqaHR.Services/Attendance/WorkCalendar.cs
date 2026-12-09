@@ -196,7 +196,7 @@ namespace LoqaHR.Services.Attendance
 
         /// <summary>
         /// The schedule that applies on <paramref name="day"/>, by the same rule as AppUser.Schedule (used at check-in):
-        /// a dated schedule that covers the day (FromDate &lt;= day &lt; ToDate), the latest one first;
+        /// a dated schedule that covers the day (FromDate &lt;= day &lt; ToDate), a shift-rotation week first, then the latest;
         /// otherwise the employee's default schedule, which has no dates (created with the employee).
         /// Unlike AppUser.Schedule, a dated schedule is never used outside its dates.
         /// </summary>
@@ -206,7 +206,8 @@ namespace LoqaHR.Services.Attendance
             var list = schedules.ToList();
             var dated = list
                 .Where(s => s.ToDate > s.FromDate && s.FromDate.Date <= day && s.ToDate.Date > day)
-                .OrderByDescending(s => s.Id)
+                .OrderByDescending(s => s.ShiftAssignmentId != null)   // a shift-rotation week first
+                .ThenByDescending(s => s.Id)
                 .FirstOrDefault();
             if (dated != null) return dated;
             // a dated schedule outside its dates (e.g. a past rotation week) does not apply

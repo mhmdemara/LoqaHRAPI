@@ -24,14 +24,17 @@ namespace LoqaHR.Services.Clearance
         private readonly IHttpContextAccessor _httpContxt;
         private readonly IWorkflowEngineService _workflowEngine;
         private readonly IAuthentication _authentication;
+        private readonly LoqaHR.Services.Employee.IExitService? _exit;
 
 
         public ClearanceRepo(AppDbContext context,
             INotification notification,
             IHttpContextAccessor contextAccessor,
             IWorkflowEngineService workflowEngine,
-            IAuthentication authentication)
+            IAuthentication authentication,
+            LoqaHR.Services.Employee.IExitService? exit = null)
         {
+            _exit = exit;
             _context = context;
             _notification = notification;
             _workflowEngine = workflowEngine;
@@ -47,6 +50,11 @@ namespace LoqaHR.Services.Clearance
 
                 if (!isAuthorized)
                     return ResponseDTO.Error("Cannot submit a request on behalf of this user.");
+
+                // knowledge transfer first: open handover tasks block the clearance (Employee:ClearanceRequiresHandover)
+                var handoverBlock = _exit == null ? null : await _exit.ClearanceBlockAsync(requesterId);
+                if (handoverBlock != null)
+                    return ResponseDTO.Error(handoverBlock);
 
                 var clearanceRequest = new ClearanceRequestModel
                 {
