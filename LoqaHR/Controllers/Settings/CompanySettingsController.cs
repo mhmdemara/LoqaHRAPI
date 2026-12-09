@@ -27,10 +27,13 @@ namespace LoqaHRAPI.Controllers
         [HttpGet(APIRoutes.CompanySettingsRoute.Get)]
         public async Task<IActionResult> Get() => Result(await _settings.GetForEditAsync());
 
-        /// <summary>{ values: { "Attendance.CorrectionMaxDays": "15", … }, reset: ["Workflow.MaxEscalations"] }</summary>
+        /// <summary>
+        /// { values: { "Attendance.CorrectionMaxDays": "15", … }, reset: ["Workflow.MaxEscalations"] }.
+        /// Always 200: on a validation failure isSuccess = false and data = [{ key, message }] per field.
+        /// </summary>
         [HttpPost(APIRoutes.CompanySettingsRoute.Save)]
         public async Task<IActionResult> Save([FromBody] SaveTenantSettingsDto request) =>
-            Result(await _settings.SaveAsync(request, HttpContext.GetUserId()));
+            Ok(await _settings.SaveAsync(request, HttpContext.GetUserId()));
 
         /// <summary>Tries to sign in to the ERP (Dynamics 365) with the saved settings.</summary>
         [HttpPost(APIRoutes.CompanySettingsRoute.TestErp)]
