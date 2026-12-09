@@ -3,11 +3,12 @@ using LoqaHR.Access.Dtos;
 using LoqaHR.Dtos.Permission;
 using LoqaHR.Services.Extensions;
 using LoqaHR.Services.Permission;
+using LoqaHRAPI.Controllers;
 using LoqaHRAPI.Routes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LoqaHRAPI.Controllers
+namespace LoqaHR.API.Controllers.RequestTypes
 {
     [Authorize]
     [ApiController]
