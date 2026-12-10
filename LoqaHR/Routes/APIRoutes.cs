@@ -801,6 +801,8 @@ namespace LoqaHRAPI.Routes
             public const string MyContracts = NewBase + "myContracts";
             public const string SaveContract = NewBase + "saveContract";
             public const string RenewContract = NewBase + "renewContract";
+            public const string ContractsTemplate = NewBase + "contractsTemplate";
+            public const string ImportContracts = NewBase + "importContracts";
             public const string EndContract = NewBase + "endContract";
             public const string DeleteContract = NewBase + "deleteContract";
             public const string UploadContractFile = NewBase + "uploadContractFile";

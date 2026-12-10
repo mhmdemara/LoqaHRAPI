@@ -1,3 +1,4 @@
+using LoqaHR.Services.Employee;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -237,8 +238,17 @@ public class OfferRepo : IOfferRepo
         ContractDurationMonths = v.ContractDurationMonths, WorkingHours = v.WorkingHours, ExpiryDate = v.ExpiryDate, ChangeReason = v.ChangeReason,
         IsAboveRange = v.IsAboveRange, CandidateRequestedSalary = v.CandidateRequestedSalary, NegotiationNote = v.NegotiationNote,
         CreatedAt = v.CreatedAt, CreatedByName = RecruitmentCore.Name(names, v.CreatedBy), SubmittedAt = v.SubmittedAt, ApprovedAt = v.ApprovedAt,
-        WorkflowSteps = withSteps ? await _core.WorkflowStepsAsync(v.WorkflowInstanceId) : new List<WorkflowStepViewDto>()
+        WorkflowSteps = withSteps ? await _core.WorkflowStepsAsync(v.WorkflowInstanceId) : new List<WorkflowStepViewDto>(),
+        Lines = RecruitmentSalary.ToDtos(await LinesAsync(v))
     };
+
+    /// <summary>Salary lines of a version; a version saved before salary codes gets them from its fixed amounts (not saved).</summary>
+    private async Task<List<RecruitmentSalaryLineModel>> LinesAsync(JobOfferVersionModel v)
+    {
+        var lines = v.Id == 0 ? new List<RecruitmentSalaryLineModel>() : await RecruitmentSalary.OfVersionAsync(_db, v.Id);
+        return lines.Count > 0 ? lines
+            : await RecruitmentSalary.FromAmountsAsync(_db, v.TenantId, v.BasicSalary, v.HousingAllowance, v.TransportationAllowance, v.OtherAllowances);
+    }
 
     // ------------------------------------------------------------------ create / save
 
@@ -255,6 +265,7 @@ public class OfferRepo : IOfferRepo
         if (await _db.JobOffers.AnyAsync(x => x.ApplicationId == a.Id && ActiveStatuses.Contains(x.Status) || x.ApplicationId == a.Id && x.Status == OfferStatus.Accepted))
             return ResponseDTO.Error("An offer already exists for this candidate");
 
+        await SalaryCodeRepo.EnsureDefaultsAsync(_db, a.TenantId);
         var o = a.JobOpening!;
         var req = o.Requisition;
         var tpl = m.TemplateId.HasValue ? await _db.OfferTemplates.FirstOrDefaultAsync(t => t.Id == m.TemplateId && t.IsActive) : null;
@@ -273,6 +284,9 @@ public class OfferRepo : IOfferRepo
             BasicSalary = r.ProposedSalary ?? req?.SalaryFrom ?? 0, OtherAllowances = req?.Allowances ?? 0, ProbationMonths = 3,
             WorkingHours = req?.WorkingSchedule, ExpiryDate = now.Date.AddDays(7), TenantId = a.TenantId, CreatedBy = userId, CreatedAt = now, UpdatedAt = now
         };
+        var lines = await RecruitmentSalary.FromAmountsAsync(_db, a.TenantId, v.BasicSalary, 0, 0, v.OtherAllowances);
+        foreach (var l in lines) { l.OfferVersion = v; _db.RecruitmentSalaryLines.Add(l); }
+        RecruitmentSalary.Apply(v, lines);
         Compute(v, req, o);
         offer.Versions.Add(v);
         _db.JobOffers.Add(offer);
@@ -300,6 +314,10 @@ public class OfferRepo : IOfferRepo
             return ResponseDTO.Error("This version is approved or in approval: create a new version to change it");
         var t = m.Terms;
         var e = Validate(t, submit: false);
+        var oldLines = await RecruitmentSalary.OfVersionAsync(_db, v.Id);
+        var lines = t.SalaryLines != null
+            ? await RecruitmentSalary.BuildAsync(_db, v.TenantId, t.SalaryLines, oldLines.Select(l => l.SalaryCodeId).ToList(), e)
+            : await RecruitmentSalary.FromAmountsAsync(_db, v.TenantId, t.BasicSalary, t.HousingAllowance, t.TransportationAllowance, t.OtherAllowances);
         if (e.Count > 0) return ResponseDTO.ErrorData("Invalid offer", e);
         if (m.TemplateId.HasValue && await _db.OfferTemplates.AnyAsync(x => x.Id == m.TemplateId && x.IsActive)) o.TemplateId = m.TemplateId;
 
@@ -311,10 +329,9 @@ public class OfferRepo : IOfferRepo
         v.EmploymentType = t.EmploymentType;
         v.WorkLocation = RecruitmentCore.Trim(t.WorkLocation, 150);
         v.JoiningDate = t.JoiningDate?.Date;
-        v.BasicSalary = t.BasicSalary;
-        v.HousingAllowance = t.HousingAllowance;
-        v.TransportationAllowance = t.TransportationAllowance;
-        v.OtherAllowances = t.OtherAllowances;
+        _db.RecruitmentSalaryLines.RemoveRange(oldLines);
+        foreach (var l in lines) { l.OfferVersionId = v.Id; _db.RecruitmentSalaryLines.Add(l); }
+        RecruitmentSalary.Apply(v, lines);
         v.Benefits = RecruitmentCore.Trim(t.Benefits, 2000);
         v.ProbationMonths = t.ProbationMonths;
         v.ContractDurationMonths = t.ContractDurationMonths;
@@ -447,6 +464,7 @@ public class OfferRepo : IOfferRepo
         };
         o.Versions.Add(nv);
         _db.JobOfferVersions.Add(nv);
+        foreach (var l in await LinesAsync(v)) { var c = RecruitmentSalary.Copy(l); c.OfferVersion = nv; _db.RecruitmentSalaryLines.Add(c); }
         var from = o.Status;
         o.CurrentVersionNo = nv.VersionNo;
         o.Status = OfferStatus.Draft;   // the candidate can not answer until the new version is approved and sent
@@ -558,7 +576,8 @@ public class OfferRepo : IOfferRepo
             SentAt = o.SentAt, ExpiryDate = v.ExpiryDate, JoiningDate = v.JoiningDate, BasicSalary = v.BasicSalary, HousingAllowance = v.HousingAllowance,
             TransportationAllowance = v.TransportationAllowance, OtherAllowances = v.OtherAllowances, GrossSalary = v.GrossSalary,
             LetterHtmlEn = v.LetterHtmlEn, LetterHtmlAr = v.LetterHtmlAr, CandidateName = name, RespondedAt = o.RespondedAt,
-            CanRespond = o.Status is OfferStatus.Sent or OfferStatus.Viewed
+            CanRespond = o.Status is OfferStatus.Sent or OfferStatus.Viewed,
+            SalaryLines = RecruitmentSalary.ToDtos(await LinesAsync(v))
         });
     }
 

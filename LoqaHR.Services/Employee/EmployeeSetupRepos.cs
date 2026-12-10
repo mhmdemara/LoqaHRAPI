@@ -330,6 +330,8 @@ namespace LoqaHR.Services.Employee
             if (entity.IsBasic) return ResponseDTO.Error("The basic salary code can't be deleted");
             if (await _context.EmployeeContractSalaryLines.IgnoreQueryFilters().AnyAsync(x => x.SalaryCodeId == id))
                 return ResponseDTO.Error("Salary code can't be deleted because contracts use it: deactivate it instead");
+            if (await _context.RecruitmentSalaryLines.IgnoreQueryFilters().AnyAsync(x => x.SalaryCodeId == id))
+                return ResponseDTO.Error("Salary code can't be deleted because job offers use it: deactivate it instead");
             _context.Remove(entity);
             await _context.SaveChangesAsync();
             return ResponseDTO.Succeeded("Deleted");

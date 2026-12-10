@@ -276,6 +276,10 @@ namespace LoqaHR.Services.Employee
                 ? await _db.EmployeeContractSalaryLines.Where(l => l.ContractId == cid).Select(l => l.SalaryCodeId).ToListAsync()
                 : new List<int>();
             var lines = await BuildSalaryLinesAsync(dto.SalaryLines, keepCodes, errors);
+            var leaveTypeId = dto.LeaveTypeId;
+            if (leaveTypeId == null && (dto.Id ?? 0) == 0)
+                leaveTypeId = await _db.Users.Where(u => u.Id == dto.UserId).Select(u => u.LeaveTypeId).FirstOrDefaultAsync();
+            if (leaveTypeId.HasValue && !await _db.LeaveTypes!.AnyAsync(l => l.Id == leaveTypeId)) errors.Add("Leave type not found");
             if (errors.Count > 0) return Fail(errors);
 
             var ownId = dto.Id ?? 0;
@@ -307,9 +311,11 @@ namespace LoqaHR.Services.Employee
             entity.EndDate = dto.Kind == ContractKind.Limited ? end : null;
             entity.ProbationDays = dto.ProbationDays;
             entity.JobTitle = Clean(dto.JobTitle);
+            entity.LeaveTypeId = leaveTypeId;
             entity.Notes = Clean(dto.Notes);
             if (!isNew) _db.EmployeeContractSalaryLines.RemoveRange(await _db.EmployeeContractSalaryLines.Where(l => l.ContractId == entity.Id).ToListAsync());
             foreach (var l in lines) entity.SalaryLines.Add(l);
+            await SyncEmployeeLeaveTypeAsync(entity);
             await _db.SaveChangesAsync();
 
             // the first contract with a probation period starts the probation
@@ -350,6 +356,8 @@ namespace LoqaHR.Services.Employee
             var lines = dto.SalaryLines == null
                 ? oldLines.Select(l => new EmployeeContractSalaryLineModel { SalaryCodeId = l.SalaryCodeId, Amount = l.Amount }).ToList()
                 : await BuildSalaryLinesAsync(dto.SalaryLines, oldLines.Select(l => l.SalaryCodeId).ToList(), errors);
+            var renewLeaveType = dto.LeaveTypeId ?? old.LeaveTypeId;
+            if (dto.LeaveTypeId.HasValue && !await _db.LeaveTypes!.AnyAsync(l => l.Id == dto.LeaveTypeId)) errors.Add("Leave type not found");
             if (start.HasValue && start <= old.StartDate) errors.Add("The renewal must start after the current contract started");
             if (errors.Count > 0) return Fail(errors);
             if (await _db.EmployeeContracts.AnyAsync(c => c.ContractNumber == number))
@@ -372,6 +380,7 @@ namespace LoqaHR.Services.Employee
                 ProbationDays = 0,
                 JobTitle = Clean(dto.JobTitle) ?? old.JobTitle,
                 SalaryLines = lines,
+                LeaveTypeId = renewLeaveType,
                 Notes = Clean(dto.Notes),
                 Status = ContractStatus.Active,
                 RenewedFromId = old.Id,
@@ -379,6 +388,7 @@ namespace LoqaHR.Services.Employee
                 UpdatedBy = currentUserId,
             };
             _db.EmployeeContracts.Add(renewed);
+            await SyncEmployeeLeaveTypeAsync(renewed);
             await _db.SaveChangesAsync();
             return ResponseDTO.Succeeded(Ok, renewed.Id);
         }
@@ -495,6 +505,9 @@ namespace LoqaHR.Services.Employee
             var people = await PeopleAsync(rows.Select(r => r.UserId));
             var files = await FileNamesAsync(rows.Select(r => r.FileId));
             var salary = await SalaryLinesAsync(rows.Select(r => r.Id).ToList());
+            var leaveIds = rows.Where(r => r.LeaveTypeId.HasValue).Select(r => r.LeaveTypeId!.Value).Distinct().ToList();
+            var leaveNames = leaveIds.Count == 0 ? new Dictionary<int, string>()
+                : await _db.LeaveTypes!.AsNoTracking().Where(l => leaveIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
             var today = DateTime.Now.Date;
             return rows.Select(c =>
             {
@@ -514,6 +527,8 @@ namespace LoqaHR.Services.Employee
                     EndDate = c.EndDate,
                     ProbationDays = c.ProbationDays,
                     JobTitle = c.JobTitle,
+                    LeaveTypeId = c.LeaveTypeId,
+                    LeaveTypeName = c.LeaveTypeId.HasValue && leaveNames.TryGetValue(c.LeaveTypeId.Value, out var ln) ? ln : null,
                     SalaryLines = sl,
                     BasicSalary = sl.Where(l => l.IsBasic).Select(l => (decimal?)l.Amount).FirstOrDefault(),
                     AllowancesTotal = sl.Count > 0 ? sl.Where(l => !l.IsBasic).Sum(l => l.Amount) : null,
@@ -527,6 +542,15 @@ namespace LoqaHR.Services.Employee
                     FileName = c.FileId.HasValue && files.TryGetValue(c.FileId.Value, out var fn) ? fn : null,
                 };
             }).ToList();
+        }
+
+        /// <summary>The contract in force today decides the employee's annual leave type.</summary>
+        private async Task SyncEmployeeLeaveTypeAsync(EmployeeContractModel c)
+        {
+            var today = DateTime.Now.Date;
+            if (c.LeaveTypeId == null || c.Status != ContractStatus.Active || c.StartDate > today || (c.EndDate.HasValue && c.EndDate < today)) return;
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == c.UserId);
+            if (user != null && user.LeaveTypeId != c.LeaveTypeId) user.LeaveTypeId = c.LeaveTypeId;
         }
 
         /// <summary>Salary lines of contracts, basic salary first, then by the code's order.</summary>

@@ -2124,6 +2124,9 @@ namespace LoqaHR.Access.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
+                    b.Property<int?>("LeaveTypeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -2166,6 +2169,8 @@ namespace LoqaHR.Access.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EndDate");
+
+                    b.HasIndex("LeaveTypeId");
 
                     b.HasIndex("TenantId");
 
@@ -7732,6 +7737,75 @@ namespace LoqaHR.Access.Migrations
                     b.ToTable("RecruitmentMessageTemplates");
                 });
 
+            modelBuilder.Entity("LoqaHR.Access.Models.Recruitment.RecruitmentSalaryLineModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HiringRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsBasic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("OfferVersionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SalaryCodeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tenant")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HiringRecordId");
+
+                    b.HasIndex("OfferVersionId");
+
+                    b.HasIndex("SalaryCodeId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("RecruitmentSalaryLines");
+                });
+
             modelBuilder.Entity("LoqaHR.Access.Models.Recruitment.RecruitmentSequenceModel", b =>
                 {
                     b.Property<int>("Id")
@@ -11132,11 +11206,18 @@ namespace LoqaHR.Access.Migrations
 
             modelBuilder.Entity("LoqaHR.Access.Models.EmployeeRecords.EmployeeContractModel", b =>
                 {
+                    b.HasOne("LoqaHR.Access.Models.RequestsType.LeaveTypeModel", "LeaveType")
+                        .WithMany()
+                        .HasForeignKey("LeaveTypeId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("LeaveType");
 
                     b.Navigation("_company");
                 });
@@ -12575,6 +12656,39 @@ namespace LoqaHR.Access.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("_company");
+                });
+
+            modelBuilder.Entity("LoqaHR.Access.Models.Recruitment.RecruitmentSalaryLineModel", b =>
+                {
+                    b.HasOne("LoqaHR.Access.Models.Recruitment.HiringRecordModel", "HiringRecord")
+                        .WithMany()
+                        .HasForeignKey("HiringRecordId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("LoqaHR.Access.Models.Recruitment.JobOfferVersionModel", "OfferVersion")
+                        .WithMany()
+                        .HasForeignKey("OfferVersionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("LoqaHR.Access.Models.EmployeeRecords.SalaryCodeModel", "SalaryCode")
+                        .WithMany()
+                        .HasForeignKey("SalaryCodeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("HiringRecord");
+
+                    b.Navigation("OfferVersion");
+
+                    b.Navigation("SalaryCode");
 
                     b.Navigation("_company");
                 });

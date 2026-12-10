@@ -442,3 +442,39 @@ public class RecruitmentMessageTemplateModel : BaseModel
 
     public bool IsActive { get; set; } = true;
 }
+
+// ------------------------------------------------------------------ salary lines (offers and hires)
+
+/// <summary>
+/// One salary line of a job offer version or of a hiring record: a salary code (basic salary, housing…) and its
+/// monthly amount. Code, name and the basic flag are copied from the salary code so an approved offer never
+/// changes when the setup changes. The fixed salary columns of the offer / hire (BasicSalary, HousingAllowance…)
+/// are kept as totals of these lines for the letters, reports and the ERP payload.
+/// </summary>
+public class RecruitmentSalaryLineModel : BaseModel
+{
+    public int? OfferVersionId { get; set; }
+
+    public virtual JobOfferVersionModel? OfferVersion { get; set; }
+
+    public int? HiringRecordId { get; set; }
+
+    public virtual HiringRecordModel? HiringRecord { get; set; }
+
+    public int SalaryCodeId { get; set; }
+
+    public virtual LoqaHR.Access.Models.EmployeeRecords.SalaryCodeModel? SalaryCode { get; set; }
+
+    [StringLength(20)]
+    public string Code { get; set; } = string.Empty;
+
+    [StringLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    public bool IsBasic { get; set; }
+
+    public int SortOrder { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal Amount { get; set; }
+}

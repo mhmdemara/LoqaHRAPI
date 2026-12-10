@@ -373,10 +373,19 @@ public class OfferVersionInputDto
     public string? WorkingHours { get; set; }
     public DateTime? ExpiryDate { get; set; }
     public string? ChangeReason { get; set; }
+
+    /// <summary>
+    /// Salary by salary code (one basic line required). When sent, the fixed amounts above are ignored and
+    /// computed from the lines; null = use the fixed amounts (older clients).
+    /// </summary>
+    public List<LoqaHR.Dtos.Employee.SalaryLineInput>? SalaryLines { get; set; }
 }
 
 public class OfferVersionDto : OfferVersionInputDto
 {
+    /// <summary>The lines with code and name (basic first).</summary>
+    public List<LoqaHR.Dtos.Employee.SalaryLineDto> Lines { get; set; } = new();
+
     public int Id { get; set; }
     public int VersionNo { get; set; }
     public OfferVersionStatus Status { get; set; }
@@ -441,6 +450,7 @@ public class OfferLetterDto
 public class PortalOfferDto
 {
     public int Id { get; set; }
+    public List<LoqaHR.Dtos.Employee.SalaryLineDto> SalaryLines { get; set; } = new();
     public string OfferNumber { get; set; } = string.Empty;
     public string JobTitle { get; set; } = string.Empty;
     public string? JobTitleAr { get; set; }

@@ -91,4 +91,84 @@ namespace LoqaHRAPI.Extensions
             return contracts.Count;
         }
     }
+
+    /// <summary>
+    /// One-time creation of salary lines for job offer versions and hiring records saved before salary codes,
+    /// from their fixed amounts (basic, housing, transportation, other). Only rows with an amount and no line
+    /// are touched, so it does nothing once done. The fixed amounts stay (they are the totals of the lines).
+    /// </summary>
+    public class RecruitmentSalaryLinesMigrator : IHostedService
+    {
+        private const int Batch = 500;
+        private readonly IServiceScopeFactory _scopes;
+        private readonly ILogger<RecruitmentSalaryLinesMigrator> _logger;
+
+        public RecruitmentSalaryLinesMigrator(IServiceScopeFactory scopes, ILogger<RecruitmentSalaryLinesMigrator> logger)
+        {
+            _scopes = scopes;
+            _logger = logger;
+        }
+
+        public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public async Task StartAsync(CancellationToken ct)
+        {
+            try
+            {
+                var total = 0;
+                for (var round = 0; round < 1000; round++)
+                {
+                    using var scope = _scopes.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var n = await VersionsAsync(db, ct) + await HiresAsync(db, ct);
+                    total += n;
+                    if (n == 0) break;
+                }
+                if (total > 0) _logger.LogInformation("Created salary lines for {Count} job offers / hiring records", total);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Creating salary lines for job offers and hiring records failed");
+            }
+        }
+
+        private static async Task<int> VersionsAsync(AppDbContext db, CancellationToken ct)
+        {
+            var rows = await db.JobOfferVersions.IgnoreQueryFilters()
+                .Where(v => (v.BasicSalary > 0 || v.HousingAllowance > 0 || v.TransportationAllowance > 0 || v.OtherAllowances > 0)
+                            && !db.RecruitmentSalaryLines.IgnoreQueryFilters().Any(l => l.OfferVersionId == v.Id))
+                .OrderBy(v => v.Id).Take(Batch).ToListAsync(ct);
+            foreach (var v in rows)
+            {
+                var lines = await LoqaHR.Services.Recruitment.RecruitmentSalary.FromAmountsAsync(db, v.TenantId, v.BasicSalary, v.HousingAllowance, v.TransportationAllowance, v.OtherAllowances);
+                if (lines.Count == 0) lines.Add(Placeholder(db, v.TenantId));
+                foreach (var l in lines) { l.OfferVersionId = v.Id; db.RecruitmentSalaryLines.Add(l); }
+            }
+            if (rows.Count > 0) await db.SaveChangesAsync(ct);
+            return rows.Count;
+        }
+
+        private static async Task<int> HiresAsync(AppDbContext db, CancellationToken ct)
+        {
+            var rows = await db.HiringRecords.IgnoreQueryFilters()
+                .Where(h => (h.BasicSalary > 0 || h.HousingAllowance > 0 || h.TransportationAllowance > 0 || h.OtherAllowances > 0)
+                            && !db.RecruitmentSalaryLines.IgnoreQueryFilters().Any(l => l.HiringRecordId == h.Id))
+                .OrderBy(h => h.Id).Take(Batch).ToListAsync(ct);
+            foreach (var h in rows)
+            {
+                var lines = await LoqaHR.Services.Recruitment.RecruitmentSalary.FromAmountsAsync(db, h.TenantId, h.BasicSalary, h.HousingAllowance, h.TransportationAllowance, h.OtherAllowances);
+                if (lines.Count == 0) lines.Add(Placeholder(db, h.TenantId));
+                foreach (var l in lines) { l.HiringRecordId = h.Id; db.RecruitmentSalaryLines.Add(l); }
+            }
+            if (rows.Count > 0) await db.SaveChangesAsync(ct);
+            return rows.Count;
+        }
+
+        /// <summary>Never expected (every company has salary codes); keeps the loop from picking the row again.</summary>
+        private static LoqaHR.Access.Models.Recruitment.RecruitmentSalaryLineModel Placeholder(AppDbContext db, int tenantId)
+        {
+            var code = db.SalaryCodes.IgnoreQueryFilters().Where(c => c.TenantId == tenantId).OrderByDescending(c => c.IsBasic).First();
+            return LoqaHR.Services.Recruitment.RecruitmentSalary.Line(code, 0, tenantId);
+        }
+    }
 }

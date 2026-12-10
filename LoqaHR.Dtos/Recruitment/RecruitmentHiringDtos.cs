@@ -94,6 +94,9 @@ public class PortalPreEmploymentDto
 public class HiringDto
 {
     public int Id { get; set; }
+
+    /// <summary>Salary by salary code, copied from the accepted offer (basic first).</summary>
+    public List<LoqaHR.Dtos.Employee.SalaryLineDto> SalaryLines { get; set; } = new();
     public string? HireNumber { get; set; }
     public int ApplicationId { get; set; }
     public int CandidateId { get; set; }
@@ -205,6 +208,9 @@ public class CompleteHiringDto
 /// <summary>Payload read by the ERP (pull) or sent to it (push). Only approved data (section 14).</summary>
 public class ErpEmployeeDto
 {
+    /// <summary>Salary by salary code (the fixed amounts are their totals).</summary>
+    public List<ErpSalaryLineDto> SalaryLines { get; set; } = new();
+
     public string IdempotencyKey { get; set; } = string.Empty;
     public string HireNumber { get; set; } = string.Empty;
     public string CompanyCode { get; set; } = string.Empty;
@@ -553,4 +559,12 @@ public class ReportRowsDto
     public string Kind { get; set; } = string.Empty;
     public List<string> Columns { get; set; } = new();
     public List<Dictionary<string, object?>> Rows { get; set; } = new();
+}
+
+public class ErpSalaryLineDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public bool IsBasic { get; set; }
+    public decimal Amount { get; set; }
 }
