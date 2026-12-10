@@ -224,6 +224,8 @@ namespace LoqaHR.Access.DbContext
         public DbSet<EmployeeDocumentTypeModel> EmployeeDocumentTypes { get; set; }
         public DbSet<EmployeeDocumentModel> EmployeeDocuments { get; set; }
         public DbSet<EmployeeContractModel> EmployeeContracts { get; set; }
+        public DbSet<SalaryCodeModel> SalaryCodes { get; set; }
+        public DbSet<EmployeeContractSalaryLineModel> EmployeeContractSalaryLines { get; set; }
         public DbSet<ProbationCriterionModel> ProbationCriteria { get; set; }
         public DbSet<ProbationModel> Probations { get; set; }
         public DbSet<ProbationEvaluationModel> ProbationEvaluations { get; set; }
@@ -929,6 +931,12 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<EmployeeDocumentModel>().HasIndex(x => x.ExpiryDate);
             builder.Entity<EmployeeContractModel>().HasIndex(x => new { x.UserId, x.Status });
             builder.Entity<EmployeeContractModel>().HasIndex(x => x.EndDate);
+            builder.Entity<SalaryCodeModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<SalaryCodeModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<EmployeeContractSalaryLineModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeContractSalaryLineModel>().HasOne(x => x.Contract).WithMany(c => c.SalaryLines).HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<EmployeeContractSalaryLineModel>().HasOne(x => x.SalaryCode).WithMany().HasForeignKey(x => x.SalaryCodeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EmployeeContractSalaryLineModel>().HasIndex(x => new { x.ContractId, x.SalaryCodeId }).IsUnique();
             builder.Entity<ProbationModel>().HasIndex(x => new { x.UserId, x.Status });
             builder.Entity<ProbationEvaluationModel>().HasOne(x => x.Probation).WithMany(p => p.Evaluations).HasForeignKey(x => x.ProbationId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<ProbationScoreModel>().HasOne(x => x.Evaluation).WithMany(e => e.Scores).HasForeignKey(x => x.EvaluationId).OnDelete(DeleteBehavior.Cascade);

@@ -269,9 +269,13 @@ namespace LoqaHR.Services.Employee
             var number = (dto.ContractNumber ?? "").Trim();
             var start = TimeRequestHelpers.ParseDate(dto.StartDate);
             var end = ParseOptionalDate(dto.EndDate, "End date", errors);
-            ValidateContract(errors, number, dto.Kind, start, end, dto.ProbationDays, dto.JobTitle, dto.Notes,
-                dto.BasicSalary, dto.HousingAllowance, dto.TransportAllowance, dto.OtherAllowances);
+            ValidateContract(errors, number, dto.Kind, start, end, dto.ProbationDays, dto.JobTitle, dto.Notes);
             if (!await _db.Users.AnyAsync(u => u.Id == dto.UserId)) errors.Add("Employee not found");
+            // codes already on the contract stay allowed even if they were deactivated since
+            var keepCodes = dto.Id is int cid && cid > 0
+                ? await _db.EmployeeContractSalaryLines.Where(l => l.ContractId == cid).Select(l => l.SalaryCodeId).ToListAsync()
+                : new List<int>();
+            var lines = await BuildSalaryLinesAsync(dto.SalaryLines, keepCodes, errors);
             if (errors.Count > 0) return Fail(errors);
 
             var ownId = dto.Id ?? 0;
@@ -303,11 +307,9 @@ namespace LoqaHR.Services.Employee
             entity.EndDate = dto.Kind == ContractKind.Limited ? end : null;
             entity.ProbationDays = dto.ProbationDays;
             entity.JobTitle = Clean(dto.JobTitle);
-            entity.BasicSalary = dto.BasicSalary;
-            entity.HousingAllowance = dto.HousingAllowance;
-            entity.TransportAllowance = dto.TransportAllowance;
-            entity.OtherAllowances = dto.OtherAllowances;
             entity.Notes = Clean(dto.Notes);
+            if (!isNew) _db.EmployeeContractSalaryLines.RemoveRange(await _db.EmployeeContractSalaryLines.Where(l => l.ContractId == entity.Id).ToListAsync());
+            foreach (var l in lines) entity.SalaryLines.Add(l);
             await _db.SaveChangesAsync();
 
             // the first contract with a probation period starts the probation
@@ -342,9 +344,12 @@ namespace LoqaHR.Services.Employee
             var number = (dto.ContractNumber ?? "").Trim();
             var start = TimeRequestHelpers.ParseDate(dto.StartDate) ?? (old.EndDate?.AddDays(1));
             var end = ParseOptionalDate(dto.EndDate, "End date", errors);
-            ValidateContract(errors, number, dto.Kind, start, end, 0, dto.JobTitle ?? old.JobTitle, dto.Notes,
-                dto.BasicSalary ?? old.BasicSalary, dto.HousingAllowance ?? old.HousingAllowance,
-                dto.TransportAllowance ?? old.TransportAllowance, dto.OtherAllowances ?? old.OtherAllowances);
+            ValidateContract(errors, number, dto.Kind, start, end, 0, dto.JobTitle ?? old.JobTitle, dto.Notes);
+            // no salary lines sent = same salary as the renewed contract
+            var oldLines = await _db.EmployeeContractSalaryLines.AsNoTracking().Where(l => l.ContractId == old.Id).ToListAsync();
+            var lines = dto.SalaryLines == null
+                ? oldLines.Select(l => new EmployeeContractSalaryLineModel { SalaryCodeId = l.SalaryCodeId, Amount = l.Amount }).ToList()
+                : await BuildSalaryLinesAsync(dto.SalaryLines, oldLines.Select(l => l.SalaryCodeId).ToList(), errors);
             if (start.HasValue && start <= old.StartDate) errors.Add("The renewal must start after the current contract started");
             if (errors.Count > 0) return Fail(errors);
             if (await _db.EmployeeContracts.AnyAsync(c => c.ContractNumber == number))
@@ -366,10 +371,7 @@ namespace LoqaHR.Services.Employee
                 EndDate = dto.Kind == ContractKind.Limited ? end : null,
                 ProbationDays = 0,
                 JobTitle = Clean(dto.JobTitle) ?? old.JobTitle,
-                BasicSalary = dto.BasicSalary ?? old.BasicSalary,
-                HousingAllowance = dto.HousingAllowance ?? old.HousingAllowance,
-                TransportAllowance = dto.TransportAllowance ?? old.TransportAllowance,
-                OtherAllowances = dto.OtherAllowances ?? old.OtherAllowances,
+                SalaryLines = lines,
                 Notes = Clean(dto.Notes),
                 Status = ContractStatus.Active,
                 RenewedFromId = old.Id,
@@ -429,7 +431,7 @@ namespace LoqaHR.Services.Employee
         }
 
         private void ValidateContract(List<string> errors, string number, ContractKind kind, DateTime? start, DateTime? end, int probationDays,
-            string? jobTitle, string? notes, params decimal?[] amounts)
+            string? jobTitle, string? notes)
         {
             if (number.Length == 0) errors.Add("Contract number is required");
             else if (number.Length > 50) errors.Add("Contract number can't be longer than 50 characters");
@@ -442,7 +444,38 @@ namespace LoqaHR.Services.Employee
                 errors.Add("The probation can't be longer than the contract");
             if ((jobTitle ?? "").Trim().Length > 100) errors.Add("Job title can't be longer than 100 characters");
             if ((notes ?? "").Trim().Length > 500) errors.Add("Notes can't be longer than 500 characters");
-            if (amounts.Any(a => a is < 0 or > 10_000_000)) errors.Add("Salary amounts must be between 0 and 10,000,000");
+        }
+
+        /// <summary>
+        /// Checks the salary details of a contract: known codes (active, or already on the contract), each code once,
+        /// amounts above 0, and, when there are lines, one line for the basic salary.
+        /// </summary>
+        private async Task<List<EmployeeContractSalaryLineModel>> BuildSalaryLinesAsync(List<SalaryLineInput>? input, ICollection<int> keepCodes, List<string> errors)
+        {
+            var result = new List<EmployeeContractSalaryLineModel>();
+            if (input == null || input.Count == 0) return result;
+            if (input.Count > 50) { errors.Add("A contract can't have more than 50 salary lines"); return result; }
+
+            var ids = input.Select(i => i.SalaryCodeId).Distinct().ToList();
+            var codes = await _db.SalaryCodes.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
+            if (input.Count != ids.Count) errors.Add("Each salary code can be used once in a contract");
+            foreach (var i in input)
+            {
+                if (!codes.TryGetValue(i.SalaryCodeId, out var code)) { errors.Add("Salary code not found"); continue; }
+                if (!code.IsActive && !keepCodes.Contains(code.Id)) errors.Add($"Salary code {code.Code} is inactive");
+                if (i.Amount <= 0 || i.Amount > 10_000_000) errors.Add($"The amount of {code.Name} must be more than 0 and at most 10,000,000");
+                if (decimal.Round(i.Amount, 2) != i.Amount) errors.Add($"The amount of {code.Name} can have at most 2 decimals");
+                if (result.All(r => r.SalaryCodeId != i.SalaryCodeId))
+                    result.Add(new EmployeeContractSalaryLineModel { SalaryCodeId = i.SalaryCodeId, Amount = i.Amount });
+            }
+            if (codes.Count > 0 && !codes.Values.Any(c => c.IsBasic))
+            {
+                var basic = await _db.SalaryCodes.AsNoTracking().Where(c => c.IsBasic).Select(c => c.Name).FirstOrDefaultAsync();
+                errors.Add(basic == null
+                    ? "Set one salary code as the basic salary first (salary codes setup)"
+                    : $"The salary details must include the basic salary ({basic})");
+            }
+            return result;
         }
 
         /// <summary>Two active contracts of one employee can't cover the same day.</summary>
@@ -461,11 +494,13 @@ namespace LoqaHR.Services.Employee
         {
             var people = await PeopleAsync(rows.Select(r => r.UserId));
             var files = await FileNamesAsync(rows.Select(r => r.FileId));
+            var salary = await SalaryLinesAsync(rows.Select(r => r.Id).ToList());
             var today = DateTime.Now.Date;
             return rows.Select(c =>
             {
                 people.TryGetValue(c.UserId, out var p);
                 int? left = c.Status == ContractStatus.Active && c.EndDate.HasValue ? (int)(c.EndDate.Value.Date - today).TotalDays : null;
+                var sl = salary.TryGetValue(c.Id, out var found) ? found : new List<SalaryLineDto>();
                 return new EmployeeContractDto
                 {
                     Id = c.Id,
@@ -479,13 +514,10 @@ namespace LoqaHR.Services.Employee
                     EndDate = c.EndDate,
                     ProbationDays = c.ProbationDays,
                     JobTitle = c.JobTitle,
-                    BasicSalary = c.BasicSalary,
-                    HousingAllowance = c.HousingAllowance,
-                    TransportAllowance = c.TransportAllowance,
-                    OtherAllowances = c.OtherAllowances,
-                    TotalSalary = c.BasicSalary.HasValue || c.HousingAllowance.HasValue || c.TransportAllowance.HasValue || c.OtherAllowances.HasValue
-                        ? (c.BasicSalary ?? 0) + (c.HousingAllowance ?? 0) + (c.TransportAllowance ?? 0) + (c.OtherAllowances ?? 0)
-                        : null,
+                    SalaryLines = sl,
+                    BasicSalary = sl.Where(l => l.IsBasic).Select(l => (decimal?)l.Amount).FirstOrDefault(),
+                    AllowancesTotal = sl.Count > 0 ? sl.Where(l => !l.IsBasic).Sum(l => l.Amount) : null,
+                    TotalSalary = sl.Count > 0 ? sl.Sum(l => l.Amount) : null,
                     Status = c.Status,
                     IsExpired = left < 0,
                     DaysLeft = left,
@@ -495,6 +527,20 @@ namespace LoqaHR.Services.Employee
                     FileName = c.FileId.HasValue && files.TryGetValue(c.FileId.Value, out var fn) ? fn : null,
                 };
             }).ToList();
+        }
+
+        /// <summary>Salary lines of contracts, basic salary first, then by the code's order.</summary>
+        private async Task<Dictionary<int, List<SalaryLineDto>>> SalaryLinesAsync(List<int> contractIds)
+        {
+            if (contractIds.Count == 0) return new();
+            var rows = await _db.EmployeeContractSalaryLines.AsNoTracking()
+                .Where(l => contractIds.Contains(l.ContractId))
+                .Select(l => new { l.ContractId, l.SalaryCodeId, l.SalaryCode!.Code, l.SalaryCode.Name, l.SalaryCode.IsBasic, l.SalaryCode.SortOrder, l.Amount })
+                .ToListAsync();
+            return rows.GroupBy(r => r.ContractId).ToDictionary(g => g.Key, g => g
+                .OrderByDescending(r => r.IsBasic).ThenBy(r => r.SortOrder).ThenBy(r => r.Code)
+                .Select(r => new SalaryLineDto { SalaryCodeId = r.SalaryCodeId, Code = r.Code, Name = r.Name, IsBasic = r.IsBasic, Amount = r.Amount })
+                .ToList());
         }
 
         // ================================================================== files

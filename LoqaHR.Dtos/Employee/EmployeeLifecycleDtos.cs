@@ -116,10 +116,9 @@ namespace LoqaHR.Dtos.Employee
         public string? EndDate { get; set; }
         public int ProbationDays { get; set; }
         public string? JobTitle { get; set; }
-        public decimal? BasicSalary { get; set; }
-        public decimal? HousingAllowance { get; set; }
-        public decimal? TransportAllowance { get; set; }
-        public decimal? OtherAllowances { get; set; }
+
+        /// <summary>Salary details: one line per salary code. When there are lines, one must be the basic salary.</summary>
+        public List<SalaryLineInput>? SalaryLines { get; set; }
         public string? Notes { get; set; }
     }
 
@@ -130,10 +129,9 @@ namespace LoqaHR.Dtos.Employee
         public ContractKind Kind { get; set; }
         public string? StartDate { get; set; }
         public string? EndDate { get; set; }
-        public decimal? BasicSalary { get; set; }
-        public decimal? HousingAllowance { get; set; }
-        public decimal? TransportAllowance { get; set; }
-        public decimal? OtherAllowances { get; set; }
+
+        /// <summary>The new salary details; null = same as the renewed contract.</summary>
+        public List<SalaryLineInput>? SalaryLines { get; set; }
         public string? JobTitle { get; set; }
         public string? Notes { get; set; }
     }
@@ -158,10 +156,15 @@ namespace LoqaHR.Dtos.Employee
         public DateTime? EndDate { get; set; }
         public int ProbationDays { get; set; }
         public string? JobTitle { get; set; }
+
+        /// <summary>Salary details, basic salary first.</summary>
+        public List<SalaryLineDto> SalaryLines { get; set; } = new();
+
+        /// <summary>Amount of the basic-salary line (null when the contract has no salary details).</summary>
         public decimal? BasicSalary { get; set; }
-        public decimal? HousingAllowance { get; set; }
-        public decimal? TransportAllowance { get; set; }
-        public decimal? OtherAllowances { get; set; }
+
+        /// <summary>Sum of the other lines (allowances).</summary>
+        public decimal? AllowancesTotal { get; set; }
         public decimal? TotalSalary { get; set; }
         public ContractStatus Status { get; set; }
 
@@ -242,5 +245,62 @@ namespace LoqaHR.Dtos.Employee
         public bool CanEvaluate { get; set; }
         public decimal? LastScore { get; set; }
         public List<ProbationEvaluationDto> Evaluations { get; set; } = new();
+    }
+
+    // ====================================================================== salary codes
+
+    public class SalaryLineInput
+    {
+        public int SalaryCodeId { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    public class SalaryLineDto
+    {
+        public int SalaryCodeId { get; set; }
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+        public bool IsBasic { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    public class CreateSalaryCode
+    {
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+
+        /// <summary>Makes this code the basic salary (the previous basic code stops being it).</summary>
+        public bool IsBasic { get; set; }
+        public bool IsActive { get; set; } = true;
+        public int SortOrder { get; set; }
+    }
+
+    public class UpdateSalaryCode : CreateSalaryCode
+    {
+        public int Id { get; set; }
+    }
+
+    public class SalaryCodeDto
+    {
+        public int Id { get; set; }
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+        public bool IsBasic { get; set; }
+        public bool IsActive { get; set; }
+        public int SortOrder { get; set; }
+
+        /// <summary>Number of contracts using the code (a used code can be deactivated, not deleted).</summary>
+        public int ContractsCount { get; set; }
+    }
+
+    /// <summary>An employee's salary on a date (from the active contract): for deductions and reports.</summary>
+    public class EmployeeSalaryDto
+    {
+        public int UserId { get; set; }
+        public int? ContractId { get; set; }
+        public decimal BasicSalary { get; set; }
+        public decimal AllowancesTotal { get; set; }
+        public decimal TotalSalary { get; set; }
+        public List<SalaryLineDto> Lines { get; set; } = new();
     }
 }

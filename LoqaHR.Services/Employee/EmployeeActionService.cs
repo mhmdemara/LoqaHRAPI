@@ -250,6 +250,25 @@ namespace LoqaHR.Services.Employee
     /// <summary>Writes an approved action to the employee. Never saves (the caller does).</summary>
     public static class EmployeeActionApplier
     {
+
+        /// <summary>
+        /// A salary change also updates the basic-salary line of the contract active on the effective day
+        /// (added when the contract has no basic line yet).
+        /// </summary>
+        private static async Task SetContractBasicSalaryAsync(AppDbContext db, int tenantId, int userId, decimal amount, DateTime day)
+        {
+            var contract = await db.EmployeeContracts.IgnoreQueryFilters()
+                .Where(c => c.TenantId == tenantId && c.UserId == userId && c.Status == ContractStatus.Active
+                            && c.StartDate <= day && (c.EndDate == null || c.EndDate >= day))
+                .OrderByDescending(c => c.StartDate).FirstOrDefaultAsync();
+            var basic = await db.SalaryCodes.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.TenantId == tenantId && s.IsBasic);
+            if (contract == null || basic == null) return;
+            var line = await db.EmployeeContractSalaryLines.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(l => l.ContractId == contract.Id && l.SalaryCodeId == basic.Id);
+            if (line != null) line.Amount = amount;
+            else db.EmployeeContractSalaryLines.Add(new EmployeeContractSalaryLineModel { TenantId = tenantId, ContractId = contract.Id, SalaryCodeId = basic.Id, Amount = amount });
+        }
+
         public static async Task ApplyAsync(AppDbContext db, EmployeeActionRequestModel a, int? actorId)
         {
             if (a.AppliedAt != null) return;
@@ -264,7 +283,11 @@ namespace LoqaHR.Services.Employee
                     if (a.NewJobTitle != null) { user.JobName = a.NewJobTitle; user.Designation = a.NewJobTitle; }
                     if (a.NewDepartmentCode != null) user.DepartmentCode = a.NewDepartmentCode;
                     if (a.NewManagerId.HasValue) user.ParentId = a.NewManagerId;
-                    if (a.NewBasicSalary.HasValue) user.BaseSalary = a.NewBasicSalary;
+                    if (a.NewBasicSalary.HasValue)
+                    {
+                        user.BaseSalary = a.NewBasicSalary;
+                        await SetContractBasicSalaryAsync(db, a.TenantId, a.UserId, a.NewBasicSalary.Value, day);
+                    }
                     if (a.Kind == EmployeeActionKind.Rehire)
                     {
                         user.Status = UserStatus.Active;
