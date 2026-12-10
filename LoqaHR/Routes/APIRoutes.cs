@@ -767,6 +767,16 @@ namespace LoqaHRAPI.Routes
             public const string Delete = NewBase + "delete";
         }
 
+        public partial class SalaryCodeRoute
+        {
+            private const string NewBase = BaseAPI + "SalaryCode/";
+            public const string GetAll = NewBase + "getall";
+            public const string GetByID = NewBase + "getbyid";
+            public const string CreateNew = NewBase + "create";
+            public const string Update = NewBase + "update";
+            public const string Delete = NewBase + "delete";
+        }
+
         public partial class ProbationCriterionRoute
         {
             private const string NewBase = BaseAPI + "ProbationCriterion/";

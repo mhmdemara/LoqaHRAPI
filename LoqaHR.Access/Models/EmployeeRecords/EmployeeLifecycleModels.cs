@@ -92,6 +92,11 @@ namespace LoqaHR.Access.Models.EmployeeRecords
         [MaxLength(100)]
         public string? JobTitle { get; set; }
 
+        /// <summary>Salary details: one line per salary code (basic, housing, transport…).</summary>
+        public List<EmployeeContractSalaryLineModel> SalaryLines { get; set; } = new();
+
+        // Legacy salary columns (before salary codes). Moved to SalaryLines at start-up by
+        // ContractSalaryLinesMigrator and then emptied; not used anywhere else. Drop them in a later release.
         [Column(TypeName = "decimal(18,2)")]
         public decimal? BasicSalary { get; set; }
 
@@ -116,6 +121,42 @@ namespace LoqaHR.Access.Models.EmployeeRecords
 
         /// <summary>The end date the "ending soon" alert was sent for.</summary>
         public DateTime? EndAlertSentFor { get; set; }
+    }
+
+    /// <summary>
+    /// Salary code (HR setup): basic salary and each allowance (housing, transport…). Contracts list their salary
+    /// as lines of these codes. Exactly one code of the company is the basic salary (<see cref="IsBasic"/>):
+    /// deductions that apply to the basic salary only use it.
+    /// </summary>
+    public class SalaryCodeModel : BaseModel
+    {
+        /// <summary>Short code, unique in the company (also the code used by the payroll / ERP), e.g. BASIC, HOUSING.</summary>
+        [Required, MaxLength(20)]
+        public string Code { get; set; } = string.Empty;
+
+        [Required, MaxLength(100)]
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>The basic salary. One code per company.</summary>
+        public bool IsBasic { get; set; }
+
+        /// <summary>Inactive codes stay on the contracts that use them but can't be added to new ones.</summary>
+        public bool IsActive { get; set; } = true;
+
+        public int SortOrder { get; set; }
+    }
+
+    /// <summary>One line of a contract's salary: a salary code and its monthly amount.</summary>
+    public class EmployeeContractSalaryLineModel : BaseModel
+    {
+        public int ContractId { get; set; }
+        public EmployeeContractModel? Contract { get; set; }
+
+        public int SalaryCodeId { get; set; }
+        public SalaryCodeModel? SalaryCode { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal Amount { get; set; }
     }
 
     // ====================================================================== probation
