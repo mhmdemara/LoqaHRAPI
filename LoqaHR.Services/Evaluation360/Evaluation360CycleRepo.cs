@@ -100,6 +100,9 @@ public class Evaluation360CycleRepo : IEvaluation360Cycle
             if (model.EndDate.Date < model.StartDate.Date) return ResponseDTO.Error("End date must be after start date");
             if (model.RatingScale < 3 || model.RatingScale > 10) return ResponseDTO.Error("Rating scale must be between 3 and 10");
             if (model.MinRatersToShow < 1) return ResponseDTO.Error("Anonymity threshold must be at least 1");
+            if (model.GoalsWeight < 0 || model.GoalsWeight > 100) return ResponseDTO.Error("The goals weight must be between 0 and 100");
+            if (model.GoalCycleId.HasValue && !await _context.GoalCycles.AnyAsync(g => g.Id == model.GoalCycleId))
+                return ResponseDTO.Error("Goal cycle not found");
 
             EvalCycleModel? entity;
             if (model.Id == 0)
@@ -124,6 +127,8 @@ public class Evaluation360CycleRepo : IEvaluation360Cycle
             entity.RatingScale = model.RatingScale;
             entity.MinRatersToShow = model.MinRatersToShow;
             entity.ShowResultsToEmployee = model.ShowResultsToEmployee;
+            entity.GoalCycleId = model.GoalCycleId;
+            entity.GoalsWeight = model.GoalCycleId.HasValue ? model.GoalsWeight : 0;
             entity.UpdatedAt = DateTime.Now;
             entity.UpdatedBy = userId;
 
@@ -712,6 +717,16 @@ public class Evaluation360CycleRepo : IEvaluation360Cycle
         var responses = await Evaluation360DataLoader.LoadSubmittedResponses(_context, participantIds);
         var weights = await Evaluation360DataLoader.LoadWeights(_context, participants.Select(p => p.TemplateId).Distinct().ToList());
 
+        // goals score (0..100) of the linked goal cycle, when set
+        var goalScores = new Dictionary<int, decimal>();
+        if (cycle.GoalCycleId.HasValue && cycle.GoalsWeight > 0)
+        {
+            var employeeIds = participants.Select(p => p.EmployeeId).ToList();
+            goalScores = await _context.GoalPlans
+                .Where(g => g.CycleId == cycle.GoalCycleId && employeeIds.Contains(g.UserId) && g.FinalScore != null)
+                .ToDictionaryAsync(g => g.UserId, g => g.FinalScore!.Value);
+        }
+
         foreach (var p in participants)
         {
             var result = Evaluation360Calculator.Calculate(
@@ -719,7 +734,8 @@ public class Evaluation360CycleRepo : IEvaluation360Cycle
                 weights.TryGetValue(p.TemplateId, out var w) ? w : new Dictionary<EvalRaterType, decimal>(),
                 cycle.RatingScale);
 
-            p.FinalScore = result.FinalPercent;
+            p.FinalScore = Evaluation360Calculator.WithGoals(result.FinalPercent,
+                goalScores.TryGetValue(p.EmployeeId, out var g) ? g : null, cycle.GoalsWeight);
             p.CalculatedAt = DateTime.Now;
             p.UpdatedAt = DateTime.Now;
         }
@@ -740,6 +756,9 @@ public class Evaluation360CycleRepo : IEvaluation360Cycle
                 RatingScale = x.RatingScale,
                 MinRatersToShow = x.MinRatersToShow,
                 ShowResultsToEmployee = x.ShowResultsToEmployee,
+                GoalCycleId = x.GoalCycleId,
+                GoalCycleName = _context.GoalCycles.Where(g => g.Id == x.GoalCycleId).Select(g => g.Name).FirstOrDefault(),
+                GoalsWeight = x.GoalsWeight,
                 LaunchedAt = x.LaunchedAt,
                 ClosedAt = x.ClosedAt,
                 PublishedAt = x.PublishedAt,

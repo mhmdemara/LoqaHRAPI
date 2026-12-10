@@ -35,6 +35,13 @@ public class EvalCycleModel : BaseModel
     /// <summary>When published, the evaluated employee can see his own summary.</summary>
     public bool ShowResultsToEmployee { get; set; } = true;
 
+    /// <summary>Goal cycle whose plan scores are part of the final score (null = 360 only).</summary>
+    public int? GoalCycleId { get; set; }
+
+    /// <summary>0..100: share of the goals score in the final score.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(5,2)")]
+    public decimal GoalsWeight { get; set; }
+
     public DateTime? LaunchedAt { get; set; }
 
     public DateTime? ClosedAt { get; set; }

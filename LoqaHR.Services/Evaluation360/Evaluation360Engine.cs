@@ -241,4 +241,15 @@ public static class Evaluation360Calculator
     }
 
     public static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// Final score with the goals: 360 × (100 − w)% + goals × w%. Without one of them the other one alone.
+    /// </summary>
+    public static decimal? WithGoals(decimal? evaluation, decimal? goals, decimal goalsWeight)
+    {
+        if (goalsWeight <= 0 || goals == null) return evaluation;
+        if (evaluation == null) return Round(goals.Value);
+        var w = Math.Clamp(goalsWeight, 0, 100) / 100m;
+        return Round(evaluation.Value * (1 - w) + goals.Value * w);
+    }
 }

@@ -203,6 +203,15 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Employee.ISalaryCode, LoqaHR.Services.Employee.SalaryCodeRepo>();
             services.AddScoped<LoqaHR.Services.Employee.IEmployeeSalary, LoqaHR.Services.Employee.EmployeeSalaryService>();
             services.AddScoped<LoqaHR.Services.Employee.IContractImport, LoqaHR.Services.Employee.ContractImportService>();
+
+            // performance (phase 2): competencies, goals, check-ins, PIP, IDP
+            services.AddScoped<LoqaHR.Services.Performance.PerformanceCore>();
+            services.AddScoped<LoqaHR.Services.Performance.ICompetencyFramework, LoqaHR.Services.Performance.CompetencyFrameworkService>();
+            services.AddScoped<LoqaHR.Services.Performance.IGoalService, LoqaHR.Services.Performance.GoalService>();
+            services.AddScoped<LoqaHR.Services.Performance.ICheckInService, LoqaHR.Services.Performance.CheckInService>();
+            services.AddScoped<LoqaHR.Services.Performance.IPipService, LoqaHR.Services.Performance.PipService>();
+            services.AddScoped<LoqaHR.Services.Performance.IIdpService, LoqaHR.Services.Performance.IdpService>();
+            services.AddScoped<LoqaHR.Services.Performance.IPerformanceDashboard, LoqaHR.Services.Performance.PerformanceDashboardService>();
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
             services.AddHostedService<RecruitmentSalaryLinesMigrator>();   // one-time salary lines for existing offers and hires
             services.AddScoped<LoqaHR.Services.Employee.IProbationCriterion, LoqaHR.Services.Employee.ProbationCriterionRepo>();
