@@ -105,6 +105,31 @@ namespace LoqaHRAPI.Controllers
             return Result(await _service.UploadFile(RecruitmentEntity.EmployeeContract, id, s, file.FileName, file.Length, HttpContext.GetUserId()));
         }
 
+        /// <summary>Excel template for importing contracts: one row per contract, one column per active salary code.</summary>
+        [HttpGet(APIRoutes.EmployeeRecordsRoute.ContractsTemplate)]
+        [Authorize(Roles = "admin,hr")]
+        public async Task<IActionResult> ContractsTemplate([FromServices] IContractImport import) =>
+            File(await import.TemplateAsync(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "contracts-import.xlsx");
+
+        /// <summary>
+        /// Contracts from the Excel template. apply = false: check every row, nothing saved. apply = true: save all
+        /// rows, or none when a row has errors. data = { total, valid, created, applied, rows: [{ row, errors }] }.
+        /// </summary>
+        [HttpPost(APIRoutes.EmployeeRecordsRoute.ImportContracts)]
+        [Authorize(Roles = "admin,hr")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> ImportContracts([FromServices] IContractImport import, IFormFile file, [FromForm] bool apply = false)
+        {
+            if (file == null || file.Length == 0) return Result(LoqaHR.Access.Dtos.ResponseDTO.Error("Select the Excel file"));
+            if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)) return Result(LoqaHR.Access.Dtos.ResponseDTO.Error("Use the Excel template (.xlsx)"));
+            await using var s = file.OpenReadStream();
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            ms.Position = 0;
+            // always 200: the rows with their errors are the answer
+            return Ok(await import.ImportAsync(ms, apply, HttpContext.GetUserId()));
+        }
+
         // ---------------------------------------------------------- files
         [HttpGet(APIRoutes.EmployeeRecordsRoute.DownloadFile)]
         public async Task<IActionResult> DownloadFile(int fileId)

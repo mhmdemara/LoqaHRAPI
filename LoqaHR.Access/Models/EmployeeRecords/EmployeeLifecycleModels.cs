@@ -92,6 +92,15 @@ namespace LoqaHR.Access.Models.EmployeeRecords
         [MaxLength(100)]
         public string? JobTitle { get; set; }
 
+        /// <summary>
+        /// Annual leave type of the contract (same list as the employee's LeaveTypeId). Saving the contract in
+        /// force today sets it on the employee too.
+        /// </summary>
+        public int? LeaveTypeId { get; set; }
+
+        [ForeignKey(nameof(LeaveTypeId))]
+        public LoqaHR.Access.Models.RequestsType.LeaveTypeModel? LeaveType { get; set; }
+
         /// <summary>Salary details: one line per salary code (basic, housing, transport…).</summary>
         public List<EmployeeContractSalaryLineModel> SalaryLines { get; set; } = new();
 

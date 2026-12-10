@@ -117,6 +117,9 @@ namespace LoqaHR.Dtos.Employee
         public int ProbationDays { get; set; }
         public string? JobTitle { get; set; }
 
+        /// <summary>Annual leave type (LeaveTypes). Null on a new contract = the employee's current one.</summary>
+        public int? LeaveTypeId { get; set; }
+
         /// <summary>Salary details: one line per salary code. When there are lines, one must be the basic salary.</summary>
         public List<SalaryLineInput>? SalaryLines { get; set; }
         public string? Notes { get; set; }
@@ -132,6 +135,9 @@ namespace LoqaHR.Dtos.Employee
 
         /// <summary>The new salary details; null = same as the renewed contract.</summary>
         public List<SalaryLineInput>? SalaryLines { get; set; }
+
+        /// <summary>Annual leave type; null = same as the renewed contract.</summary>
+        public int? LeaveTypeId { get; set; }
         public string? JobTitle { get; set; }
         public string? Notes { get; set; }
     }
@@ -156,6 +162,8 @@ namespace LoqaHR.Dtos.Employee
         public DateTime? EndDate { get; set; }
         public int ProbationDays { get; set; }
         public string? JobTitle { get; set; }
+        public int? LeaveTypeId { get; set; }
+        public string? LeaveTypeName { get; set; }
 
         /// <summary>Salary details, basic salary first.</summary>
         public List<SalaryLineDto> SalaryLines { get; set; } = new();
@@ -302,5 +310,27 @@ namespace LoqaHR.Dtos.Employee
         public decimal AllowancesTotal { get; set; }
         public decimal TotalSalary { get; set; }
         public List<SalaryLineDto> Lines { get; set; } = new();
+    }
+
+    // ====================================================================== contracts import (Excel)
+
+    public class ContractImportRowDto
+    {
+        /// <summary>Line number in the Excel sheet.</summary>
+        public int Row { get; set; }
+        public string? EmployeeCode { get; set; }
+        public string? ContractNumber { get; set; }
+        public List<string> Errors { get; set; } = new();
+    }
+
+    public class ContractImportResultDto
+    {
+        public int Total { get; set; }
+        public int Valid { get; set; }
+        public int Created { get; set; }
+
+        /// <summary>The contracts were saved (all rows valid and import, not only check).</summary>
+        public bool Applied { get; set; }
+        public List<ContractImportRowDto> Rows { get; set; } = new();
     }
 }

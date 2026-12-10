@@ -202,6 +202,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Employee.IEmployeeDocumentType, LoqaHR.Services.Employee.EmployeeDocumentTypeRepo>();
             services.AddScoped<LoqaHR.Services.Employee.ISalaryCode, LoqaHR.Services.Employee.SalaryCodeRepo>();
             services.AddScoped<LoqaHR.Services.Employee.IEmployeeSalary, LoqaHR.Services.Employee.EmployeeSalaryService>();
+            services.AddScoped<LoqaHR.Services.Employee.IContractImport, LoqaHR.Services.Employee.ContractImportService>();
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
             services.AddScoped<LoqaHR.Services.Employee.IProbationCriterion, LoqaHR.Services.Employee.ProbationCriterionRepo>();
             services.AddScoped<LoqaHR.Services.Employee.IEmployeeRecordsService, LoqaHR.Services.Employee.EmployeeRecordsService>();
