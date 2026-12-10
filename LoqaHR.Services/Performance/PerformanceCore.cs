@@ -56,6 +56,24 @@ namespace LoqaHR.Services.Performance
                 .ToDictionaryAsync(u => u.Id);
         }
 
+        /// <summary>Employees the caller manages (HR: active employees matching the search, first 50).</summary>
+        public async Task<List<PerfPersonDto>> ScopeAsync(PerfCaller c, string? search)
+        {
+            var q = _db.Users.AsNoTracking().Where(u => u.Status == LoqaHR.Access.Enum.UserStatus.Active && u.Id != c.UserId);
+            if (!c.IsHr) q = q.Where(u => u.ParentId == c.UserId);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim();
+                q = q.Where(u => (u.FirstName + " " + u.LastName).Contains(s) || u.UniqueId!.Contains(s));
+            }
+            return await q.OrderBy(u => u.FirstName).ThenBy(u => u.LastName).Take(c.IsHr ? 50 : 500)
+                .Select(u => new PerfPersonDto
+                {
+                    Id = u.Id, Name = (u.FirstName + " " + (u.LastName ?? "")).Trim(), Code = u.UniqueId, JobName = u.JobName, DepartmentCode = u.DepartmentCode,
+                })
+                .ToListAsync();
+        }
+
         public static PerfPersonDto Person(Dictionary<int, PerfPersonDto> people, int id) =>
             people.TryGetValue(id, out var p) ? p : new PerfPersonDto { Id = id, Name = "#" + id };
 

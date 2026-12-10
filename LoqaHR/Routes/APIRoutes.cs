@@ -847,6 +847,7 @@ namespace LoqaHRAPI.Routes
         public partial class PerformanceRoute
         {
             private const string NewBase = BaseAPI + "Performance/";
+            public const string People = NewBase + "people";
             // competency framework
             public const string Competencies = NewBase + "competencies";
             public const string SaveCompetencyLevels = NewBase + "saveCompetencyLevels";

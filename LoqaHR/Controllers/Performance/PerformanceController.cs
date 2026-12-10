@@ -26,10 +26,12 @@ namespace LoqaHRAPI.Controllers
         private readonly IPipService _pips;
         private readonly IIdpService _idps;
         private readonly IPerformanceDashboard _dashboard;
+        private readonly PerformanceCore _core;
 
         public PerformanceController(ICompetencyFramework competencies, IGoalService goals, ICheckInService checkIns, IPipService pips,
-            IIdpService idps, IPerformanceDashboard dashboard)
+            IIdpService idps, IPerformanceDashboard dashboard, PerformanceCore core)
         {
+            _core = core;
             _competencies = competencies;
             _goals = goals;
             _checkIns = checkIns;
@@ -41,6 +43,11 @@ namespace LoqaHRAPI.Controllers
         private bool IsHr => User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.HR) || User.IsInRole(UserRoles.SuperAdmin);
         private PerfCaller Caller => new(HttpContext.GetUserId(), IsHr);
         private IActionResult Result(ResponseDTO r) => r.IsSuccess ? Ok(r) : BadRequest(r);
+
+        /// <summary>Employees I manage (my direct reports; HR: search everyone).</summary>
+        [HttpGet(APIRoutes.PerformanceRoute.People)]
+        public async Task<IActionResult> People([FromQuery] string? search) =>
+            Ok(ResponseDTO.Succeeded(PerformanceCore.Ok, await _core.ScopeAsync(Caller, search)));
 
         // ---------------------------------------------------------- competency framework
         [HttpGet(APIRoutes.PerformanceRoute.Competencies)]
