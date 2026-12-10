@@ -9,6 +9,7 @@ using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Performance;
 using LoqaHR.Access.Models.Learning;
 using LoqaHR.Access.Models.Talent;
+using LoqaHR.Access.Models.EmployeeRelations;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
@@ -265,6 +266,22 @@ namespace LoqaHR.Access.DbContext
         public DbSet<CriticalPositionModel> CriticalPositions { get; set; }
         public DbSet<SuccessorModel> Successors { get; set; }
         public DbSet<CareerPathModel> CareerPaths { get; set; }
+
+        // employee relations
+        public DbSet<ViolationModel> Violations { get; set; }
+        public DbSet<ViolationPenaltyStepModel> ViolationPenaltySteps { get; set; }
+        public DbSet<ErCaseModel> ErCases { get; set; }
+        public DbSet<ErSessionModel> ErSessions { get; set; }
+        public DbSet<ErPenaltyModel> ErPenalties { get; set; }
+        public DbSet<ErAppealModel> ErAppeals { get; set; }
+        public DbSet<ErComplaintModel> ErComplaints { get; set; }
+        public DbSet<ErPolicyModel> ErPolicies { get; set; }
+        public DbSet<ErPolicyAckModel> ErPolicyAcks { get; set; }
+        public DbSet<ErPolicyReminderModel> ErPolicyReminders { get; set; }
+        public DbSet<ErLetterTemplateModel> ErLetterTemplates { get; set; }
+        public DbSet<ErLetterModel> ErLetters { get; set; }
+        public DbSet<ErSignatureModel> ErSignatures { get; set; }
+        public DbSet<ErSignCodeModel> ErSignCodes { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -1098,6 +1115,47 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<CareerPathModel>().HasOne(x => x.FromJobPosition).WithMany().HasForeignKey(x => x.FromJobPositionId).OnDelete(DeleteBehavior.Restrict);
             builder.Entity<CareerPathModel>().HasOne(x => x.ToJobPosition).WithMany().HasForeignKey(x => x.ToJobPositionId).OnDelete(DeleteBehavior.Restrict);
             builder.Entity<CareerPathModel>().HasIndex(x => new { x.FromJobPositionId, x.ToJobPositionId }).IsUnique();
+
+            // employee relations
+            builder.Entity<ViolationModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ViolationPenaltyStepModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErCaseModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErSessionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErPenaltyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErAppealModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErComplaintModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErPolicyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErPolicyAckModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErPolicyReminderModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErLetterTemplateModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErLetterModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErSignatureModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ErSignCodeModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ViolationModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<ViolationPenaltyStepModel>().HasOne(x => x.Violation).WithMany(v => v.Steps).HasForeignKey(x => x.ViolationId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ViolationPenaltyStepModel>().HasIndex(x => new { x.ViolationId, x.Occurrence }).IsUnique();
+            builder.Entity<ErCaseModel>().HasIndex(x => new { x.TenantId, x.CaseNumber }).IsUnique();
+            builder.Entity<ErCaseModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<ErCaseModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErCaseModel>().HasOne(x => x.Violation).WithMany().HasForeignKey(x => x.ViolationId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErSessionModel>().HasOne(x => x.Case).WithMany(c => c.Sessions).HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ErPenaltyModel>().HasIndex(x => new { x.TenantId, x.PenaltyNumber }).IsUnique();
+            builder.Entity<ErPenaltyModel>().HasIndex(x => new { x.UserId, x.ViolationId, x.EffectiveDate });
+            builder.Entity<ErPenaltyModel>().HasIndex(x => new { x.PayrollStatus, x.PayrollPeriod });
+            builder.Entity<ErPenaltyModel>().HasOne(x => x.Case).WithMany().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErPenaltyModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErPenaltyModel>().HasOne(x => x.Violation).WithMany().HasForeignKey(x => x.ViolationId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErAppealModel>().HasOne(x => x.Penalty).WithMany().HasForeignKey(x => x.PenaltyId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<ErAppealModel>().HasIndex(x => new { x.PenaltyId, x.Status });
+            builder.Entity<ErComplaintModel>().HasIndex(x => new { x.TenantId, x.ComplaintNumber }).IsUnique();
+            builder.Entity<ErComplaintModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<ErPolicyAckModel>().HasOne(x => x.Policy).WithMany().HasForeignKey(x => x.PolicyId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ErPolicyAckModel>().HasIndex(x => new { x.PolicyId, x.Version, x.UserId }).IsUnique();
+            builder.Entity<ErPolicyReminderModel>().HasIndex(x => new { x.PolicyId, x.Version, x.UserId }).IsUnique();
+            builder.Entity<ErLetterModel>().HasIndex(x => new { x.TenantId, x.LetterNumber }).IsUnique();
+            builder.Entity<ErLetterModel>().HasIndex(x => new { x.UserId, x.IssuedAt });
+            builder.Entity<ErSignatureModel>().HasIndex(x => new { x.DocumentType, x.DocumentId, x.UserId });
+            builder.Entity<ErSignCodeModel>().HasIndex(x => new { x.UserId, x.DocumentType, x.DocumentId, x.CreatedAt });
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

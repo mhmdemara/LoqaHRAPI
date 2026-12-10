@@ -49,6 +49,7 @@ namespace LoqaHRAPI.BackgroundJobs
             services.AddBackgroundJob<RotationExtendPayload, RotationExtendJob>("default");
             services.AddBackgroundJob<EmployeeExpiryAlertsPayload, EmployeeExpiryAlertsJob>("notifications");
             services.AddBackgroundJob<EmployeeActionsPayload, EmployeeActionsJob>("default");
+            services.AddBackgroundJob<ErPolicyRemindersPayload, ErPolicyRemindersJob>("notifications");
 
             return services;
         }

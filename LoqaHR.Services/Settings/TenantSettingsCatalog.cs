@@ -75,6 +75,11 @@ namespace LoqaHR.Services.Settings
             public const string ProbationAlertDays = "Employee.ProbationAlertDays";
             public const string ClearanceRequiresHandover = "Employee.ClearanceRequiresHandover";
             public const string PipScoreThreshold = "Employee.PipScoreThreshold";
+            public const string ErRecurrenceDays = "Employee.ErRecurrenceDays";
+            public const string ErAppealDays = "Employee.ErAppealDays";
+            public const string ErPenaltyValidityDays = "Employee.ErPenaltyValidityDays";
+            public const string ErMaxMonthlyDeductionDays = "Employee.ErMaxMonthlyDeductionDays";
+            public const string ErPolicyReminderDays = "Employee.ErPolicyReminderDays";
 
             // recruitment
             public const string OnboardingEscalationDays = "Recruitment.OnboardingEscalationDays";
@@ -140,6 +145,11 @@ namespace LoqaHR.Services.Settings
                 new(Keys.ProbationAlertDays, Employee, SettingKind.Int, "14", 1, 90),
                 new(Keys.ClearanceRequiresHandover, Employee, SettingKind.Bool, "true"),
                 new(Keys.PipScoreThreshold, Employee, SettingKind.Int, "60", 1, 100),
+                new(Keys.ErRecurrenceDays, Employee, SettingKind.Int, "180", 30, 730),
+                new(Keys.ErAppealDays, Employee, SettingKind.Int, "15", 1, 60),
+                new(Keys.ErPenaltyValidityDays, Employee, SettingKind.Int, "180", 30, 730),
+                new(Keys.ErMaxMonthlyDeductionDays, Employee, SettingKind.Int, "5", 1, 30),
+                new(Keys.ErPolicyReminderDays, Employee, SettingKind.Int, "3", 1, 30),
 
                 new(Keys.OnboardingEscalationDays, Recruitment, SettingKind.Int, "2", 0, 60),
                 new(Keys.RetentionMonths, Recruitment, SettingKind.Int, "24", 1, 120),
