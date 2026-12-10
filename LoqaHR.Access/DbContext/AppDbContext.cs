@@ -8,6 +8,7 @@ using LoqaHR.Access.Models.BackgroundJobs;
 using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Performance;
 using LoqaHR.Access.Models.Learning;
+using LoqaHR.Access.Models.Talent;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
@@ -257,6 +258,13 @@ namespace LoqaHR.Access.DbContext
         public DbSet<LearningPlanModel> LearningPlans { get; set; }
         public DbSet<LearningPlanCourseModel> LearningPlanCourses { get; set; }
         public DbSet<LearningPlanTargetModel> LearningPlanTargets { get; set; }
+
+        // talent management
+        public DbSet<TalentReviewModel> TalentReviews { get; set; }
+        public DbSet<TalentReviewEntryModel> TalentReviewEntries { get; set; }
+        public DbSet<CriticalPositionModel> CriticalPositions { get; set; }
+        public DbSet<SuccessorModel> Successors { get; set; }
+        public DbSet<CareerPathModel> CareerPaths { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -1070,6 +1078,26 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<LearningPlanCourseModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
             builder.Entity<LearningPlanCourseModel>().HasIndex(x => new { x.PlanId, x.CourseId }).IsUnique();
             builder.Entity<LearningPlanTargetModel>().HasOne(x => x.Plan).WithMany(p => p.Targets).HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+
+            // talent management
+            builder.Entity<TalentReviewModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<TalentReviewEntryModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<CriticalPositionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<SuccessorModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<CareerPathModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<TalentReviewEntryModel>().HasOne(x => x.Review).WithMany(r => r.Entries).HasForeignKey(x => x.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<TalentReviewEntryModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<TalentReviewEntryModel>().HasIndex(x => new { x.ReviewId, x.UserId }).IsUnique();
+            builder.Entity<TalentReviewEntryModel>().HasIndex(x => new { x.UserId, x.ReviewId });
+            builder.Entity<TalentReviewEntryModel>().HasIndex(x => new { x.ManagerId, x.ReviewId });
+            builder.Entity<CriticalPositionModel>().HasOne(x => x.JobPosition).WithMany().HasForeignKey(x => x.JobPositionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CriticalPositionModel>().HasIndex(x => x.JobPositionId);
+            builder.Entity<SuccessorModel>().HasOne(x => x.Position).WithMany(p => p.Successors).HasForeignKey(x => x.PositionId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<SuccessorModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<SuccessorModel>().HasIndex(x => new { x.PositionId, x.UserId }).IsUnique();
+            builder.Entity<CareerPathModel>().HasOne(x => x.FromJobPosition).WithMany().HasForeignKey(x => x.FromJobPositionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CareerPathModel>().HasOne(x => x.ToJobPosition).WithMany().HasForeignKey(x => x.ToJobPositionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CareerPathModel>().HasIndex(x => new { x.FromJobPositionId, x.ToJobPositionId }).IsUnique();
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

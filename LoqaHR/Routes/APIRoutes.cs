@@ -940,6 +940,35 @@ namespace LoqaHRAPI.Routes
             public const string TrainingNeeds = NewBase + "trainingNeeds";
         }
 
+        /// <summary>Phase 2 / talent management.</summary>
+        public partial class TalentRoute
+        {
+            private const string NewBase = BaseAPI + "Talent/";
+            public const string Reviews = NewBase + "reviews";
+            public const string SaveReview = NewBase + "saveReview";
+            public const string ReviewStatus = NewBase + "reviewStatus";
+            public const string DeleteReview = NewBase + "deleteReview";
+            public const string Grid = NewBase + "grid";
+            public const string ManagerInput = NewBase + "managerInput";
+            public const string Calibrate = NewBase + "calibrate";
+            public const string KeyTalent = NewBase + "keyTalent";
+            public const string Succession = NewBase + "succession";
+            public const string SavePosition = NewBase + "savePosition";
+            public const string DeletePosition = NewBase + "deletePosition";
+            public const string Nominate = NewBase + "nominate";
+            public const string ApproveSuccessor = NewBase + "approveSuccessor";
+            public const string RemoveSuccessor = NewBase + "removeSuccessor";
+            public const string Suggestions = NewBase + "suggestions";
+            public const string Paths = NewBase + "paths";
+            public const string SavePath = NewBase + "savePath";
+            public const string DeletePath = NewBase + "deletePath";
+            public const string Career = NewBase + "career";
+            public const string Opportunities = NewBase + "opportunities";
+            public const string Apply = NewBase + "apply";
+            public const string MyApplications = NewBase + "myApplications";
+            public const string Withdraw = NewBase + "withdraw";
+        }
+
         public partial class ProbationRoute
         {
             private const string NewBase = BaseAPI + "Probation/";
