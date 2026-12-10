@@ -95,6 +95,7 @@ namespace LoqaHR.Services.Employee
             e.RequiresExpiry = r.RequiresExpiry;
             e.AlertDaysBefore = r.AlertDaysBefore;
             e.IsMandatory = r.IsMandatory;
+            e.IsProfessionalLicense = r.IsProfessionalLicense;
             e.IsActive = r.IsActive;
         }
 
@@ -111,6 +112,7 @@ namespace LoqaHR.Services.Employee
             RequiresExpiry = x.RequiresExpiry,
             AlertDaysBefore = x.AlertDaysBefore,
             IsMandatory = x.IsMandatory,
+            IsProfessionalLicense = x.IsProfessionalLicense,
             IsActive = x.IsActive,
         };
     }

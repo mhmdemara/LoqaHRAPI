@@ -486,6 +486,10 @@ namespace LoqaHR.Access.Models.Performance
 
         public IdpActivityType ActivityType { get; set; }
 
+        /// <summary>Course activity: the catalog course (its completion completes the activity).</summary>
+        public int? CourseId { get; set; }
+        public LoqaHR.Access.Models.Learning.CourseModel? Course { get; set; }
+
         [Required, MaxLength(250)]
         public string Title { get; set; } = string.Empty;
 

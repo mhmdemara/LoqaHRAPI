@@ -212,6 +212,16 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Performance.IPipService, LoqaHR.Services.Performance.PipService>();
             services.AddScoped<LoqaHR.Services.Performance.IIdpService, LoqaHR.Services.Performance.IdpService>();
             services.AddScoped<LoqaHR.Services.Performance.IPerformanceDashboard, LoqaHR.Services.Performance.PerformanceDashboardService>();
+
+            // learning & development (phase 2)
+            services.AddScoped<LoqaHR.Services.Learning.ILearningService, LoqaHR.Services.Learning.LearningService>();
+            services.AddScoped<LoqaHR.Services.Learning.ILearningPlanService, LoqaHR.Services.Learning.LearningPlanService>();
+            services.AddScoped<LoqaHR.Services.Learning.ILearningRecordService, LoqaHR.Services.Learning.LearningRecordService>();
+            services.AddScoped<LoqaHR.Services.Learning.LearningWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Learning.LearningWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Learning.LearningWorkflow>());
+            services.AddScoped<IWorkflowDecisionHandler, LoqaHR.Services.Learning.TrainingRequestRecordHandler>();
+            services.AddHostedService<TrainingRecordBackfill>();   // one-time: approved training requests into the learning record
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
             services.AddHostedService<RecruitmentSalaryLinesMigrator>();   // one-time salary lines for existing offers and hires
             services.AddScoped<LoqaHR.Services.Employee.IProbationCriterion, LoqaHR.Services.Employee.ProbationCriterionRepo>();

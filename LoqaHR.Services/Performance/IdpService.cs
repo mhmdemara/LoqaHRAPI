@@ -104,6 +104,8 @@ namespace LoqaHR.Services.Performance
             var compIds = items.Where(i => i.CompetencyId.HasValue).Select(i => i.CompetencyId!.Value).Distinct().ToList();
             if (await _db.EvalCompetencies.CountAsync(c => compIds.Contains(c.Id)) != compIds.Count) errors.Add("Competency not found");
             if (dto.TargetJobPositionId.HasValue && !await _db.JobPositions.AnyAsync(j => j.Id == dto.TargetJobPositionId)) errors.Add("Job position not found");
+            var courseIds = items.Where(i => i.ActivityType == IdpActivityType.Course && i.CourseId.HasValue).Select(i => i.CourseId!.Value).Distinct().ToList();
+            if (await _db.Courses.CountAsync(c => courseIds.Contains(c.Id)) != courseIds.Count) errors.Add("Course not found");
 
             IdpModel? row = null;
             if (dto.Id > 0)
@@ -141,6 +143,7 @@ namespace LoqaHR.Services.Performance
                 x.CurrentLevel = i.CurrentLevel;
                 x.TargetLevel = i.TargetLevel;
                 x.ActivityType = i.ActivityType;
+                x.CourseId = i.ActivityType == IdpActivityType.Course ? i.CourseId : null;
                 x.Title = PerformanceCore.Clean(i.Title, 250)!;
                 x.Description = PerformanceCore.Clean(i.Description, 1000);
                 x.MentorId = i.ActivityType == IdpActivityType.Mentoring ? i.MentorId : null;
@@ -256,6 +259,8 @@ namespace LoqaHR.Services.Performance
             var people = await _core.PeopleAsync(rows.SelectMany(r => new int?[] { r.UserId, r.ManagerId }.Concat(r.Items.Select(i => i.MentorId))));
             var compIds = rows.SelectMany(r => r.Items).Where(i => i.CompetencyId.HasValue).Select(i => i.CompetencyId!.Value).Distinct().ToList();
             var comps = await _db.EvalCompetencies.AsNoTracking().Where(c => compIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name);
+            var itemCourseIds = rows.SelectMany(r => r.Items).Where(i => i.CourseId.HasValue).Select(i => i.CourseId!.Value).Distinct().ToList();
+            var courses = await _db.Courses.AsNoTracking().Where(c => itemCourseIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Title);
             var jobIds = rows.Where(r => r.TargetJobPositionId.HasValue).Select(r => r.TargetJobPositionId!.Value).Distinct().ToList();
             var jobs = await _db.JobPositions.AsNoTracking().Where(j => jobIds.Contains(j.Id)).ToDictionaryAsync(j => j.Id, j => j.Title);
             var list = new List<IdpDto>();
@@ -287,6 +292,7 @@ namespace LoqaHR.Services.Performance
                     {
                         Id = i.Id, CompetencyId = i.CompetencyId, CompetencyName = i.CompetencyId.HasValue ? comps.GetValueOrDefault(i.CompetencyId.Value) : null,
                         CurrentLevel = i.CurrentLevel, TargetLevel = i.TargetLevel, ActivityType = i.ActivityType, Title = i.Title, Description = i.Description,
+                        CourseId = i.CourseId, CourseTitle = i.CourseId.HasValue ? courses.GetValueOrDefault(i.CourseId.Value) : null,
                         MentorId = i.MentorId, MentorName = PerformanceCore.Name(people, i.MentorId), DueDate = i.DueDate, Status = i.Status,
                         Progress = i.Progress, Note = i.Note, CompletedAt = i.CompletedAt,
                     }).ToList(),

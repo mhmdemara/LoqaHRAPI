@@ -7,6 +7,7 @@ using LoqaHR.Access.Models.Audit;
 using LoqaHR.Access.Models.BackgroundJobs;
 using LoqaHR.Access.Models.Organization;
 using LoqaHR.Access.Models.Performance;
+using LoqaHR.Access.Models.Learning;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
@@ -246,6 +247,16 @@ namespace LoqaHR.Access.DbContext
         public DbSet<PipReviewModel> PipReviews { get; set; }
         public DbSet<IdpModel> Idps { get; set; }
         public DbSet<IdpItemModel> IdpItems { get; set; }
+
+        // learning & development
+        public DbSet<CourseModel> Courses { get; set; }
+        public DbSet<CourseCompetencyModel> CourseCompetencies { get; set; }
+        public DbSet<CourseSessionModel> CourseSessions { get; set; }
+        public DbSet<EnrollmentModel> Enrollments { get; set; }
+        public DbSet<LearningRecordModel> LearningRecords { get; set; }
+        public DbSet<LearningPlanModel> LearningPlans { get; set; }
+        public DbSet<LearningPlanCourseModel> LearningPlanCourses { get; set; }
+        public DbSet<LearningPlanTargetModel> LearningPlanTargets { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -1025,6 +1036,40 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<IdpModel>().HasIndex(x => new { x.ManagerId, x.Status });
             builder.Entity<IdpItemModel>().HasOne(x => x.Idp).WithMany(p => p.Items).HasForeignKey(x => x.IdpId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<IdpItemModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<IdpItemModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+
+            // learning & development
+            builder.Entity<CourseModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<CourseCompetencyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<CourseSessionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EnrollmentModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<LearningRecordModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<LearningPlanModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<LearningPlanCourseModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<LearningPlanTargetModel>().HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<CourseModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<CourseModel>().HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.SetNull);
+            builder.Entity<CourseCompetencyModel>().HasOne(x => x.Course).WithMany(c => c.Competencies).HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<CourseCompetencyModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CourseCompetencyModel>().HasIndex(x => new { x.CourseId, x.CompetencyId }).IsUnique();
+            builder.Entity<CourseSessionModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CourseSessionModel>().HasIndex(x => new { x.CourseId, x.StartDate });
+            builder.Entity<EnrollmentModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EnrollmentModel>().HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EnrollmentModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EnrollmentModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<EnrollmentModel>().HasIndex(x => new { x.SessionId, x.Status });
+            builder.Entity<EnrollmentModel>().HasIndex(x => new { x.CourseId, x.Status });
+            builder.Entity<LearningRecordModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<LearningRecordModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.SetNull);
+            builder.Entity<LearningRecordModel>().HasIndex(x => new { x.UserId, x.CompletedOn });
+            builder.Entity<LearningRecordModel>().HasIndex(x => x.EnrollmentId);
+            builder.Entity<LearningRecordModel>().HasIndex(x => x.TrainingRequestId);
+            builder.Entity<LearningPlanCourseModel>().HasOne(x => x.Plan).WithMany(p => p.Courses).HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<LearningPlanCourseModel>().HasOne(x => x.Course).WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<LearningPlanCourseModel>().HasIndex(x => new { x.PlanId, x.CourseId }).IsUnique();
+            builder.Entity<LearningPlanTargetModel>().HasOne(x => x.Plan).WithMany(p => p.Targets).HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

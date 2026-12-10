@@ -421,6 +421,10 @@ namespace LoqaHR.Dtos.Performance
         public int? CurrentLevel { get; set; }
         public int? TargetLevel { get; set; }
         public IdpActivityType ActivityType { get; set; }
+
+        /// <summary>Course activity: the catalog course.</summary>
+        public int? CourseId { get; set; }
+        public string? CourseTitle { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
         public int? MentorId { get; set; }
