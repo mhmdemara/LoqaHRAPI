@@ -11,6 +11,7 @@ namespace LoqaHR.Dtos.Employee
         public bool RequiresExpiry { get; set; }
         public int AlertDaysBefore { get; set; } = 30;
         public bool IsMandatory { get; set; }
+        public bool IsProfessionalLicense { get; set; }
         public bool IsActive { get; set; } = true;
     }
 

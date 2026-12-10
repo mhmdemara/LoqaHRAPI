@@ -1,4 +1,4 @@
-﻿using LoqaHR.Access.Enum;
+using LoqaHR.Access.Enum;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +28,7 @@ namespace LoqaHR.Dtos.Workflow
         public const string ProbationEvaluations = "ProbationEvaluations";
         public const string EmployeeActions = "EmployeeActions";
         public const string ProvisioningRequests = "ProvisioningRequests";
+        public const string TrainingEnrollments = "TrainingEnrollments";
         
         // public const string SalaryCertificateRequestWithSalary = "SalaryCertificateRequestWithSalary";
     }

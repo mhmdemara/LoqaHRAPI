@@ -903,6 +903,43 @@ namespace LoqaHRAPI.Routes
             public const string DeleteIdp = NewBase + "deleteIdp";
         }
 
+        /// <summary>Phase 2 / learning &amp; development.</summary>
+        public partial class LearningRoute
+        {
+            private const string NewBase = BaseAPI + "Learning/";
+            public const string Categories = NewBase + "categories";
+            public const string Courses = NewBase + "courses";
+            public const string Course = NewBase + "course";
+            public const string SaveCourse = NewBase + "saveCourse";
+            public const string DeleteCourse = NewBase + "deleteCourse";
+            public const string Sessions = NewBase + "sessions";
+            public const string SaveSession = NewBase + "saveSession";
+            public const string CancelSession = NewBase + "cancelSession";
+            public const string Roster = NewBase + "roster";
+            public const string SaveAttendance = NewBase + "saveAttendance";
+            public const string RequestEnrollment = NewBase + "requestEnrollment";
+            public const string Enroll = NewBase + "enroll";
+            public const string CancelEnrollment = NewBase + "cancelEnrollment";
+            public const string CompleteSelfPaced = NewBase + "completeSelfPaced";
+            public const string Feedback = NewBase + "feedback";
+            public const string Enrollments = NewBase + "enrollments";
+            public const string MyLearning = NewBase + "myLearning";
+            public const string Records = NewBase + "records";
+            public const string SaveRecord = NewBase + "saveRecord";
+            public const string DeleteRecord = NewBase + "deleteRecord";
+            public const string ImportTemplate = NewBase + "importTemplate";
+            public const string ImportCompletions = NewBase + "importCompletions";
+            public const string ApiCompletions = NewBase + "completions";
+            public const string Licenses = NewBase + "licenses";
+            public const string Plans = NewBase + "plans";
+            public const string SavePlan = NewBase + "savePlan";
+            public const string DeletePlan = NewBase + "deletePlan";
+            public const string Compliance = NewBase + "compliance";
+            public const string TeamMandatory = NewBase + "teamMandatory";
+            public const string Summary = NewBase + "summary";
+            public const string TrainingNeeds = NewBase + "trainingNeeds";
+        }
+
         public partial class ProbationRoute
         {
             private const string NewBase = BaseAPI + "Probation/";

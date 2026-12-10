@@ -21,6 +21,9 @@ namespace LoqaHR.Access.Models.EmployeeRecords
         /// <summary>Every active employee should have one (shown in the "missing" list).</summary>
         public bool IsMandatory { get; set; }
 
+        /// <summary>Professional license / certification (shown in learning &amp; development, e.g. SCFHS, SOCPA).</summary>
+        public bool IsProfessionalLicense { get; set; }
+
         public bool IsActive { get; set; } = true;
     }
 

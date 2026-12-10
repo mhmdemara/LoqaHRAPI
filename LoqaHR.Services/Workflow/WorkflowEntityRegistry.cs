@@ -6,6 +6,7 @@ using LoqaHR.Access.Enum;
 using LoqaHR.Access.Identity;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
+using LoqaHR.Access.Models.Learning;
 using LoqaHR.Access.Models.Recruitment;
 using LoqaHR.Access.Models.WorkerRequestsModel;
 
@@ -50,6 +51,19 @@ public static class WorkflowEntityRegistry
         ["ProbationEvaluations"] = E<ProbationEvaluationModel>("ProbationEvaluations", "Probation evaluation", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         ["EmployeeActions"] = E<EmployeeActionRequestModel>("EmployeeActions", "Promotion / termination / rehire", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         ["ProvisioningRequests"] = E<ProvisioningRequestModel>("ProvisioningRequests", "Provisioning request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
+        // learning & development: a self-request to join a course session (the seat is handled by LearningWorkflow)
+        ["TrainingEnrollments"] = E<EnrollmentModel>("TrainingEnrollments", "Training enrollment", (m, s, by, on) =>
+        {
+            if (m.Status != EnrollmentStatus.PendingApproval) return;
+            m.Status = s switch
+            {
+                RequestStatus.Approved => EnrollmentStatus.Enrolled,
+                RequestStatus.Rejected => EnrollmentStatus.Rejected,
+                RequestStatus.Cancelled => EnrollmentStatus.Cancelled,
+                _ => EnrollmentStatus.PendingApproval
+            };
+            if (s == RequestStatus.Approved) { m.ApprovedBy = by; m.ApprovedOn = on; }
+        }),
         ["TrainingRequests"] = E<TrainingRequestModel>("TrainingRequests", "Training request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         // FIX: was missing (model has no status column, only ApprovedBy / ApprovedOn)
         ["RelativesRequests"] = E<RelativesRequestModel>("RelativesRequests", "Relatives request", (m, s, by, on) => { m.ApprovedBy = by; m.ApprovedOn = on; }),
