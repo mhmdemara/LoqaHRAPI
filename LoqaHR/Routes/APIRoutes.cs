@@ -843,6 +843,65 @@ namespace LoqaHRAPI.Routes
             public const string UpdateItem = NewBase + "updateItem";
         }
 
+        /// <summary>Phase 2 / performance: competency framework, goals, check-ins, PIP, IDP.</summary>
+        public partial class PerformanceRoute
+        {
+            private const string NewBase = BaseAPI + "Performance/";
+            // competency framework
+            public const string Competencies = NewBase + "competencies";
+            public const string SaveCompetencyLevels = NewBase + "saveCompetencyLevels";
+            public const string JobProfiles = NewBase + "jobProfiles";
+            public const string SaveJobProfile = NewBase + "saveJobProfile";
+            public const string EmployeeCompetencies = NewBase + "employeeCompetencies";
+            public const string AssessCompetency = NewBase + "assessCompetency";
+            // goal cycles and company / department goals
+            public const string GoalCycles = NewBase + "goalCycles";
+            public const string SaveGoalCycle = NewBase + "saveGoalCycle";
+            public const string GoalCycleStatus = NewBase + "goalCycleStatus";
+            public const string DeleteGoalCycle = NewBase + "deleteGoalCycle";
+            public const string OrgGoals = NewBase + "orgGoals";
+            public const string SaveGoal = NewBase + "saveGoal";
+            public const string DeleteGoal = NewBase + "deleteGoal";
+            // plans
+            public const string MyPlan = NewBase + "myPlan";
+            public const string Plan = NewBase + "plan";
+            public const string PlanOf = NewBase + "planOf";
+            public const string TeamPlans = NewBase + "teamPlans";
+            public const string SubmitPlan = NewBase + "submitPlan";
+            public const string DecidePlan = NewBase + "decidePlan";
+            public const string GoalProgress = NewBase + "goalProgress";
+            public const string MidReview = NewBase + "midReview";
+            public const string SelfRate = NewBase + "selfRate";
+            public const string RatePlan = NewBase + "ratePlan";
+            public const string Summary = NewBase + "summary";
+            // check-ins
+            public const string CheckIns = NewBase + "checkIns";
+            public const string SaveCheckIn = NewBase + "saveCheckIn";
+            public const string DeleteCheckIn = NewBase + "deleteCheckIn";
+            public const string AcknowledgeCheckIn = NewBase + "acknowledgeCheckIn";
+            // PIP
+            public const string Pips = NewBase + "pips";
+            public const string MyPips = NewBase + "myPips";
+            public const string Pip = NewBase + "pip";
+            public const string SavePip = NewBase + "savePip";
+            public const string StartPip = NewBase + "startPip";
+            public const string AcknowledgePip = NewBase + "acknowledgePip";
+            public const string PipReview = NewBase + "pipReview";
+            public const string ClosePip = NewBase + "closePip";
+            public const string DeletePip = NewBase + "deletePip";
+            public const string PipCandidates = NewBase + "pipCandidates";
+            // IDP
+            public const string MyIdps = NewBase + "myIdps";
+            public const string TeamIdps = NewBase + "teamIdps";
+            public const string Idp = NewBase + "idp";
+            public const string SaveIdp = NewBase + "saveIdp";
+            public const string SubmitIdp = NewBase + "submitIdp";
+            public const string DecideIdp = NewBase + "decideIdp";
+            public const string IdpItemProgress = NewBase + "idpItemProgress";
+            public const string CancelIdp = NewBase + "cancelIdp";
+            public const string DeleteIdp = NewBase + "deleteIdp";
+        }
+
         public partial class ProbationRoute
         {
             private const string NewBase = BaseAPI + "Probation/";

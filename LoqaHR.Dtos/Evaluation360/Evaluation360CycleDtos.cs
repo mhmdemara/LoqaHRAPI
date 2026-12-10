@@ -17,6 +17,9 @@ public class EvalCycleDto
     public int RatingScale { get; set; }
     public int MinRatersToShow { get; set; }
     public bool ShowResultsToEmployee { get; set; }
+    public int? GoalCycleId { get; set; }
+    public string? GoalCycleName { get; set; }
+    public decimal GoalsWeight { get; set; }
     public DateTime? LaunchedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
@@ -47,6 +50,13 @@ public class SaveEvalCycleDto
     public int MinRatersToShow { get; set; } = 3;
 
     public bool ShowResultsToEmployee { get; set; } = true;
+
+    /// <summary>Goal cycle whose plan scores count in the final score (null = 360 only).</summary>
+    public int? GoalCycleId { get; set; }
+
+    /// <summary>0..100: share of the goals score in the final score.</summary>
+    [Range(0, 100)]
+    public decimal GoalsWeight { get; set; }
 }
 
 public class GenerateParticipantsDto

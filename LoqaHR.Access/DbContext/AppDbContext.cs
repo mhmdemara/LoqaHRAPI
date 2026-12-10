@@ -6,6 +6,7 @@ using LoqaHR.Access.Models.Assets;
 using LoqaHR.Access.Models.Audit;
 using LoqaHR.Access.Models.BackgroundJobs;
 using LoqaHR.Access.Models.Organization;
+using LoqaHR.Access.Models.Performance;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
@@ -230,6 +231,21 @@ namespace LoqaHR.Access.DbContext
         public DbSet<ProbationModel> Probations { get; set; }
         public DbSet<ProbationEvaluationModel> ProbationEvaluations { get; set; }
         public DbSet<ProbationScoreModel> ProbationScores { get; set; }
+
+        // performance: competencies, goals, PIP, IDP
+        public DbSet<CompetencyLevelModel> CompetencyLevels { get; set; }
+        public DbSet<JobCompetencyModel> JobCompetencies { get; set; }
+        public DbSet<EmployeeCompetencyModel> EmployeeCompetencies { get; set; }
+        public DbSet<GoalCycleModel> GoalCycles { get; set; }
+        public DbSet<GoalPlanModel> GoalPlans { get; set; }
+        public DbSet<GoalModel> Goals { get; set; }
+        public DbSet<GoalUpdateModel> GoalUpdates { get; set; }
+        public DbSet<CheckInModel> CheckIns { get; set; }
+        public DbSet<PipModel> Pips { get; set; }
+        public DbSet<PipObjectiveModel> PipObjectives { get; set; }
+        public DbSet<PipReviewModel> PipReviews { get; set; }
+        public DbSet<IdpModel> Idps { get; set; }
+        public DbSet<IdpItemModel> IdpItems { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -958,6 +974,57 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<HandoverTaskModel>().HasIndex(x => new { x.UserId, x.Status });
             builder.Entity<ProvisioningItemModel>().HasOne(x => x.Request).WithMany(r => r.Items).HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<ProvisioningItemModel>().HasIndex(x => new { x.Party, x.Status });
+
+            // performance: competencies, goals, PIP, IDP (users: no cascade, a user is deactivated, not deleted)
+            builder.Entity<CompetencyLevelModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<JobCompetencyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<EmployeeCompetencyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<GoalCycleModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<GoalPlanModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<GoalModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<GoalUpdateModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<CheckInModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<PipModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<PipObjectiveModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<PipReviewModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<IdpModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<IdpItemModel>().HasQueryFilter(x => x.TenantId == tenantId);
+
+            builder.Entity<CompetencyLevelModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<CompetencyLevelModel>().HasIndex(x => new { x.CompetencyId, x.Level }).IsUnique();
+            builder.Entity<JobCompetencyModel>().HasOne(x => x.JobPosition).WithMany().HasForeignKey(x => x.JobPositionId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<JobCompetencyModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<JobCompetencyModel>().HasIndex(x => new { x.JobPositionId, x.CompetencyId }).IsUnique();
+            builder.Entity<EmployeeCompetencyModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EmployeeCompetencyModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<EmployeeCompetencyModel>().HasIndex(x => new { x.UserId, x.CompetencyId }).IsUnique();
+
+            builder.Entity<GoalCycleModel>().HasIndex(x => new { x.TenantId, x.Status });
+            builder.Entity<GoalPlanModel>().HasOne(x => x.Cycle).WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<GoalPlanModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<GoalPlanModel>().HasIndex(x => new { x.CycleId, x.UserId }).IsUnique();
+            builder.Entity<GoalPlanModel>().HasIndex(x => new { x.ManagerId, x.Status });
+            builder.Entity<GoalModel>().HasOne(x => x.Cycle).WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<GoalModel>().HasOne(x => x.Plan).WithMany(p => p.Goals).HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<GoalModel>().HasOne(x => x.ParentGoal).WithMany().HasForeignKey(x => x.ParentGoalId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<GoalModel>().HasIndex(x => new { x.CycleId, x.Level });
+            builder.Entity<GoalUpdateModel>().HasOne(x => x.Goal).WithMany(g => g.Updates).HasForeignKey(x => x.GoalId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<CheckInModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<CheckInModel>().HasOne(x => x.Goal).WithMany().HasForeignKey(x => x.GoalId).OnDelete(DeleteBehavior.SetNull);
+            builder.Entity<CheckInModel>().HasIndex(x => new { x.UserId, x.MeetingDate });
+            builder.Entity<CheckInModel>().HasIndex(x => new { x.ManagerId, x.MeetingDate });
+
+            builder.Entity<PipModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<PipModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<PipModel>().HasIndex(x => new { x.ManagerId, x.Status });
+            builder.Entity<PipObjectiveModel>().HasOne(x => x.Pip).WithMany(p => p.Objectives).HasForeignKey(x => x.PipId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<PipReviewModel>().HasOne(x => x.Pip).WithMany(p => p.Reviews).HasForeignKey(x => x.PipId).OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<IdpModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<IdpModel>().HasIndex(x => new { x.UserId, x.Status });
+            builder.Entity<IdpModel>().HasIndex(x => new { x.ManagerId, x.Status });
+            builder.Entity<IdpItemModel>().HasOne(x => x.Idp).WithMany(p => p.Items).HasForeignKey(x => x.IdpId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<IdpItemModel>().HasOne(x => x.Competency).WithMany().HasForeignKey(x => x.CompetencyId).OnDelete(DeleteBehavior.Restrict);
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

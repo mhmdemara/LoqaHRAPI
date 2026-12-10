@@ -74,6 +74,7 @@ namespace LoqaHR.Services.Settings
             public const string ContractAlertDays = "Employee.ContractAlertDays";
             public const string ProbationAlertDays = "Employee.ProbationAlertDays";
             public const string ClearanceRequiresHandover = "Employee.ClearanceRequiresHandover";
+            public const string PipScoreThreshold = "Employee.PipScoreThreshold";
 
             // recruitment
             public const string OnboardingEscalationDays = "Recruitment.OnboardingEscalationDays";
@@ -138,6 +139,7 @@ namespace LoqaHR.Services.Settings
                 new(Keys.ContractAlertDays, Employee, SettingKind.Int, "60", 1, 365),
                 new(Keys.ProbationAlertDays, Employee, SettingKind.Int, "14", 1, 90),
                 new(Keys.ClearanceRequiresHandover, Employee, SettingKind.Bool, "true"),
+                new(Keys.PipScoreThreshold, Employee, SettingKind.Int, "60", 1, 100),
 
                 new(Keys.OnboardingEscalationDays, Recruitment, SettingKind.Int, "2", 0, 60),
                 new(Keys.RetentionMonths, Recruitment, SettingKind.Int, "24", 1, 120),
