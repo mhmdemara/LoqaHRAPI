@@ -303,6 +303,7 @@ namespace LoqaHR.Access.DbContext
         public DbSet<PreEmploymentTemplateItemModel> PreEmploymentTemplateItems { get; set; }
         public DbSet<PreEmploymentItemModel> PreEmploymentItems { get; set; }
         public DbSet<HiringRecordModel> HiringRecords { get; set; }
+        public DbSet<RecruitmentSalaryLineModel> RecruitmentSalaryLines { get; set; }
         public DbSet<HiringSyncLogModel> HiringSyncLogs { get; set; }
         public DbSet<OnboardingTaskTemplateModel> OnboardingTaskTemplates { get; set; }
         public DbSet<OnboardingPartyAssigneeModel> OnboardingPartyAssignees { get; set; }
@@ -734,6 +735,12 @@ namespace LoqaHR.Access.DbContext
             // batch 3
             builder.Entity<PreEmploymentItemModel>().HasIndex(x => new { x.ApplicationId, x.Status });
             builder.Entity<PreEmploymentItemModel>().HasIndex(x => new { x.TenantId, x.Status, x.ExpiryDate });                 // expiry job
+            builder.Entity<RecruitmentSalaryLineModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<RecruitmentSalaryLineModel>().HasOne(x => x.OfferVersion).WithMany().HasForeignKey(x => x.OfferVersionId).OnDelete(DeleteBehavior.ClientCascade);   // no DB cascade: two paths from applications
+            builder.Entity<RecruitmentSalaryLineModel>().HasOne(x => x.HiringRecord).WithMany().HasForeignKey(x => x.HiringRecordId).OnDelete(DeleteBehavior.ClientCascade);
+            builder.Entity<RecruitmentSalaryLineModel>().HasOne(x => x.SalaryCode).WithMany().HasForeignKey(x => x.SalaryCodeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<RecruitmentSalaryLineModel>().HasIndex(x => x.OfferVersionId);
+            builder.Entity<RecruitmentSalaryLineModel>().HasIndex(x => x.HiringRecordId);
             builder.Entity<HiringRecordModel>().HasIndex(x => x.ApplicationId).IsUnique();                                       // one hire per application
             builder.Entity<HiringRecordModel>().HasIndex(x => x.IdempotencyKey).IsUnique();                                      // BR-13
             builder.Entity<HiringRecordModel>().HasIndex(x => new { x.TenantId, x.HireNumber }).IsUnique();

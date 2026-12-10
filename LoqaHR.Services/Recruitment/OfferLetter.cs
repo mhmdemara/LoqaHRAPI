@@ -22,8 +22,12 @@ public static class OfferLetter
     {
         "CompanyName", "OfferNumber", "OfferDate", "CandidateName", "JobTitle", "Department", "Branch", "Grade", "ReportingManager",
         "EmploymentType", "WorkLocation", "JoiningDate", "BasicSalary", "HousingAllowance", "TransportationAllowance", "OtherAllowances",
-        "GrossSalary", "Benefits", "ProbationMonths", "ContractDurationMonths", "WorkingHours", "ExpiryDate", "Version"
+        "GrossSalary", "Benefits", "ProbationMonths", "ContractDurationMonths", "WorkingHours", "ExpiryDate", "Version",
+        "SalaryTable"
     };
+
+    /// <summary>Placeholders whose value is HTML made here (not encoded).</summary>
+    private static readonly HashSet<string> Html = new(StringComparer.OrdinalIgnoreCase) { "SalaryTable" };
 
     public const string DefaultEn = @"<h2 style=""text-align:center"">Job Offer</h2>
 <p><b>{{CompanyName}}</b><br>Offer {{OfferNumber}} - {{OfferDate}}</p>
@@ -33,15 +37,12 @@ public static class OfferLetter
 <tr><td>Employment type</td><td>{{EmploymentType}}</td></tr>
 <tr><td>Work location</td><td>{{WorkLocation}}</td></tr>
 <tr><td>Joining date</td><td>{{JoiningDate}}</td></tr>
-<tr><td>Basic salary</td><td>{{BasicSalary}}</td></tr>
-<tr><td>Housing allowance</td><td>{{HousingAllowance}}</td></tr>
-<tr><td>Transportation allowance</td><td>{{TransportationAllowance}}</td></tr>
-<tr><td>Other allowances</td><td>{{OtherAllowances}}</td></tr>
-<tr><td><b>Gross monthly salary</b></td><td><b>{{GrossSalary}}</b></td></tr>
 <tr><td>Probation period</td><td>{{ProbationMonths}} months</td></tr>
 <tr><td>Contract duration</td><td>{{ContractDurationMonths}} months</td></tr>
 <tr><td>Working hours</td><td>{{WorkingHours}}</td></tr>
 </table>
+<p><b>Monthly salary</b></p>
+{{SalaryTable}}
 <p>Benefits: {{Benefits}}</p>
 <p>This offer is valid until <b>{{ExpiryDate}}</b>. Please accept or decline it on the careers portal.</p>
 <p>We look forward to welcoming you.<br>Human Resources</p>";
@@ -54,15 +55,12 @@ public static class OfferLetter
 <tr><td>نوع التوظيف</td><td>{{EmploymentType}}</td></tr>
 <tr><td>مكان العمل</td><td>{{WorkLocation}}</td></tr>
 <tr><td>تاريخ المباشرة</td><td>{{JoiningDate}}</td></tr>
-<tr><td>الراتب الأساسي</td><td>{{BasicSalary}}</td></tr>
-<tr><td>بدل السكن</td><td>{{HousingAllowance}}</td></tr>
-<tr><td>بدل المواصلات</td><td>{{TransportationAllowance}}</td></tr>
-<tr><td>بدلات أخرى</td><td>{{OtherAllowances}}</td></tr>
-<tr><td><b>إجمالي الراتب الشهري</b></td><td><b>{{GrossSalary}}</b></td></tr>
 <tr><td>فترة التجربة</td><td>{{ProbationMonths}} شهر</td></tr>
 <tr><td>مدة العقد</td><td>{{ContractDurationMonths}} شهر</td></tr>
 <tr><td>ساعات العمل</td><td>{{WorkingHours}}</td></tr>
 </table>
+<p><b>الراتب الشهري</b></p>
+{{SalaryTable}}
 <p>المزايا: {{Benefits}}</p>
 <p>هذا العرض ساري حتى <b>{{ExpiryDate}}</b>. يرجى قبوله أو رفضه من خلال بوابة التوظيف.</p>
 <p>نتطلع لانضمامكم إلينا.<br>إدارة الموارد البشرية</p>";
@@ -101,7 +99,14 @@ public static class OfferLetter
             var u = await db.Users.IgnoreQueryFilters().Where(x => x.Id == v.ReportingManagerId).Select(x => new { x.FirstName, x.LastName }).FirstOrDefaultAsync();
             manager = u == null ? null : (!string.IsNullOrWhiteSpace(u.LastName) ? u.LastName : u.FirstName);
         }
-        return (Render(t.BodyEn, Values(offer, v, cand, company, branch, manager, false)), Render(t.BodyAr, Values(offer, v, cand, company, branch, manager, true)));
+        var lines = v.Id == 0 ? new List<RecruitmentSalaryLineModel>() : await RecruitmentSalary.OfVersionAsync(db, v.Id);
+        if (lines.Count == 0)
+            lines = await RecruitmentSalary.FromAmountsAsync(db, offer.TenantId, v.BasicSalary, v.HousingAllowance, v.TransportationAllowance, v.OtherAllowances);
+        var en = Values(offer, v, cand, company, branch, manager, false);
+        en["SalaryTable"] = RecruitmentSalary.HtmlTable(lines, false);
+        var ar = Values(offer, v, cand, company, branch, manager, true);
+        ar["SalaryTable"] = RecruitmentSalary.HtmlTable(lines, true);
+        return (Render(t.BodyEn, en), Render(t.BodyAr, ar));
     }
 
     public static Dictionary<string, string> Values(JobOfferModel o, JobOfferVersionModel v, string? cand, string? company, string? branch, string? manager, bool ar)
@@ -141,7 +146,9 @@ public static class OfferLetter
     /// <summary>Replaces {{Name}}; values are encoded, unknown placeholders are left empty.</summary>
     public static string Render(string template, Dictionary<string, string> values) =>
         Regex.Replace(template ?? "", @"\{\{\s*([A-Za-z]+)\s*\}\}", m =>
-            values.TryGetValue(m.Groups[1].Value, out var v) ? WebUtility.HtmlEncode(v).Replace("\n", "<br>") : "");
+            !values.TryGetValue(m.Groups[1].Value, out var v) ? ""
+            : Html.Contains(m.Groups[1].Value) ? v
+            : WebUtility.HtmlEncode(v).Replace("\n", "<br>"));
 
     /// <summary>Template bodies are written by HR: scripts / event handlers / iframes are removed before saving.</summary>
     public static string Clean(string? html)

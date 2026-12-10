@@ -210,6 +210,27 @@ public class HiringRepo : IHiringRepo
         };
     }
 
+    /// <summary>Lines of the accepted offer version (from its fixed amounts when it has none).</summary>
+    private async Task<List<RecruitmentSalaryLineModel>> OfferLinesAsync(JobOfferVersionModel v)
+    {
+        var lines = await RecruitmentSalary.OfVersionAsync(_db, v.Id);
+        return lines.Count > 0 ? lines
+            : await RecruitmentSalary.FromAmountsAsync(_db, v.TenantId, v.BasicSalary, v.HousingAllowance, v.TransportationAllowance, v.OtherAllowances);
+    }
+
+    /// <summary>Lines of a hiring record (from its fixed amounts when it has none).</summary>
+    private async Task<List<RecruitmentSalaryLineModel>> HireLinesAsync(HiringRecordModel h)
+    {
+        if (h.Id == 0)
+        {
+            var (_, version) = await AcceptedOfferAsync(h.ApplicationId);
+            if (version != null) return await OfferLinesAsync(version);
+        }
+        var lines = h.Id == 0 ? new List<RecruitmentSalaryLineModel>() : await RecruitmentSalary.OfHireAsync(_db, h.Id);
+        return lines.Count > 0 ? lines
+            : await RecruitmentSalary.FromAmountsAsync(_db, h.TenantId, h.BasicSalary, h.HousingAllowance, h.TransportationAllowance, h.OtherAllowances);
+    }
+
     private async Task<HiringDto> ToDto(HiringRecordModel h, JobApplicationModel a, JobOfferModel? offer, bool manage, bool isHr)
     {
         var items = await _db.PreEmploymentItems.IgnoreQueryFilters().Where(i => i.ApplicationId == h.ApplicationId && i.TenantId == h.TenantId).ToListAsync();
@@ -231,7 +252,7 @@ public class HiringRepo : IHiringRepo
             GrossSalary = Gross(h), ContractReference = h.ContractReference, EmployeeNumber = h.EmployeeNumber, Attempts = h.Attempts,
             LastAttemptAt = h.LastAttemptAt, NextAttemptAt = h.NextAttemptAt, LastError = h.LastError, SentAt = h.SentAt, CompletedAt = h.CompletedAt,
             CancelReason = h.CancelReason, IntegrationMode = ModeName, PreEmploymentComplete = PreEmploymentRepo.IsComplete(items), Missing = missing,
-            Warnings = await WarningsAsync(h), OnboardingPlanId = plan,
+            Warnings = await WarningsAsync(h), OnboardingPlanId = plan, SalaryLines = RecruitmentSalary.ToDtos(await HireLinesAsync(h)),
             CanEdit = manage && open && h.Status is HiringStatus.Draft or HiringStatus.Failed,
             CanSubmit = manage && open && h.Status is HiringStatus.Draft && h.Id > 0 && missing.Count == 0,
             CanRetry = manage && h.Status == HiringStatus.Failed && missing.Count == 0,
@@ -293,6 +314,7 @@ public class HiringRepo : IHiringRepo
         if (h == null)
         {
             h = Proposal(a, offer, version);
+            foreach (var l in await OfferLinesAsync(version)) { var c = RecruitmentSalary.Copy(l); c.HiringRecord = h; _db.RecruitmentSalaryLines.Add(c); }
             h.HireNumber = await _core.NextNumberAsync(HirePrefix, a.TenantId);
             h.IdempotencyKey = Guid.NewGuid().ToString("N");
             h.CreatedBy = userId;
@@ -509,7 +531,7 @@ public class HiringRepo : IHiringRepo
             BranchId = h.BranchId, BranchName = RecruitmentCore.Name(branches, h.BranchId), DepartmentCode = h.DepartmentCode, Section = h.Section, JobTitle = h.JobTitle,
             Grade = h.Grade, ManagerEmployeeNumber = manager, CostCenter = h.CostCenter, JoiningDate = h.JoiningDate, EmploymentType = h.EmploymentType.ToString(),
             BasicSalary = h.BasicSalary, HousingAllowance = h.HousingAllowance, TransportationAllowance = h.TransportationAllowance, OtherAllowances = h.OtherAllowances,
-            GrossSalary = Gross(h), ContractReference = h.ContractReference
+            GrossSalary = Gross(h), ContractReference = h.ContractReference, SalaryLines = RecruitmentSalary.ToErp(await HireLinesAsync(h))
         };
     }
 
