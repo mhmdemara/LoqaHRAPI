@@ -221,6 +221,9 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Learning.LearningWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Learning.LearningWorkflow>());
             services.AddScoped<IWorkflowDecisionHandler, LoqaHR.Services.Learning.TrainingRequestRecordHandler>();
+            services.AddScoped<LoqaHR.Services.Talent.ITalentReviewService, LoqaHR.Services.Talent.TalentReviewService>();
+            services.AddScoped<LoqaHR.Services.Talent.ISuccessionService, LoqaHR.Services.Talent.SuccessionService>();
+            services.AddScoped<LoqaHR.Services.Talent.ICareerService, LoqaHR.Services.Talent.CareerService>();
             services.AddHostedService<TrainingRecordBackfill>();   // one-time: approved training requests into the learning record
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
             services.AddHostedService<RecruitmentSalaryLinesMigrator>();   // one-time salary lines for existing offers and hires
