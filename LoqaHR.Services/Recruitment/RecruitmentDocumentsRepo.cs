@@ -172,6 +172,9 @@ public class RecruitmentDocumentsRepo : IRecruitmentDocumentsRepo
             // employee records have their own endpoints and rules (EmployeeRecordsController)
             case RecruitmentEntity.EmployeeDocument:
             case RecruitmentEntity.EmployeeContract:
+            // employee relations files: EmployeeRelationsController only
+            case RecruitmentEntity.ErCase:
+            case RecruitmentEntity.ErPolicy:
                 return false;
             default:
                 return s.IsHrAdmin;

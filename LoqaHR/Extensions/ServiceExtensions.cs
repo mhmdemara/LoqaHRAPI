@@ -224,6 +224,13 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Talent.ITalentReviewService, LoqaHR.Services.Talent.TalentReviewService>();
             services.AddScoped<LoqaHR.Services.Talent.ISuccessionService, LoqaHR.Services.Talent.SuccessionService>();
             services.AddScoped<LoqaHR.Services.Talent.ICareerService, LoqaHR.Services.Talent.CareerService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.ErCore>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErSetupService, LoqaHR.Services.EmployeeRelations.ErSetupService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErCaseService, LoqaHR.Services.EmployeeRelations.ErCaseService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErPenaltyService, LoqaHR.Services.EmployeeRelations.ErPenaltyService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErComplaintService, LoqaHR.Services.EmployeeRelations.ErComplaintService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErPolicyService, LoqaHR.Services.EmployeeRelations.ErPolicyService>();
+            services.AddScoped<LoqaHR.Services.EmployeeRelations.IErLetterService, LoqaHR.Services.EmployeeRelations.ErLetterService>();
             services.AddHostedService<TrainingRecordBackfill>();   // one-time: approved training requests into the learning record
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
             services.AddHostedService<RecruitmentSalaryLinesMigrator>();   // one-time salary lines for existing offers and hires

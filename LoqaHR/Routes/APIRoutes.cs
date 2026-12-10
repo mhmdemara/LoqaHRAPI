@@ -969,6 +969,63 @@ namespace LoqaHRAPI.Routes
             public const string Withdraw = NewBase + "withdraw";
         }
 
+        /// <summary>Phase 2 / employee relations.</summary>
+        public partial class EmployeeRelationsRoute
+        {
+            private const string NewBase = BaseAPI + "EmployeeRelations/";
+            public const string Summary = NewBase + "summary";
+            public const string Violations = NewBase + "violations";
+            public const string SaveViolation = NewBase + "saveViolation";
+            public const string DeleteViolation = NewBase + "deleteViolation";
+            public const string LoadDefaults = NewBase + "loadDefaults";
+            public const string Templates = NewBase + "templates";
+            public const string SaveTemplate = NewBase + "saveTemplate";
+            public const string DeleteTemplate = NewBase + "deleteTemplate";
+            public const string Cases = NewBase + "cases";
+            public const string Case = NewBase + "case";
+            public const string Report = NewBase + "report";
+            public const string StartInvestigation = NewBase + "startInvestigation";
+            public const string SaveSession = NewBase + "saveSession";
+            public const string DeleteSession = NewBase + "deleteSession";
+            public const string Statement = NewBase + "statement";
+            public const string Suggest = NewBase + "suggest";
+            public const string Decide = NewBase + "decide";
+            public const string Dismiss = NewBase + "dismiss";
+            public const string UploadCaseFile = NewBase + "uploadCaseFile";
+            public const string DownloadFile = NewBase + "downloadFile";
+            public const string Penalties = NewBase + "penalties";
+            public const string CancelPenalty = NewBase + "cancelPenalty";
+            public const string Appeal = NewBase + "appeal";
+            public const string WithdrawAppeal = NewBase + "withdrawAppeal";
+            public const string Appeals = NewBase + "appeals";
+            public const string DecideAppeal = NewBase + "decideAppeal";
+            public const string Payroll = NewBase + "payroll";
+            public const string PayrollExcel = NewBase + "payrollExcel";
+            public const string MarkPayrollSent = NewBase + "markPayrollSent";
+            public const string Complaint = NewBase + "complaint";
+            public const string WithdrawComplaint = NewBase + "withdrawComplaint";
+            public const string Complaints = NewBase + "complaints";
+            public const string HandleComplaint = NewBase + "handleComplaint";
+            public const string EscalateComplaint = NewBase + "escalateComplaint";
+            public const string Policies = NewBase + "policies";
+            public const string SavePolicy = NewBase + "savePolicy";
+            public const string PublishPolicy = NewBase + "publishPolicy";
+            public const string ArchivePolicy = NewBase + "archivePolicy";
+            public const string DeletePolicy = NewBase + "deletePolicy";
+            public const string UploadPolicyFile = NewBase + "uploadPolicyFile";
+            public const string PolicyAcks = NewBase + "policyAcks";
+            public const string RemindPolicy = NewBase + "remindPolicy";
+            public const string AcknowledgePolicy = NewBase + "acknowledgePolicy";
+            public const string Letters = NewBase + "letters";
+            public const string RenderLetter = NewBase + "renderLetter";
+            public const string IssueLetter = NewBase + "issueLetter";
+            public const string Refusal = NewBase + "refusal";
+            public const string ReadLetter = NewBase + "readLetter";
+            public const string SignCode = NewBase + "signCode";
+            public const string Sign = NewBase + "sign";
+            public const string Mine = NewBase + "mine";
+        }
+
         public partial class ProbationRoute
         {
             private const string NewBase = BaseAPI + "Probation/";

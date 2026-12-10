@@ -154,7 +154,10 @@ public enum RecruitmentEntity
     OnboardingTask = 13,
     // employee records (the same secure file store)
     EmployeeDocument = 20,
-    EmployeeContract = 21
+    EmployeeContract = 21,
+    // employee relations (the same secure file store)
+    ErCase = 22,
+    ErPolicy = 23
 }
 
 public enum RecruitmentFileCategory

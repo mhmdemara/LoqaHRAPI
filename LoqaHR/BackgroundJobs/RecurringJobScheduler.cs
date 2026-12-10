@@ -157,6 +157,15 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "21:05",   // 00:05 Riyadh
                 Payload = "{}",
             },
+            // policies not acknowledged yet: remind the employees every few days
+            new RecurringJobSeed
+            {
+                Name = "er-policy-reminders",
+                JobType = "employee-relations.policy-reminders",
+                Queue = "notifications",
+                DailyAtUtc = "06:30",   // 09:30 Riyadh
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
