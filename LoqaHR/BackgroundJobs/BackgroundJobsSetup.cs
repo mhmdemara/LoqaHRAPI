@@ -50,6 +50,7 @@ namespace LoqaHRAPI.BackgroundJobs
             services.AddBackgroundJob<EmployeeExpiryAlertsPayload, EmployeeExpiryAlertsJob>("notifications");
             services.AddBackgroundJob<EmployeeActionsPayload, EmployeeActionsJob>("default");
             services.AddBackgroundJob<ErPolicyRemindersPayload, ErPolicyRemindersJob>("notifications");
+            services.AddBackgroundJob<LoqaHR.Services.Ai.AiScreenOpeningPayload, LoqaHR.Services.Ai.AiScreenOpeningJob>("default");
 
             return services;
         }

@@ -1401,6 +1401,24 @@ namespace LoqaHRAPI.Routes
             public const string RevokeBiKey = NewBase + "revokeBiKey";
         }
 
+        /// <summary>AI recruitment assistant (phase 3).</summary>
+        public partial class AiRoute
+        {
+            private const string NewBase = BaseAPI + "Ai/";
+            public const string Status = NewBase + "status";
+            public const string Test = NewBase + "test";
+            public const string Usage = NewBase + "usage";
+            public const string Screen = NewBase + "screen";
+            public const string ScreenOpening = NewBase + "screenOpening";
+            public const string OpeningScreenings = NewBase + "openingScreenings";
+            public const string ApplicationScreening = NewBase + "applicationScreening";
+            public const string JobDescription = NewBase + "jobDescription";
+            public const string ApplyJobDescription = NewBase + "applyJobDescription";
+            public const string InterviewQuestions = NewBase + "interviewQuestions";
+            public const string ManagerSummary = NewBase + "managerSummary";
+            public const string Outputs = NewBase + "outputs";
+        }
+
         /// <summary>Power BI data feed: no user token, the company key in "X-Api-Key".</summary>
         public partial class BiRoute
         {
