@@ -1,4 +1,4 @@
-﻿using LoqaHR.Access.Enum;
+using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models;
 using LoqaHR.Access.Models.Chat;
 using LoqaHR.Access.Models.RequestsType;
@@ -65,6 +65,13 @@ namespace LoqaHR.Access.Identity
 
         public DateTime? DateOfJoining { get; set; }
         public DateTime? DateOfBirth { get; set; }
+
+        /// <summary>Nationality: ISO 3166 alpha-2 code (SA, EG…) or the text given at hiring. Used by the Nitaqat report.</summary>
+        [MaxLength(60)]
+        public string? Nationality { get; set; }
+
+        /// <summary>Person with a disability registered with the authorities (counts more in Nitaqat).</summary>
+        public bool IsDisabled { get; set; }
 
         
 

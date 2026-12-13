@@ -436,6 +436,13 @@ public class HiringRepo : IHiringRepo
         h.UpdatedAt = now;
         var user = await _db.Users.IgnoreQueryFilters().Where(u => u.TenantId == h.TenantId && u.UniqueId == employeeNumber).Select(u => (int?)u.Id).FirstOrDefaultAsync();
         h.EmployeeUserId = user;
+        if (user.HasValue && !string.IsNullOrWhiteSpace(h.Nationality))
+        {
+            // the Nitaqat report needs it: keep what the employee file does not have yet
+            var emp = await _db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == user.Value);
+            if (emp != null && string.IsNullOrWhiteSpace(emp.Nationality))
+                emp.Nationality = LoqaHR.Services.Reports.Nationalities.Normalize(h.Nationality);
+        }
         _core.Audit(RecruitmentEntity.HiringRecord, h.Id, "Completed", userId, from.ToString(), "Completed", details: "Employee " + employeeNumber, tenantId: h.TenantId);
 
         var a = await _db.JobApplications.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == h.ApplicationId) ?? throw new InvalidOperationException("Application not found");

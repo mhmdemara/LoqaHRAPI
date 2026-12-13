@@ -10,6 +10,7 @@ using LoqaHR.Access.Models.Performance;
 using LoqaHR.Access.Models.Learning;
 using LoqaHR.Access.Models.Talent;
 using LoqaHR.Access.Models.EmployeeRelations;
+using LoqaHR.Access.Models.Reports;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Base;
@@ -282,6 +283,10 @@ namespace LoqaHR.Access.DbContext
         public DbSet<ErLetterModel> ErLetters { get; set; }
         public DbSet<ErSignatureModel> ErSignatures { get; set; }
         public DbSet<ErSignCodeModel> ErSignCodes { get; set; }
+
+        // reports
+        public DbSet<ReportDefinitionModel> ReportDefinitions { get; set; }
+        public DbSet<BiFeedKeyModel> BiFeedKeys { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -1156,6 +1161,12 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<ErLetterModel>().HasIndex(x => new { x.UserId, x.IssuedAt });
             builder.Entity<ErSignatureModel>().HasIndex(x => new { x.DocumentType, x.DocumentId, x.UserId });
             builder.Entity<ErSignCodeModel>().HasIndex(x => new { x.UserId, x.DocumentType, x.DocumentId, x.CreatedAt });
+
+            // reports
+            builder.Entity<ReportDefinitionModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<BiFeedKeyModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<ReportDefinitionModel>().HasIndex(x => new { x.TenantId, x.OwnerId });
+            builder.Entity<BiFeedKeyModel>().HasIndex(x => x.KeyHash).IsUnique();
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();

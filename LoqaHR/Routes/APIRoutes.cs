@@ -1373,5 +1373,41 @@ namespace LoqaHRAPI.Routes
             public const string PortalOnboarding = Portal + "me/onboarding";
             public const string PortalOnboardingConfirm = Portal + "me/onboarding/{id}/confirm";
         }
+
+        // ------------------------- phase 3: reports, report builder, Power BI feed -------------------------
+        public partial class ReportsRoute
+        {
+            private const string NewBase = BaseAPI + "Reports/";
+            public const string Headcount = NewBase + "headcount";
+            public const string Turnover = NewBase + "turnover";
+            public const string Nitaqat = NewBase + "nitaqat";
+            public const string Payroll = NewBase + "payroll";
+            public const string LearningTalent = NewBase + "learningTalent";
+            public const string Workforce = NewBase + "workforce";
+            public const string SaveWorkforce = NewBase + "saveWorkforce";
+            public const string WorkforceTemplate = NewBase + "workforceTemplate";
+            public const string ImportWorkforce = NewBase + "importWorkforce";
+            public const string Datasets = NewBase + "datasets";
+            public const string Preview = NewBase + "preview";
+            public const string Saved = NewBase + "saved";
+            public const string Get = NewBase + "get";
+            public const string Save = NewBase + "save";
+            public const string Delete = NewBase + "delete";
+            public const string Run = NewBase + "run";
+            public const string Export = NewBase + "export";
+            public const string ExportConfig = NewBase + "exportConfig";
+            public const string BiKeys = NewBase + "biKeys";
+            public const string CreateBiKey = NewBase + "createBiKey";
+            public const string RevokeBiKey = NewBase + "revokeBiKey";
+        }
+
+        /// <summary>Power BI data feed: no user token, the company key in "X-Api-Key".</summary>
+        public partial class BiRoute
+        {
+            private const string NewBase = BaseAPI + "bi/";
+            public const string Datasets = NewBase + "datasets";
+            public const string Dataset = NewBase + "data/{dataset}";
+            public const string Report = NewBase + "report/{id}";
+        }
     }
 }

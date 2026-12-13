@@ -230,6 +230,10 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.EmployeeRelations.IErPenaltyService, LoqaHR.Services.EmployeeRelations.ErPenaltyService>();
             services.AddScoped<LoqaHR.Services.EmployeeRelations.IErComplaintService, LoqaHR.Services.EmployeeRelations.ErComplaintService>();
             services.AddScoped<LoqaHR.Services.EmployeeRelations.IErPolicyService, LoqaHR.Services.EmployeeRelations.ErPolicyService>();
+            services.AddScoped<LoqaHR.Services.Reports.WorkforceData>();
+            services.AddScoped<LoqaHR.Services.Reports.IReportService, LoqaHR.Services.Reports.ReportService>();
+            services.AddScoped<LoqaHR.Services.Reports.IReportBuilderService, LoqaHR.Services.Reports.ReportBuilderService>();
+            services.AddScoped<LoqaHR.Services.Reports.IBiFeedService, LoqaHR.Services.Reports.BiFeedService>();
             services.AddScoped<LoqaHR.Services.EmployeeRelations.IErLetterService, LoqaHR.Services.EmployeeRelations.ErLetterService>();
             services.AddHostedService<TrainingRecordBackfill>();   // one-time: approved training requests into the learning record
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines
