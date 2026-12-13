@@ -45,8 +45,9 @@ namespace LoqaHR.Services.Settings
         public const string Recruitment = "recruitment";
         public const string Erp = "erp";
         public const string RecruitmentErp = "recruitmentErp";
+        public const string Nitaqat = "nitaqat";
 
-        public static readonly string[] Groups = { General, Attendance, Workflow, Employee, Recruitment, Erp, RecruitmentErp };
+        public static readonly string[] Groups = { General, Attendance, Workflow, Employee, Recruitment, Nitaqat, Erp, RecruitmentErp };
 
         public static class Keys
         {
@@ -80,6 +81,14 @@ namespace LoqaHR.Services.Settings
             public const string ErPenaltyValidityDays = "Employee.ErPenaltyValidityDays";
             public const string ErMaxMonthlyDeductionDays = "Employee.ErMaxMonthlyDeductionDays";
             public const string ErPolicyReminderDays = "Employee.ErPolicyReminderDays";
+            public const string NitaqatPlatinum = "Nitaqat.Platinum";
+            public const string NitaqatHighGreen = "Nitaqat.HighGreen";
+            public const string NitaqatMidGreen = "Nitaqat.MidGreen";
+            public const string NitaqatLowGreen = "Nitaqat.LowGreen";
+            public const string NitaqatFullSalary = "Nitaqat.FullCountSalary";
+            public const string NitaqatHalfBelow = "Nitaqat.HalfCountBelow";
+            public const string NitaqatDisabledWeight = "Nitaqat.DisabledWeight";
+            public const string NitaqatCountGcc = "Nitaqat.CountGcc";
 
             // recruitment
             public const string OnboardingEscalationDays = "Recruitment.OnboardingEscalationDays";
@@ -150,6 +159,15 @@ namespace LoqaHR.Services.Settings
                 new(Keys.ErPenaltyValidityDays, Employee, SettingKind.Int, "180", 30, 730),
                 new(Keys.ErMaxMonthlyDeductionDays, Employee, SettingKind.Int, "5", 1, 30),
                 new(Keys.ErPolicyReminderDays, Employee, SettingKind.Int, "3", 1, 30),
+                // Nitaqat: the band limits depend on the company's activity and size (Qiwa): 0 = not set
+                new(Keys.NitaqatPlatinum, Nitaqat, SettingKind.Int, "0", 0, 100),
+                new(Keys.NitaqatHighGreen, Nitaqat, SettingKind.Int, "0", 0, 100),
+                new(Keys.NitaqatMidGreen, Nitaqat, SettingKind.Int, "0", 0, 100),
+                new(Keys.NitaqatLowGreen, Nitaqat, SettingKind.Int, "0", 0, 100),
+                new(Keys.NitaqatFullSalary, Nitaqat, SettingKind.Int, "4000", 0, 100000),
+                new(Keys.NitaqatHalfBelow, Nitaqat, SettingKind.Bool, "true"),
+                new(Keys.NitaqatDisabledWeight, Nitaqat, SettingKind.Int, "4", 1, 10),
+                new(Keys.NitaqatCountGcc, Nitaqat, SettingKind.Bool, "false"),
 
                 new(Keys.OnboardingEscalationDays, Recruitment, SettingKind.Int, "2", 0, 60),
                 new(Keys.RetentionMonths, Recruitment, SettingKind.Int, "24", 1, 120),
