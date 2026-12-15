@@ -46,8 +46,9 @@ namespace LoqaHR.Services.Settings
         public const string Erp = "erp";
         public const string RecruitmentErp = "recruitmentErp";
         public const string Nitaqat = "nitaqat";
+        public const string Ai = "ai";
 
-        public static readonly string[] Groups = { General, Attendance, Workflow, Employee, Recruitment, Nitaqat, Erp, RecruitmentErp };
+        public static readonly string[] Groups = { General, Attendance, Workflow, Employee, Recruitment, Ai, Nitaqat, Erp, RecruitmentErp };
 
         public static class Keys
         {
@@ -89,6 +90,17 @@ namespace LoqaHR.Services.Settings
             public const string NitaqatHalfBelow = "Nitaqat.HalfCountBelow";
             public const string NitaqatDisabledWeight = "Nitaqat.DisabledWeight";
             public const string NitaqatCountGcc = "Nitaqat.CountGcc";
+
+            // AI recruitment assistant: the company's own provider and key
+            public const string AiEnabled = "Ai.Enabled";
+            public const string AiProvider = "Ai.Provider";
+            public const string AiApiKey = "Ai.ApiKey";
+            public const string AiModel = "Ai.Model";
+            public const string AiAzureEndpoint = "Ai.AzureEndpoint";
+            public const string AiAzureDeployment = "Ai.AzureDeployment";
+            public const string AiAzureApiVersion = "Ai.AzureApiVersion";
+            public const string AiMaskContacts = "Ai.MaskContacts";
+            public const string AiMonthlyLimit = "Ai.MonthlyLimit";
 
             // recruitment
             public const string OnboardingEscalationDays = "Recruitment.OnboardingEscalationDays";
@@ -168,6 +180,17 @@ namespace LoqaHR.Services.Settings
                 new(Keys.NitaqatHalfBelow, Nitaqat, SettingKind.Bool, "true"),
                 new(Keys.NitaqatDisabledWeight, Nitaqat, SettingKind.Int, "4", 1, 10),
                 new(Keys.NitaqatCountGcc, Nitaqat, SettingKind.Bool, "false"),
+
+                // AI recruitment assistant (off until the company enters its own key)
+                new(Keys.AiEnabled, Ai, SettingKind.Bool, "false"),
+                new(Keys.AiProvider, Ai, SettingKind.Select, "Anthropic", Options: new[] { "Anthropic", "OpenAI", "AzureOpenAI" }),
+                new(Keys.AiApiKey, Ai, SettingKind.Secret, "", MaxLength: 500),
+                new(Keys.AiModel, Ai, SettingKind.Text, "", MaxLength: 100),
+                new(Keys.AiAzureEndpoint, Ai, SettingKind.Url, ""),
+                new(Keys.AiAzureDeployment, Ai, SettingKind.Text, "", MaxLength: 100),
+                new(Keys.AiAzureApiVersion, Ai, SettingKind.Text, "2024-10-21", MaxLength: 30),
+                new(Keys.AiMaskContacts, Ai, SettingKind.Bool, "true"),
+                new(Keys.AiMonthlyLimit, Ai, SettingKind.Int, "500", 0, 100000),
 
                 new(Keys.OnboardingEscalationDays, Recruitment, SettingKind.Int, "2", 0, 60),
                 new(Keys.RetentionMonths, Recruitment, SettingKind.Int, "24", 1, 120),

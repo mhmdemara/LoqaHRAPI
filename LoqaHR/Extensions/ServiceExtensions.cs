@@ -175,6 +175,7 @@ namespace LoqaHRAPI.Extensions
 
             // per-company settings (ApplicationSettings table, defaults in TenantSettingsCatalog)
             services.AddMemoryCache();
+            services.AddSingleton<ISecretProtector, SecretProtector>();
             services.AddScoped<ITenantSettings, TenantSettings>();
             services.AddScoped<IERPConfigProvider, TenantErpConfigProvider>();
             services.AddHostedService<LegacySettingsImporter>();   // one-time copy of the old appsettings values
@@ -234,6 +235,8 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Reports.IReportService, LoqaHR.Services.Reports.ReportService>();
             services.AddScoped<LoqaHR.Services.Reports.IReportBuilderService, LoqaHR.Services.Reports.ReportBuilderService>();
             services.AddScoped<LoqaHR.Services.Reports.IBiFeedService, LoqaHR.Services.Reports.BiFeedService>();
+            services.AddHttpClient<LoqaHR.Services.Ai.IAiClient, LoqaHR.Services.Ai.AiClient>();
+            services.AddScoped<LoqaHR.Services.Ai.IAiRecruitmentService, LoqaHR.Services.Ai.AiRecruitmentService>();
             services.AddScoped<LoqaHR.Services.EmployeeRelations.IErLetterService, LoqaHR.Services.EmployeeRelations.ErLetterService>();
             services.AddHostedService<TrainingRecordBackfill>();   // one-time: approved training requests into the learning record
             services.AddHostedService<ContractSalaryLinesMigrator>();   // one-time move of the old contract salary columns to salary lines

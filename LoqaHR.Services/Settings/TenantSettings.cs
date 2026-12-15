@@ -98,10 +98,13 @@ namespace LoqaHR.Services.Settings
         private readonly IMemoryCache _cache;
         private TenantSettingsSnapshot? _current;
 
-        public TenantSettings(AppDbContext db, IMemoryCache cache)
+        private readonly ISecretProtector _protector;
+
+        public TenantSettings(AppDbContext db, IMemoryCache cache, ISecretProtector protector)
         {
             _db = db;
             _cache = cache;
+            _protector = protector;
         }
 
         private int? TenantId => _db.CurrentTenantId is > 0 ? _db.CurrentTenantId : null;
@@ -122,7 +125,7 @@ namespace LoqaHR.Services.Settings
                 e.AbsoluteExpirationRelativeToNow = CacheFor;
                 var rows = _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
                     .Where(s => s.TenantId == tenantId).Select(s => new { s.Key, s.Value }).ToList();
-                return Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)));
+                return Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)), _protector);
             })!;
 
         public async Task<TenantSettingsSnapshot> ForAsync(int tenantId)
@@ -130,19 +133,19 @@ namespace LoqaHR.Services.Settings
             if (_cache.TryGetValue(CacheKey(tenantId), out TenantSettingsSnapshot? hit) && hit != null) return hit;
             var rows = await _db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
                 .Where(s => s.TenantId == tenantId).Select(s => new { s.Key, s.Value }).ToListAsync();
-            var snap = Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)));
+            var snap = Snapshot(tenantId, rows.Select(r => (r.Key, r.Value)), _protector);
             _cache.Set(CacheKey(tenantId), snap, CacheFor);
             return snap;
         }
 
         /// <summary>Only catalog keys count (other rows of the table, e.g. CurrencySymbol, are not settings of this kind).</summary>
-        private static TenantSettingsSnapshot Snapshot(int tenantId, IEnumerable<(string Key, string? Value)> rows)
+        private static TenantSettingsSnapshot Snapshot(int tenantId, IEnumerable<(string Key, string? Value)> rows, ISecretProtector protector)
         {
             var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, value) in rows)
             {
                 var def = TenantSettingsCatalog.Find(key);
-                if (def != null) values[def.Key] = value;
+                if (def != null) values[def.Key] = def.IsSecret ? protector.Unprotect(value) : value;
             }
             return new TenantSettingsSnapshot(tenantId, values);
         }
@@ -222,13 +225,15 @@ namespace LoqaHR.Services.Settings
                     continue;
                 }
                 var row = existing.FirstOrDefault();
+                var stored = TenantSettingsCatalog.Find(key)?.IsSecret == true ? _protector.Protect(value) : value;   // secrets are encrypted at rest
                 if (row == null)
                 {
-                    _db.ApplicationSettings.Add(new ApplicationSetting { Key = key, Value = value, TenantId = tenant, CreatedBy = userId, CreatedAt = now });
+                    _db.ApplicationSettings.Add(new ApplicationSetting { Key = key, Value = stored, TenantId = tenant, CreatedBy = userId, CreatedAt = now });
                 }
                 else
                 {
-                    if (row.Value != value) { row.Value = value; row.UpdatedBy = userId; row.UpdatedAt = now; }
+                    var same = stored == row.Value || (stored != value && _protector.Unprotect(row.Value) == value);
+                    if (!same) { row.Value = stored; row.UpdatedBy = userId; row.UpdatedAt = now; }
                     _db.ApplicationSettings.RemoveRange(existing.Skip(1));   // duplicates of older versions
                 }
             }
@@ -247,7 +252,9 @@ namespace LoqaHR.Services.Settings
             var given = Encoding.UTF8.GetBytes(value.Trim());
             foreach (var r in rows)
             {
-                var expected = Encoding.UTF8.GetBytes(r.Value!);
+                var plain = _protector.Unprotect(r.Value);
+                if (string.IsNullOrEmpty(plain)) continue;
+                var expected = Encoding.UTF8.GetBytes(plain);
                 if (given.Length == expected.Length && CryptographicOperations.FixedTimeEquals(given, expected)) return (int?)r.TenantId;
             }
             return null;

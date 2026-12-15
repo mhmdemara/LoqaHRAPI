@@ -221,7 +221,7 @@ namespace LoqaHR.Services.Reports
                 Fields = new()
                 {
                     new("applicationNumber", FieldType.Text), new("candidate", FieldType.Text), new("opening", FieldType.Text), new("department", FieldType.Text),
-                    new("source", FieldType.Text), new("stage", FieldType.Text), new("appliedAt", FieldType.Date), new("stageChangedAt", FieldType.Date),
+                    new("source", FieldType.Enum, Enum.GetNames<LoqaHR.Access.Enum.CandidateSource>()), new("stage", FieldType.Enum, Enum.GetNames<LoqaHR.Access.Enum.ApplicationStage>()), new("appliedAt", FieldType.Date), new("stageChangedAt", FieldType.Date),
                 },
                 DateField = "appliedAt",
                 Load = async (w, from, to) =>

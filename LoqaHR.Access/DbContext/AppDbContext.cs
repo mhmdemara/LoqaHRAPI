@@ -287,6 +287,9 @@ namespace LoqaHR.Access.DbContext
         // reports
         public DbSet<ReportDefinitionModel> ReportDefinitions { get; set; }
         public DbSet<BiFeedKeyModel> BiFeedKeys { get; set; }
+        public DbSet<AiScreeningModel> AiScreenings { get; set; }
+        public DbSet<AiOutputModel> AiOutputs { get; set; }
+        public DbSet<AiUsageModel> AiUsage { get; set; }
         public DbSet<EmployeeActionRequestModel> EmployeeActions { get; set; }
         public DbSet<ExitInterviewModel> ExitInterviews { get; set; }
         public DbSet<HandoverTaskModel> HandoverTasks { get; set; }
@@ -1167,6 +1170,15 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<BiFeedKeyModel>().HasQueryFilter(x => x.TenantId == tenantId);
             builder.Entity<ReportDefinitionModel>().HasIndex(x => new { x.TenantId, x.OwnerId });
             builder.Entity<BiFeedKeyModel>().HasIndex(x => x.KeyHash).IsUnique();
+            // phase 3: AI recruitment assistant
+            builder.Entity<AiScreeningModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AiOutputModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AiUsageModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AiScreeningModel>().HasOne(x => x.Application).WithMany().HasForeignKey(x => x.ApplicationId);
+            builder.Entity<AiScreeningModel>().HasIndex(x => new { x.TenantId, x.JobOpeningId });
+            builder.Entity<AiScreeningModel>().HasIndex(x => x.ApplicationId);
+            builder.Entity<AiOutputModel>().HasIndex(x => new { x.TenantId, x.Feature, x.ApplicationId });
+            builder.Entity<AiUsageModel>().HasIndex(x => new { x.TenantId, x.CreatedAt });
 
             // ---- Background jobs (platform level: no company filter)
             builder.ConfigureBackgroundJobs();
