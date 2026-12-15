@@ -219,69 +219,51 @@ namespace LoqaHR.Services.Clearance
             }
         }
 
+        /// <summary>
+        /// Preview of a clearance (end-of-service) request with its approval steps and the resignation it belongs to.
+        /// userId = 0: no owner check (HR / admin, checked by the controller).
+        /// </summary>
         public async Task<ResponseDTO> GetRequestById(int RequestID, int userId = 0)
         {
             try
             {
-
-                var requests = await _context.MZYClearance
-                                     .Where(x => x.Id == RequestID)
-                                     .Include(x => x.User)
-                                     .Select(x => new
-                                     {
-                                         rec = x,
-                                         Workflow = _context.WorkflowInstances
-                                             .Where(w => w.TargetEntity == WorkFlowTypeName.ClearanceRequests && w.TargetEntityId == x.Id)
-                                             .Select(w => new
-                                             {
-                                                 Instance = w,
-                                                 Steps = w.Steps.ToList()
-                                             })
-                                             .FirstOrDefault()
-                                     })
-                                     .FirstOrDefaultAsync();
-
-
-                if (requests == null)
+                var rec = await _context.MZYClearance.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == RequestID);
+                if (rec == null)
                     return ResponseDTO.Error("Can not found this Record!!!");
+                if (userId != 0 && rec.UserId != userId)
+                    return ResponseDTO.Error("You can not see this Record!!!");
 
-                if (userId != 0)
-                {
-                    if (requests.rec.UserId != userId)
-                        return ResponseDTO.Error("You can not see this Record!!!");
-                }
+                var steps = await WorkflowStepsReader.ForEntityAsync(_context, WorkFlowTypeName.ClearanceRequests, rec.Id);
 
-                var steps = requests.Workflow?.Steps
-                         .Select(s => new StepsDto
-                         {
-                             Id = s.StepId,
-
-                             AssignedToUserId = s.AssignedToUserId,
-                             AssignedToUserName = s.AssignedToUserId == null ? "" : _authentication.GetUserNameById(s.AssignedToUserId.Value),
-                             RequesterUserId = s.RequesterUserId,
-                             RequesterUserName = _authentication.GetUserNameById(s.RequesterUserId),
-                             Comment = s.Comment,
-                             ActionDate = s.ActionDate,
-                             Status = s.Status
-                         }).ToList();
+                // the end-of-service (resignation) request: the code stored on the clearance, else the employee's latest one
+                var resignationQuery = _context.ResignationRequest.Include(r => r.ResignationType).Where(r => r.UserId == rec.UserId);
+                var resignation = int.TryParse(rec.EOSTransCodeId, out var rid)
+                    ? await resignationQuery.FirstOrDefaultAsync(r => r.Id == rid)
+                    : null;
+                resignation ??= await resignationQuery.OrderByDescending(r => r.Id).FirstOrDefaultAsync();
+                var department = string.IsNullOrEmpty(rec.User?.DepartmentCode) ? null
+                    : await _context.Departments.Where(d => d.Code == rec.User.DepartmentCode).Select(d => d.Name).FirstOrDefaultAsync();
 
                 var results = new FirstClearanceDto
                 {
-                    Id = requests.rec.Id,
-                    EmployeeID = requests.rec.UserId,
-                    TransDate = requests.rec.TransDate.ToString("yyyy-MM-dd"),
-                    CodeId = requests.rec.CodeId,
-                    WorkerName = requests.rec.User.EmplyeeName,
-                    WorkerCodeID = requests.rec.User.UniqueId,
-                    Notes = requests.rec.Notes,
-                    EOSTransCodeId = requests.rec.EOSTransCodeId,
-                    WorkflowState = requests.rec.WorkflowState.ToString(),
-                    CreatedOn = requests.rec.CreatedAt.ToString("yyyy-MM-dd HH:mm"),
-                    ApprovedBy = requests.rec.ApprovedBy.ToString(),
-                    ApprovedOn = requests.rec.ApprovedOn != null ? requests.rec.ApprovedOn.Value.ToString("yyyy-MM-dd") : "-",
-
-                    // Additional fields
-                    Steps = steps?.ToList()
+                    Id = rec.Id,
+                    EmployeeID = rec.UserId,
+                    TransDate = rec.TransDate.ToString("yyyy-MM-dd"),
+                    CodeId = rec.CodeId,
+                    WorkerName = rec.User?.EmplyeeName,
+                    WorkerCodeID = rec.User?.UniqueId,
+                    Notes = rec.Notes,
+                    EOSTransCodeId = rec.EOSTransCodeId,
+                    WorkflowState = rec.WorkflowState.ToString(),
+                    CreatedOn = rec.CreatedAt.ToString("yyyy-MM-dd HH:mm"),
+                    ApprovedBy = rec.ApprovedBy.ToString(),
+                    ApprovedOn = rec.ApprovedOn != null ? rec.ApprovedOn.Value.ToString("yyyy-MM-dd") : "-",
+                    Steps = steps,
+                    ResignationId = resignation?.Id,
+                    ResignationType = resignation?.ResignationType?.Name,
+                    LastWorkingDate = resignation?.LastWorkingDate.ToString("yyyy-MM-dd"),
+                    ResignationStatus = resignation?.Status.ToString(),
+                    DepartmentName = department ?? rec.User?.DepartmentCode,
                 };
 
                 return ResponseDTO.Succeeded("Done", results);

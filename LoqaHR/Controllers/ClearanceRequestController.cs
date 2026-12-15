@@ -45,7 +45,9 @@ namespace LoqaHRAPI.Controllers
         [HttpGet(APIRoutes.Clearance.GetRequestById)]
         public async Task<IActionResult> GetByID(int Id)
         {
-            var userId = HttpContext.GetUserId();
+            // HR / admin preview any clearance; an employee only his own
+            var isHr = User.IsInRole("admin") || User.IsInRole("hr") || User.IsInRole("superadmin");
+            var userId = isHr ? 0 : HttpContext.GetUserId();
             var result = await _interFace.GetRequestById(Id, userId);
             return Ok(result);
         }

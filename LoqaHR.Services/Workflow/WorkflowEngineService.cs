@@ -336,6 +336,80 @@ public class WorkflowEngineService : IWorkflowEngineService
 		return null;
 	}
 
+	public async Task<List<LoqaHR.Dtos.Leave.StepsDto>> ExpectedStepsAsync(int workflowInstanceId)
+	{
+		var result = new List<LoqaHR.Dtos.Leave.StepsDto>();
+		var instance = await _db.WorkflowInstances.AsNoTracking().FirstOrDefaultAsync(w => w.Id == workflowInstanceId);
+		if (instance == null || (instance.Status != WorkflowState.PendingApproval && instance.Status != WorkflowState.Submitted)) return result;
+
+		var created = await _db.WorkflowStepInstances.AsNoTracking().Where(s => s.WorkflowInstanceId == instance.Id)
+			.Select(s => new { Order = s.Step.StepOrder, s.Status, s.ActionByUserId, s.AssignedToUserId, s.RequesterUserId, Final = s.Step.IsFinalStep })
+			.ToListAsync();
+		if (created.Count == 0) return result;
+		if (created.Any(c => c.Final && c.Status != WorkflowState.Skipped && c.Status != WorkflowState.Rejected)) return result;   // the final step is already reached
+		var afterOrder = created.Max(c => c.Order);
+		var requesterId = created[0].RequesterUserId;
+
+		// approvers who already approved, or will have approved when the waiting step is done
+		var approvedBy = new HashSet<int>(created.Where(c => c.Status == WorkflowState.Approved || c.Status == WorkflowState.PendingApproval)
+			.Select(c => c.ActionByUserId ?? c.AssignedToUserId).Where(i => i.HasValue).Select(i => i!.Value));
+
+		var steps = await _db.WorkflowSteps.AsNoTracking()
+			.Where(s => s.WorkflowTypeId == instance.WorkflowTypeId && s.Version == instance.WorkflowVersion && s.StepOrder > afterOrder)
+			.OrderBy(s => s.StepOrder).ToListAsync();
+		if (steps.Count == 0) return result;
+
+		var ctx = await BuildContextAsync(instance, requesterId, null);
+		var names = new Dictionary<int, string>();
+		foreach (var step in steps)
+		{
+			if (!string.IsNullOrWhiteSpace(step.Condition))
+			{
+				bool applies;
+				try { applies = WorkflowConditionEvaluator.Evaluate(step.Condition, ctx.Values); }
+				catch (WorkflowConditionException) { applies = true; }
+				if (!applies)
+				{
+					if (step.IsFinalStep) break;
+					continue;
+				}
+			}
+			var (userId, role, skip) = await ResolveApproverAsync(step, ctx);
+			if (skip == null && userId.HasValue && approvedBy.Contains(userId.Value)) skip = "same approver";
+			if (skip != null)
+			{
+				if (step.IsFinalStep) break;
+				continue;
+			}
+			if (userId.HasValue) approvedBy.Add(userId.Value);
+			string name = role ?? FallbackRole;
+			if (userId.HasValue)
+			{
+				if (!names.TryGetValue(userId.Value, out var n))
+				{
+					n = await _db.Users.IgnoreQueryFilters().Where(u => u.Id == userId.Value)
+						.Select(u => (u.FirstName + " " + (u.LastName ?? "")).Trim()).FirstOrDefaultAsync() ?? "";
+					names[userId.Value] = n;
+				}
+				name = n;
+			}
+			result.Add(new LoqaHR.Dtos.Leave.StepsDto
+			{
+				Id = 0,
+				StepOrder = step.StepOrder,
+				AssignedToUserId = userId,
+				AssignedToUserName = name,
+				RequesterUserId = requesterId,
+				RequesterUserName = "",
+				Status = WorkflowState.Submitted,
+				IsExpected = true,
+				ApproverKind = step.SpecificUserId.HasValue ? "User" : !string.IsNullOrWhiteSpace(step.Role) ? "Role" : $"Manager{(step.ManagerLevel is >= 1 and <= 3 ? step.ManagerLevel.Value : 1)}",
+			});
+			if (step.IsFinalStep) break;
+		}
+		return result;
+	}
+
 	/// <summary>Returns (user, role, skipReason). Exactly one of user / role is set when skipReason is null.</summary>
 	private async Task<(int? userId, string? role, string? skipReason)> ResolveApproverAsync(WorkflowStep step, RunContext ctx)
 	{
@@ -481,6 +555,83 @@ public class WorkflowEngineService : IWorkflowEngineService
 			WorkflowActorKind.Override => step.AssignedToUserId,
 			_ => null
 		};
+	}
+
+	public async Task<ResponseDTO> ReassignStepsAsync(IReadOnlyCollection<int> stepInstanceIds, int newAssigneeUserId, string? reason, int byUserId)
+	{
+		var ids = stepInstanceIds.Distinct().ToList();
+		if (ids.Count == 0) return ResponseDTO.Error("Choose the approval steps to reassign");
+		if (ids.Count > 200) return ResponseDTO.Error("Reassign 200 steps at most at once");
+
+		var byRoles = await WorkflowAccess.GetUserRolesAsync(_db, byUserId);
+		if (!byRoles.Any(r => WorkflowAccess.OverrideRoles.Contains(r, StringComparer.OrdinalIgnoreCase)))
+			return ResponseDTO.Error("Only HR can reassign approvals");
+
+		var assignee = await _db.Users.AsNoTracking().Where(u => u.Id == newAssigneeUserId)
+			.Select(u => new { u.Id, u.Status, Name = (u.FirstName + " " + (u.LastName ?? "")).Trim() }).FirstOrDefaultAsync();
+		if (assignee == null) return ResponseDTO.Error("The new approver was not found");
+		if (assignee.Status != UserStatus.Active) return ResponseDTO.Error("The new approver is not an active user");
+
+		var steps = await _db.WorkflowStepInstances
+			.Include(s => s.WorkflowInstance)
+			.Include(s => s.Step)
+			.Where(s => ids.Contains(s.Id))
+			.ToListAsync();
+		if (steps.Count != ids.Count) return ResponseDTO.Error("Approval step not found");
+
+		var errors = new List<string>();
+		foreach (var s in steps)
+		{
+			if (s.Status != WorkflowState.PendingApproval || (s.WorkflowInstance.Status != WorkflowState.PendingApproval && s.WorkflowInstance.Status != WorkflowState.Submitted))
+				errors.Add($"Step {s.Id}: no longer waiting for approval");
+			else if (s.RequesterUserId == newAssigneeUserId)
+				errors.Add($"Step {s.Id}: the requester can not approve his own request");
+			else if (s.AssignedToUserId == newAssigneeUserId && string.IsNullOrEmpty(s.AssignedRole))
+				errors.Add($"Step {s.Id}: already assigned to this approver");
+		}
+		if (errors.Count > 0) return ResponseDTO.ErrorData(string.Join(" | ", errors), errors);
+
+		var oldIds = steps.Where(s => s.AssignedToUserId.HasValue).Select(s => s.AssignedToUserId!.Value)
+			.Concat(steps.Select(s => s.RequesterUserId)).Append(byUserId).Distinct().ToList();
+		var names = await _db.Users.AsNoTracking().Where(u => oldIds.Contains(u.Id))
+			.ToDictionaryAsync(u => u.Id, u => (u.FirstName + " " + (u.LastName ?? "")).Trim());
+		string NameOf(int? id) => id.HasValue && names.TryGetValue(id.Value, out var n) ? n : "";
+
+		var now = DateTime.UtcNow;
+		var why = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+		var previousOwners = new List<(int UserId, string Request, string Requester)>();
+		foreach (var s in steps)
+		{
+			var from = s.AssignedToUserId.HasValue ? NameOf(s.AssignedToUserId) : (s.AssignedRole ?? FallbackRole);
+			if (s.AssignedToUserId.HasValue && s.AssignedToUserId != newAssigneeUserId)
+				previousOwners.Add((s.AssignedToUserId.Value, WorkflowEntityRegistry.DisplayName(s.WorkflowInstance.TargetEntity), NameOf(s.RequesterUserId)));
+			s.EscalatedFromUserId = s.AssignedToUserId;
+			s.AssignedToUserId = newAssigneeUserId;
+			s.AssignedRole = null;                              // a role step becomes a personal step
+			s.EscalatedAt = null;
+			s.DueAt = s.Step != null ? DueAt(s.Step, now) : null; // fresh time limit for the new approver
+			s.UpdatedBy = byUserId;
+			s.UpdatedAt = now;
+			s.Comment = Trim300($"Reassigned by {NameOf(byUserId)} from {from}" + (why == null ? "" : ": " + why));
+		}
+		await _db.SaveChangesAsync();   // the audit trail keeps the old and new approver of each step
+
+		// notify the new approver (one message per request) and the previous ones
+		foreach (var g in steps.GroupBy(s => s.WorkflowInstanceId))
+		{
+			var s = g.First();
+			var display = WorkflowEntityRegistry.DisplayName(s.WorkflowInstance.TargetEntity);
+			await SafePush(newAssigneeUserId, $"{display} from {NameOf(s.RequesterUserId)} was reassigned to you and is waiting for your approval.");
+			if (_emails != null)
+			{
+				try { await _emails.ApprovalNeededAsync(new[] { newAssigneeUserId }, display, NameOf(s.RequesterUserId)); }
+				catch (Exception ex) { _logger?.LogWarning(ex, "Reassign e-mail failed"); }
+			}
+		}
+		foreach (var p in previousOwners.Distinct())
+			await SafePush(p.UserId, $"{p.Request} from {p.Requester} was reassigned to {assignee.Name}.");
+
+		return ResponseDTO.Succeeded("Reassigned", steps.Count);
 	}
 
 	private async Task NotifyAssigneesAsync(WorkflowStepInstance? pending, WorkflowInstance instance, RunContext ctx)

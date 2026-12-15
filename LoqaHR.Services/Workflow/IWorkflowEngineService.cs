@@ -21,4 +21,16 @@ public interface IWorkflowEngineService
 	/// Pending steps become Canceled, the instance Canceled and the request gets RequestStatus.Cancelled.
 	/// </summary>
 	Task<ResponseDTO> CancelWorkflowAsync(string entityName, int entityId, int userId, string? reason);
+
+	/// <summary>
+	/// NEW: HR / admin moves pending steps to another active approver (e.g. the approver is away or left).
+	/// The step keeps its place in the workflow, gets a new time limit, and the new approver is notified.
+	/// </summary>
+	Task<ResponseDTO> ReassignStepsAsync(IReadOnlyCollection<int> stepInstanceIds, int newAssigneeUserId, string? reason, int byUserId);
+
+	/// <summary>
+	/// NEW: the steps the workflow is expected to create after the current one (read only, nothing is saved):
+	/// conditions evaluated on today's data, approvers resolved as the engine would, steps without an approver left out.
+	/// </summary>
+	Task<List<LoqaHR.Dtos.Leave.StepsDto>> ExpectedStepsAsync(int workflowInstanceId);
 }

@@ -173,6 +173,35 @@ public class ApprovalService : IApprovalService
 		return await _workflowEngine.RejectWorkflow(model, userId);
 	}
 
+	public async Task<ResponseDTO> RequestStepsAsync(string targetEntity, int entityId, int userId)
+	{
+		var instance = await _db.WorkflowInstances.AsNoTracking()
+			.Where(w => w.TargetEntity == targetEntity && w.TargetEntityId == entityId)
+			.OrderByDescending(w => w.Id).FirstOrDefaultAsync();
+		if (instance == null)
+			return ResponseDTO.Succeeded("Done", new RequestStepsDto { TargetEntity = targetEntity, EntityId = entityId, Status = "None" });
+
+		var roles = await WorkflowAccess.GetUserRolesAsync(_db, userId);
+		var isHr = roles.Any(r => WorkflowAccess.OverrideRoles.Contains(r, StringComparer.OrdinalIgnoreCase));
+		if (!isHr)
+		{
+			var involved = await _db.WorkflowStepInstances.AnyAsync(s => s.WorkflowInstanceId == instance.Id &&
+				(s.RequesterUserId == userId || s.AssignedToUserId == userId || s.ActionByUserId == userId || s.OnBehalfOfUserId == userId
+				 || (s.AssignedRole != null && roles.Contains(s.AssignedRole))));
+			if (!involved) return ResponseDTO.Error("You can not see this request");
+		}
+
+		var steps = await WorkflowStepsReader.ForInstanceAsync(_db, instance.Id);
+		foreach (var e in await _workflowEngine.ExpectedStepsAsync(instance.Id)) steps.Add(e);
+		return ResponseDTO.Succeeded("Done", new RequestStepsDto
+		{
+			TargetEntity = targetEntity, EntityId = entityId, Status = instance.Status.ToString(), Steps = steps,
+		});
+	}
+
+	public Task<ResponseDTO> ReassignStepsAsync(ReassignStepsDto model, int userId) =>
+		_workflowEngine.ReassignStepsAsync(model.StepInstanceIds, model.NewAssigneeUserId, model.Reason, userId);
+
 	// =============================================================== request details
 
 	private async Task<RequestDataDTO> GetRequestDataAsync(string requestType, int requestId, int workflowInstanceId)
@@ -314,38 +343,7 @@ public class ApprovalService : IApprovalService
 		};
 	}
 
-	private async Task<List<StepsDto?>> StepsAsync(int workflowInstanceId)
-	{
-		var rows = await _db.WorkflowStepInstances
-			.Where(s => s.WorkflowInstanceId == workflowInstanceId)
-			.OrderBy(s => s.Id)
-			.Select(s => new
-			{
-				s.Id, s.AssignedToUserId, s.AssignedRole, s.RequesterUserId, s.Comment, s.ActionDate, s.Status,
-				s.ActionByUserId, s.OnBehalfOfUserId, StepOrder = (int?)s.Step.StepOrder
-			})
-			.ToListAsync();
-
-		var names = await NamesAsync(rows.SelectMany(r => new[] { r.AssignedToUserId, (int?)r.RequesterUserId, r.ActionByUserId, r.OnBehalfOfUserId })
-			.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList());
-
-		return rows.Select(s => (StepsDto?)new StepsDto
-		{
-			Id = s.Id,
-			StepOrder = s.StepOrder,
-			AssignedToUserId = s.AssignedToUserId,
-			AssignedToUserName = s.Status == WorkflowState.Skipped
-				? "Skipped"
-				: s.AssignedToUserId.HasValue ? Name(names, s.AssignedToUserId.Value) : (s.AssignedRole ?? "HR"),
-			RequesterUserId = s.RequesterUserId,
-			RequesterUserName = Name(names, s.RequesterUserId),
-			Comment = s.Comment,
-			ActionDate = s.ActionDate,
-			Status = s.Status,
-			ActionByUserName = s.ActionByUserId.HasValue ? Name(names, s.ActionByUserId.Value) : null,
-			OnBehalfOfUserName = s.OnBehalfOfUserId.HasValue ? Name(names, s.OnBehalfOfUserId.Value) : null
-		}).ToList();
-	}
+	private Task<List<StepsDto?>> StepsAsync(int workflowInstanceId) => WorkflowStepsReader.ForInstanceAsync(_db, workflowInstanceId);
 
 	private async Task<Dictionary<int, string>> NamesAsync(List<int> ids)
 	{

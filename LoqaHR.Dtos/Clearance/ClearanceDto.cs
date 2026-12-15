@@ -33,6 +33,14 @@ namespace LoqaHR.Dtos.Clearance
     public class FirstClearanceDto :ClearanceDto
     {
     public List<StepsDto?> Steps { get; set; }
+
+    // ------------- the end-of-service (resignation) request the clearance belongs to -------------
+    public int? ResignationId { get; set; }
+    public string? ResignationType { get; set; }
+    public string? LastWorkingDate { get; set; }
+    public string? ResignationStatus { get; set; }
+    public string? JobTitle { get; set; }
+    public string? DepartmentName { get; set; }
 }
     public class CreateClearanceRequest
     {
