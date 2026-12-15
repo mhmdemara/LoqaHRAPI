@@ -27,4 +27,19 @@ public class StepsDto
 
     /// <summary>Approver the step was taken from (HR reassignment or time-limit escalation).</summary>
     public string? ReassignedFromUserName { get; set; }
+
+    /// <summary>Not reached yet: the approver the workflow is expected to ask next (may change if the data or the managers change).</summary>
+    public bool IsExpected { get; set; }
+
+    /// <summary>How the expected approver was found: Manager1..3, Role, User.</summary>
+    public string? ApproverKind { get; set; }
+}
+
+/// <summary>All approval steps of a request: done, waiting and expected.</summary>
+public class RequestStepsDto
+{
+    public string TargetEntity { get; set; } = string.Empty;
+    public int EntityId { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public List<StepsDto?> Steps { get; set; } = new();
 }

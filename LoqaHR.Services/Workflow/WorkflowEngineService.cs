@@ -336,6 +336,80 @@ public class WorkflowEngineService : IWorkflowEngineService
 		return null;
 	}
 
+	public async Task<List<LoqaHR.Dtos.Leave.StepsDto>> ExpectedStepsAsync(int workflowInstanceId)
+	{
+		var result = new List<LoqaHR.Dtos.Leave.StepsDto>();
+		var instance = await _db.WorkflowInstances.AsNoTracking().FirstOrDefaultAsync(w => w.Id == workflowInstanceId);
+		if (instance == null || (instance.Status != WorkflowState.PendingApproval && instance.Status != WorkflowState.Submitted)) return result;
+
+		var created = await _db.WorkflowStepInstances.AsNoTracking().Where(s => s.WorkflowInstanceId == instance.Id)
+			.Select(s => new { Order = s.Step.StepOrder, s.Status, s.ActionByUserId, s.AssignedToUserId, s.RequesterUserId, Final = s.Step.IsFinalStep })
+			.ToListAsync();
+		if (created.Count == 0) return result;
+		if (created.Any(c => c.Final && c.Status != WorkflowState.Skipped && c.Status != WorkflowState.Rejected)) return result;   // the final step is already reached
+		var afterOrder = created.Max(c => c.Order);
+		var requesterId = created[0].RequesterUserId;
+
+		// approvers who already approved, or will have approved when the waiting step is done
+		var approvedBy = new HashSet<int>(created.Where(c => c.Status == WorkflowState.Approved || c.Status == WorkflowState.PendingApproval)
+			.Select(c => c.ActionByUserId ?? c.AssignedToUserId).Where(i => i.HasValue).Select(i => i!.Value));
+
+		var steps = await _db.WorkflowSteps.AsNoTracking()
+			.Where(s => s.WorkflowTypeId == instance.WorkflowTypeId && s.Version == instance.WorkflowVersion && s.StepOrder > afterOrder)
+			.OrderBy(s => s.StepOrder).ToListAsync();
+		if (steps.Count == 0) return result;
+
+		var ctx = await BuildContextAsync(instance, requesterId, null);
+		var names = new Dictionary<int, string>();
+		foreach (var step in steps)
+		{
+			if (!string.IsNullOrWhiteSpace(step.Condition))
+			{
+				bool applies;
+				try { applies = WorkflowConditionEvaluator.Evaluate(step.Condition, ctx.Values); }
+				catch (WorkflowConditionException) { applies = true; }
+				if (!applies)
+				{
+					if (step.IsFinalStep) break;
+					continue;
+				}
+			}
+			var (userId, role, skip) = await ResolveApproverAsync(step, ctx);
+			if (skip == null && userId.HasValue && approvedBy.Contains(userId.Value)) skip = "same approver";
+			if (skip != null)
+			{
+				if (step.IsFinalStep) break;
+				continue;
+			}
+			if (userId.HasValue) approvedBy.Add(userId.Value);
+			string name = role ?? FallbackRole;
+			if (userId.HasValue)
+			{
+				if (!names.TryGetValue(userId.Value, out var n))
+				{
+					n = await _db.Users.IgnoreQueryFilters().Where(u => u.Id == userId.Value)
+						.Select(u => (u.FirstName + " " + (u.LastName ?? "")).Trim()).FirstOrDefaultAsync() ?? "";
+					names[userId.Value] = n;
+				}
+				name = n;
+			}
+			result.Add(new LoqaHR.Dtos.Leave.StepsDto
+			{
+				Id = 0,
+				StepOrder = step.StepOrder,
+				AssignedToUserId = userId,
+				AssignedToUserName = name,
+				RequesterUserId = requesterId,
+				RequesterUserName = "",
+				Status = WorkflowState.Submitted,
+				IsExpected = true,
+				ApproverKind = step.SpecificUserId.HasValue ? "User" : !string.IsNullOrWhiteSpace(step.Role) ? "Role" : $"Manager{(step.ManagerLevel is >= 1 and <= 3 ? step.ManagerLevel.Value : 1)}",
+			});
+			if (step.IsFinalStep) break;
+		}
+		return result;
+	}
+
 	/// <summary>Returns (user, role, skipReason). Exactly one of user / role is set when skipReason is null.</summary>
 	private async Task<(int? userId, string? role, string? skipReason)> ResolveApproverAsync(WorkflowStep step, RunContext ctx)
 	{

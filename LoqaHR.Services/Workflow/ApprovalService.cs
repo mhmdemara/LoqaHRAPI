@@ -173,6 +173,32 @@ public class ApprovalService : IApprovalService
 		return await _workflowEngine.RejectWorkflow(model, userId);
 	}
 
+	public async Task<ResponseDTO> RequestStepsAsync(string targetEntity, int entityId, int userId)
+	{
+		var instance = await _db.WorkflowInstances.AsNoTracking()
+			.Where(w => w.TargetEntity == targetEntity && w.TargetEntityId == entityId)
+			.OrderByDescending(w => w.Id).FirstOrDefaultAsync();
+		if (instance == null)
+			return ResponseDTO.Succeeded("Done", new RequestStepsDto { TargetEntity = targetEntity, EntityId = entityId, Status = "None" });
+
+		var roles = await WorkflowAccess.GetUserRolesAsync(_db, userId);
+		var isHr = roles.Any(r => WorkflowAccess.OverrideRoles.Contains(r, StringComparer.OrdinalIgnoreCase));
+		if (!isHr)
+		{
+			var involved = await _db.WorkflowStepInstances.AnyAsync(s => s.WorkflowInstanceId == instance.Id &&
+				(s.RequesterUserId == userId || s.AssignedToUserId == userId || s.ActionByUserId == userId || s.OnBehalfOfUserId == userId
+				 || (s.AssignedRole != null && roles.Contains(s.AssignedRole))));
+			if (!involved) return ResponseDTO.Error("You can not see this request");
+		}
+
+		var steps = await WorkflowStepsReader.ForInstanceAsync(_db, instance.Id);
+		foreach (var e in await _workflowEngine.ExpectedStepsAsync(instance.Id)) steps.Add(e);
+		return ResponseDTO.Succeeded("Done", new RequestStepsDto
+		{
+			TargetEntity = targetEntity, EntityId = entityId, Status = instance.Status.ToString(), Steps = steps,
+		});
+	}
+
 	public Task<ResponseDTO> ReassignStepsAsync(ReassignStepsDto model, int userId) =>
 		_workflowEngine.ReassignStepsAsync(model.StepInstanceIds, model.NewAssigneeUserId, model.Reason, userId);
 

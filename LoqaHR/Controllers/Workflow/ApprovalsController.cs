@@ -81,6 +81,14 @@ namespace LoqaHRAPI.Controllers.Workflow
         }
 
 
+        /// <summary>Done, waiting and expected approval steps of a request (?entity=ResignationRequests&amp;id=12).</summary>
+        [HttpGet(APIRoutes.WorkflowApproval.RequestSteps)]
+        public async Task<IActionResult> RequestSteps([FromQuery] string entity, [FromQuery] int id)
+        {
+            var result = await _approvalService.RequestStepsAsync(entity, id, HttpContext.GetUserId());
+            return Ok(result);
+        }
+
         /// <summary>HR / admin: move a pending approval step to another approver.</summary>
         [HttpPost(APIRoutes.WorkflowApproval.ReassignStep)]
         [Authorize(Roles = "admin,hr,superadmin")]

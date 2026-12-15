@@ -11,4 +11,7 @@ public interface IApprovalService
     Task<ResponseDTO> ApproveStepAsync(ApproveRejectDto model, int userId);
     Task<ResponseDTO> RejectStepAsync(ApproveRejectDto model, int userId);
     Task<ResponseDTO> ReassignStepsAsync(ReassignStepsDto model, int userId);
+
+    /// <summary>Done, waiting and expected approval steps of one request (requester, its approvers, HR).</summary>
+    Task<ResponseDTO> RequestStepsAsync(string targetEntity, int entityId, int userId);
 }

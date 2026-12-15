@@ -1175,6 +1175,7 @@ namespace LoqaHRAPI.Routes
             public const string RejectStep = NewBase + "rejectStep";
             public const string ReassignStep = NewBase + "reassignStep";
             public const string ReassignSteps = NewBase + "reassignSteps";
+            public const string RequestSteps = NewBase + "requestSteps";
 
         }
 
