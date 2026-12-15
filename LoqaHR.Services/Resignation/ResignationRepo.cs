@@ -194,19 +194,8 @@ namespace LoqaHR.Services.Resignation
                         return ResponseDTO.Error("You can not see this Record!!!");
                 }*/
 
-                var steps = requests.Workflow?.Steps
-                         .Select(s => new StepsDto
-                         {
-                             Id = s.StepId,
-
-                             AssignedToUserId = s.AssignedToUserId,
-                             AssignedToUserName = s.AssignedToUserId == null ? (s.AssignedRole ?? "HR") : _authentication.GetUserNameById(s.AssignedToUserId.Value),
-                             RequesterUserId = s.RequesterUserId,
-                             RequesterUserName = _authentication.GetUserNameById(s.RequesterUserId),
-                             Comment = s.Comment,
-                             ActionDate = s.ActionDate,
-                             Status = s.Status
-                         }).ToList();
+                // shared reader: role names, who acted, delegate, reassigned-from
+                var steps = await WorkflowStepsReader.ForEntityAsync(_context, WorkFlowTypeName.ResignationRequests, requests.rec.Id);
 
                 var results = new FirstResignationRequestDto
                 {
