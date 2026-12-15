@@ -173,6 +173,9 @@ public class ApprovalService : IApprovalService
 		return await _workflowEngine.RejectWorkflow(model, userId);
 	}
 
+	public Task<ResponseDTO> ReassignStepsAsync(ReassignStepsDto model, int userId) =>
+		_workflowEngine.ReassignStepsAsync(model.StepInstanceIds, model.NewAssigneeUserId, model.Reason, userId);
+
 	// =============================================================== request details
 
 	private async Task<RequestDataDTO> GetRequestDataAsync(string requestType, int requestId, int workflowInstanceId)
@@ -314,38 +317,7 @@ public class ApprovalService : IApprovalService
 		};
 	}
 
-	private async Task<List<StepsDto?>> StepsAsync(int workflowInstanceId)
-	{
-		var rows = await _db.WorkflowStepInstances
-			.Where(s => s.WorkflowInstanceId == workflowInstanceId)
-			.OrderBy(s => s.Id)
-			.Select(s => new
-			{
-				s.Id, s.AssignedToUserId, s.AssignedRole, s.RequesterUserId, s.Comment, s.ActionDate, s.Status,
-				s.ActionByUserId, s.OnBehalfOfUserId, StepOrder = (int?)s.Step.StepOrder
-			})
-			.ToListAsync();
-
-		var names = await NamesAsync(rows.SelectMany(r => new[] { r.AssignedToUserId, (int?)r.RequesterUserId, r.ActionByUserId, r.OnBehalfOfUserId })
-			.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList());
-
-		return rows.Select(s => (StepsDto?)new StepsDto
-		{
-			Id = s.Id,
-			StepOrder = s.StepOrder,
-			AssignedToUserId = s.AssignedToUserId,
-			AssignedToUserName = s.Status == WorkflowState.Skipped
-				? "Skipped"
-				: s.AssignedToUserId.HasValue ? Name(names, s.AssignedToUserId.Value) : (s.AssignedRole ?? "HR"),
-			RequesterUserId = s.RequesterUserId,
-			RequesterUserName = Name(names, s.RequesterUserId),
-			Comment = s.Comment,
-			ActionDate = s.ActionDate,
-			Status = s.Status,
-			ActionByUserName = s.ActionByUserId.HasValue ? Name(names, s.ActionByUserId.Value) : null,
-			OnBehalfOfUserName = s.OnBehalfOfUserId.HasValue ? Name(names, s.OnBehalfOfUserId.Value) : null
-		}).ToList();
-	}
+	private Task<List<StepsDto?>> StepsAsync(int workflowInstanceId) => WorkflowStepsReader.ForInstanceAsync(_db, workflowInstanceId);
 
 	private async Task<Dictionary<int, string>> NamesAsync(List<int> ids)
 	{

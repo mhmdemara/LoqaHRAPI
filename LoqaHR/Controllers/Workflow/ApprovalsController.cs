@@ -80,5 +80,26 @@ namespace LoqaHRAPI.Controllers.Workflow
             return Ok(result);
         }
 
+
+        /// <summary>HR / admin: move a pending approval step to another approver.</summary>
+        [HttpPost(APIRoutes.WorkflowApproval.ReassignStep)]
+        [Authorize(Roles = "admin,hr,superadmin")]
+        public async Task<IActionResult> ReassignStep([FromBody] ReassignStepDto model)
+        {
+            var result = await _approvalService.ReassignStepsAsync(new ReassignStepsDto
+            {
+                StepInstanceIds = new() { model.StepInstanceId }, NewAssigneeUserId = model.NewAssigneeUserId, Reason = model.Reason,
+            }, HttpContext.GetUserId());
+            return Ok(result);
+        }
+
+        /// <summary>HR / admin: move several pending steps (e.g. of an approver who left) to one approver.</summary>
+        [HttpPost(APIRoutes.WorkflowApproval.ReassignSteps)]
+        [Authorize(Roles = "admin,hr,superadmin")]
+        public async Task<IActionResult> ReassignSteps([FromBody] ReassignStepsDto model)
+        {
+            var result = await _approvalService.ReassignStepsAsync(model, HttpContext.GetUserId());
+            return Ok(result);
+        }
     }
 }

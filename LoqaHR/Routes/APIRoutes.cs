@@ -1173,6 +1173,8 @@ namespace LoqaHRAPI.Routes
             public const string GetApprovedTrans = NewBase + "getApprovedTrans";
             public const string ApproveStep = NewBase + "approveStep";
             public const string RejectStep = NewBase + "rejectStep";
+            public const string ReassignStep = NewBase + "reassignStep";
+            public const string ReassignSteps = NewBase + "reassignSteps";
 
         }
 

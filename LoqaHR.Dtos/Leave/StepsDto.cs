@@ -24,4 +24,7 @@ public class StepsDto
 
     /// <summary>Original approver when the action was done by a delegate.</summary>
     public string? OnBehalfOfUserName { get; set; }
+
+    /// <summary>Approver the step was taken from (HR reassignment or time-limit escalation).</summary>
+    public string? ReassignedFromUserName { get; set; }
 }
