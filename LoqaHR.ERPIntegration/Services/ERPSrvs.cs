@@ -3,6 +3,7 @@ using LoqaHR.ERPBasicCofig.Model;
 using LoqaHR.ERPIntegration.Interfaces;
 using LoqaHR.ERPIntegration.Model;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LoqaHR.ERPIntegration.Services
 {
@@ -206,6 +207,57 @@ namespace LoqaHR.ERPIntegration.Services
             {
                 string _msg = $"Error {ex.Message} - {ex.StackTrace}";
                 return ERPResponseDTO.Error(_msg);
+            }
+        }
+
+        public async Task<ERPPayrollTransactionResult> CreatePayrollTransaction(ERPPayrollTransactionRequest request)
+        {
+            string payload = "";
+            try
+            {
+                // Property names are the D365 data member names; "_request" is the X++ parameter name.
+                var body = new
+                {
+                    _request = new
+                    {
+                        Company = string.IsNullOrWhiteSpace(ConfigValues.DataAreaId) ? null : ConfigValues.DataAreaId,
+                        request.ExternalReference,
+                        request.TransactionType,
+                        TransDate = request.TransDate.ToString("yyyy-MM-dd'T'00:00:00"),
+                        request.Month,
+                        request.Year,
+                        request.Notes,
+                        request.Activate,
+                        Lines = request.Lines.Select(l => new { l.WorkerCode, l.Amount, l.Notes, l.Memo }),
+                    }
+                };
+                payload = JsonSerializer.Serialize(body, new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
+                var response = await api_Client.PostOperation(ERPURLModel.CreatePayrollTransaction, payload);
+
+                // Success and business failures both carry the D365 response JSON in Message; transport errors carry text.
+                var parsed = TryParsePayrollResult(response.Message);
+                if (parsed != null) return parsed;
+                return new ERPPayrollTransactionResult { IsSuccess = false, Message = response.Message };
+            }
+            catch (Exception ex)
+            {
+                return new ERPPayrollTransactionResult { IsSuccess = false, Message = $"Error {ex.Message} - Payload {payload}" };
+            }
+        }
+
+        private static ERPPayrollTransactionResult? TryParsePayrollResult(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith("{")) return null;
+            try
+            {
+                var result = JsonSerializer.Deserialize<ERPPayrollTransactionResult>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (result == null) return null;
+                result.Errors ??= new List<string>();
+                return result;
+            }
+            catch (JsonException)
+            {
+                return null;
             }
         }
 

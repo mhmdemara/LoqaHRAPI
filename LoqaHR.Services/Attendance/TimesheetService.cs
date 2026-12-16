@@ -131,6 +131,14 @@ namespace LoqaHR.Services.Attendance
             if (!isHr) return ResponseDTO.Error("Only HR can reopen a timesheet");
             if (dto == null || !ValidMonth(dto.Year, dto.Month)) return ResponseDTO.Error("Month is not valid");
             var ids = (dto.UserIds ?? new()).Distinct().ToList();
+
+            // the attendance deductions of the month were taken from these timesheets
+            var lockedByPayroll = await _db.AttendancePayrollLines.AsNoTracking()
+                .AnyAsync(l => ids.Contains(l.UserId) && l.Run!.Year == dto.Year && l.Run.Month == dto.Month
+                               && l.Run.Status != AttendancePayrollRunStatus.Draft);
+            if (lockedByPayroll)
+                return ResponseDTO.Error("The attendance payroll of this month is approved or sent. Reopen it first (possible until it is sent).");
+
             var periods = await _db.TimesheetPeriods
                 .Where(p => ids.Contains(p.UserId) && p.Year == dto.Year && p.Month == dto.Month && p.Status != RequestStatus.Pending)
                 .ToListAsync();

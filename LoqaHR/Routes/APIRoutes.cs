@@ -1054,6 +1054,26 @@ namespace LoqaHRAPI.Routes
             public const string Roster = NewBase + "roster";
         }
 
+        public partial class AttendancePayrollRoute
+        {
+            private const string NewBase = BaseAPI + "AttendancePayroll/";
+            public const string PayCodes = NewBase + "payCodes";
+            public const string SavePayCode = NewBase + "savePayCode";
+            public const string DeletePayCode = NewBase + "deletePayCode";
+            public const string Rules = NewBase + "rules";
+            public const string SaveRule = NewBase + "saveRule";
+            public const string DeleteRule = NewBase + "deleteRule";
+            public const string Runs = NewBase + "runs";
+            public const string Run = NewBase + "run";
+            public const string LineEvents = NewBase + "lineEvents";
+            public const string Generate = NewBase + "generate";
+            public const string UpdateLine = NewBase + "updateLine";
+            public const string Approve = NewBase + "approve";
+            public const string Reopen = NewBase + "reopen";
+            public const string DeleteRun = NewBase + "deleteRun";
+            public const string Send = NewBase + "send";
+        }
+
         public partial class CompanySettingsRoute
         {
             private const string NewBase = BaseAPI + "CompanySettings/";
