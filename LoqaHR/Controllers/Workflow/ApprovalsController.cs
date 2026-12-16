@@ -1,4 +1,5 @@
 ﻿using LoqaHR.Access.Enum;
+using Microsoft.Extensions.DependencyInjection;
 using LoqaHR.Dtos.ViewModels;
 using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Extensions;
@@ -15,10 +16,55 @@ namespace LoqaHRAPI.Controllers.Workflow
     public class ApprovalsController : BaseController
     {
         private readonly IApprovalService _approvalService;
+        private readonly IServiceScopeFactory _scopes;
 
-        public ApprovalsController(IApprovalService approvalService)
+        public ApprovalsController(IApprovalService approvalService, IServiceScopeFactory scopes)
         {
             _approvalService = approvalService;
+            _scopes = scopes;
+        }
+
+        /// <summary>
+        /// Approve or reject several waiting steps with one comment. Each step runs on its own (own scope and
+        /// save), with the same rights checks as a single approval; the answer lists what failed and why.
+        /// </summary>
+        [HttpPost(APIRoutes.WorkflowApproval.BulkAction)]
+        public async Task<IActionResult> BulkAction([FromBody] BulkActionDto model)
+        {
+            var ids = (model?.StepInstanceIds ?? new()).Distinct().ToList();
+            if (ids.Count == 0) return Ok(LoqaHR.Access.Dtos.ResponseDTO.Error("Choose the requests first"));
+            if (ids.Count > 100) return Ok(LoqaHR.Access.Dtos.ResponseDTO.Error("Act on 100 requests at most at once"));
+            var reject = string.Equals(model!.Action, "Reject", StringComparison.OrdinalIgnoreCase);
+            if (reject && string.IsNullOrWhiteSpace(model.Comment)) return Ok(LoqaHR.Access.Dtos.ResponseDTO.Error("A comment is required to reject"));
+
+            var userId = HttpContext.GetUserId();
+            var result = new BulkActionResultDto();
+            foreach (var id in ids)
+            {
+                using var scope = _scopes.CreateScope();
+                var service = scope.ServiceProvider.GetRequiredService<IApprovalService>();
+                var dto = new ApproveRejectDto { StepInstanceId = id, Comment = model.Comment ?? string.Empty };
+                LoqaHR.Access.Dtos.ResponseDTO r;
+                try { r = reject ? await service.RejectStepAsync(dto, userId) : await service.ApproveStepAsync(dto, userId); }
+                catch (Exception ex) { r = LoqaHR.Access.Dtos.ResponseDTO.Error(ex.Message); }
+                result.Items.Add(new BulkActionItemDto { StepInstanceId = id, Succeeded = r.IsSuccess, Message = r.IsSuccess ? null : r.Message });
+            }
+            result.Succeeded = result.Items.Count(i => i.Succeeded);
+            result.Failed = result.Items.Count - result.Succeeded;
+            return Ok(result.Succeeded > 0
+                ? LoqaHR.Access.Dtos.ResponseDTO.Succeeded("Done", result)
+                : LoqaHR.Access.Dtos.ResponseDTO.ErrorData(result.Items.FirstOrDefault()?.Message ?? "Nothing was done", result));
+        }
+
+        /// <summary>Request types, requesters and approvers in a list: scope = mine (default), all, inactive.</summary>
+        [HttpGet(APIRoutes.WorkflowApproval.FilterOptions)]
+        public async Task<IActionResult> FilterOptions([FromQuery] string? scope = "mine")
+        {
+            var userId = HttpContext.GetUserId();
+            var isHr = User.IsInRole("admin") || User.IsInRole("hr");
+            if (scope is "all" or "inactive" && !isHr) return Forbid();
+            var result = await _approvalService.FilterOptions(WorkflowState.PendingApproval, userId, scope is "all" or "inactive", scope == "inactive");
+            return Ok(result);
         }
 
         [HttpGet(APIRoutes.WorkflowApproval.PendingForApprove)]

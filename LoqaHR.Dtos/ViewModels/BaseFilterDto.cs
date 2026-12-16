@@ -47,7 +47,15 @@ namespace LoqaHR.Dtos.ViewModels
     public class ApprovalFilter : BaseFilterDto
     {
         public WorkflowState? WorkflowState { get; set; } = null;
-        
+
+        /// <summary>Request type: the workflow target entity (LeaveRequests, ResignationRequests…).</summary>
+        public string? TargetEntity { get; set; } = null;
+
+        /// <summary>Requests of this employee only.</summary>
+        public int? RequesterUserId { get; set; } = null;
+
+        /// <summary>HR lists: steps waiting for this approver only.</summary>
+        public int? AssignedToUserId { get; set; } = null;
     }
     public class ShiftFilter : BaseFilterDto
     {
