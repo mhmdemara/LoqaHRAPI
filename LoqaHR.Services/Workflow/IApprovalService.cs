@@ -14,4 +14,7 @@ public interface IApprovalService
 
     /// <summary>Done, waiting and expected approval steps of one request (requester, its approvers, HR).</summary>
     Task<ResponseDTO> RequestStepsAsync(string targetEntity, int entityId, int userId);
+
+    /// <summary>Request types, requesters and approvers present in an approvals list (for its filters).</summary>
+    Task<ResponseDTO> FilterOptions(WorkflowState state, int userId, bool isAdmin = false, bool oldEmployee = false);
 }

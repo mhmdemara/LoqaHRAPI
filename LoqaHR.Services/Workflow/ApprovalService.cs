@@ -38,14 +38,9 @@ public class ApprovalService : IApprovalService
         _detailsProviders = detailsProviders ?? Array.Empty<IWorkflowRequestDetailsProvider>();
 	}
 
-	public async Task<ResponseDTO> PendingForApprove(WorkflowState _WorkflowState, ApprovalFilter _serch, int userId, bool isAdmin = false, bool OldEmployee = false)
+	/// <summary>The steps an approvals list shows: scope (mine / all / inactive approvers) + search + type, requester and approver filters.</summary>
+	private IQueryable<WorkflowStepInstance> ScopeQuery(WorkflowState _WorkflowState, ApprovalFilter _serch, int userId, bool isAdmin, bool OldEmployee, List<string> myRoles, DateTime today)
 	{
-		_serch ??= new ApprovalFilter();
-		int pageSize = _serch.PageSize <= 0 ? 25 : _serch.PageSize;
-		int pageIndex = _serch.PageIndex <= 0 ? 1 : _serch.PageIndex;
-		var today = DateTime.Today;
-		var myRoles = await WorkflowAccess.GetUserRolesAsync(_db, userId);
-
 		IQueryable<WorkflowStepInstance> q = _db.WorkflowStepInstances.Where(s => s.Status == _WorkflowState);
 		//var isAdmin = (_context?.HttpContext?.User?.IsInRole("admin") ?? false) || (_context?.HttpContext?.User?.IsInRole("hr") ?? false);
 
@@ -81,6 +76,45 @@ public class ApprovalService : IApprovalService
 				                             || (e.RequesterUser.LastName != null && e.RequesterUser.LastName.Contains(text))))
 				|| (e.WorkflowInstance != null && e.WorkflowInstance.TargetEntity.Contains(text)));
 		}
+
+		if (!string.IsNullOrWhiteSpace(_serch.TargetEntity))
+			q = q.Where(s => s.WorkflowInstance.TargetEntity == _serch.TargetEntity);
+		if (_serch.RequesterUserId is int requester && requester > 0)
+			q = q.Where(s => s.RequesterUserId == requester);
+		if (_serch.AssignedToUserId is int approver && approver > 0)
+			q = q.Where(s => s.AssignedToUserId == approver);
+		return q;
+	}
+
+	public async Task<ResponseDTO> FilterOptions(WorkflowState state, int userId, bool isAdmin = false, bool oldEmployee = false)
+	{
+		var myRoles = await WorkflowAccess.GetUserRolesAsync(_db, userId);
+		var q = ScopeQuery(state, new ApprovalFilter(), userId, isAdmin, oldEmployee, myRoles, DateTime.Today);
+		var rows = await q.Select(s => new { s.WorkflowInstance.TargetEntity, s.RequesterUserId, s.AssignedToUserId }).ToListAsync();
+		var ids = rows.Select(r => r.RequesterUserId).Concat(rows.Where(r => r.AssignedToUserId.HasValue).Select(r => r.AssignedToUserId!.Value)).Distinct().ToList();
+		var people = await _db.Users.IgnoreQueryFilters().Where(u => ids.Contains(u.Id))
+			.Select(u => new { u.Id, Name = (u.FirstName + " " + (u.LastName ?? "")).Trim(), u.UniqueId }).ToDictionaryAsync(u => u.Id);
+		ApprovalFilterPersonDto P(int id, int count) => new()
+		{
+			Id = id, Name = people.TryGetValue(id, out var p) ? p.Name : id.ToString(), Code = people.TryGetValue(id, out var c) ? c.UniqueId : null, Count = count,
+		};
+		return ResponseDTO.Succeeded("Done", new ApprovalFilterOptionsDto
+		{
+			TargetEntities = rows.Select(r => r.TargetEntity).Distinct().OrderBy(x => x).ToList(),
+			Requesters = rows.GroupBy(r => r.RequesterUserId).Select(g => P(g.Key, g.Count())).OrderBy(p => p.Name).ToList(),
+			Approvers = rows.Where(r => r.AssignedToUserId.HasValue).GroupBy(r => r.AssignedToUserId!.Value).Select(g => P(g.Key, g.Count())).OrderBy(p => p.Name).ToList(),
+		});
+	}
+
+	public async Task<ResponseDTO> PendingForApprove(WorkflowState _WorkflowState, ApprovalFilter _serch, int userId, bool isAdmin = false, bool OldEmployee = false)
+	{
+		_serch ??= new ApprovalFilter();
+		int pageSize = _serch.PageSize <= 0 ? 25 : _serch.PageSize;
+		int pageIndex = _serch.PageIndex <= 0 ? 1 : _serch.PageIndex;
+		var today = DateTime.Today;
+		var myRoles = await WorkflowAccess.GetUserRolesAsync(_db, userId);
+
+		var q = ScopeQuery(_WorkflowState, _serch, userId, isAdmin, OldEmployee, myRoles, today);
 
 		int total = await q.CountAsync();
 
