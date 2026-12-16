@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Mvc;
 using LoqaHR.Services.EmailSender;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using IHostingEnvironment = Microsoft.AspNetCore.Hosting.IHostingEnvironment;
 using LoqaHR.Services.Employee;
 using static LoqaHRAPI.Routes.APIRoutes;
 using LoqaHR.Dtos.ViewModels;
@@ -34,7 +33,7 @@ namespace LoqaHRAPI.Controllers
         protected readonly IEmployeeService EmpSrvs;
         private readonly ITenant _tenant;
         private readonly IRestriction _restriction;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
         private class Location
         {
@@ -48,20 +47,20 @@ namespace LoqaHRAPI.Controllers
             UserManager<AppUser> userManager,
             IEmployeeService _EmpSrvs,
             ITenant tenant,
-            IRestriction restriction,
-            IHostingEnvironment hostingEnvironment, IAppEmailSender _emailSender)
+            IWebHostEnvironment webHostEnvironment,
+            IRestriction restriction, IAppEmailSender _emailSender)
         {
             _context = context;
             _userManager = userManager;
             _tenant = tenant;
             _restriction = restriction;
-            _hostingEnvironment = hostingEnvironment;
+            _webHostEnvironment = webHostEnvironment;
             emailSender = _emailSender;
             EmpSrvs = _EmpSrvs;
         }
 
         [HttpGet(APIRoutes.EmployeeRoute.GetAll)]
-        [Authorize(Roles = "admin,hr,HISAPI")]
+        [Authorize(Roles = "admin,hr,HISAPI,ITSupport")]
         public async Task<IActionResult> GetAll([FromQuery] BaseFilterDto _serch)
         {
             var _result = await EmpSrvs.GetAllEmp(_serch);
@@ -356,7 +355,7 @@ namespace LoqaHRAPI.Controllers
         private async Task<string> SaveProfilePicture(string userName, IFormFile file)
         {
             string folderName = "Upload/Profile/";
-            string webRootPath = _hostingEnvironment.WebRootPath;
+            string webRootPath = _webHostEnvironment.WebRootPath;
             string newPath = System.IO.Path.Combine(webRootPath, folderName);
             if (!Directory.Exists(newPath))
             {
@@ -470,7 +469,7 @@ namespace LoqaHRAPI.Controllers
         }
 
         [HttpPost(APIRoutes.EmployeeRoute.UpdateUserManager)]
-        [Authorize(Roles = "admin,hr")]
+        [Authorize(Roles = "admin,hr,ITSupport")]
         public async Task<IActionResult> UpdateUserManagers([FromBody] List<UpdateEmployeeManager> vm)
         {
             var userIdList = vm.Select(x => x.UserId).ToList();

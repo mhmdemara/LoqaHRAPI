@@ -462,9 +462,11 @@ namespace LoqaHR.Services.Employee
         public async Task<ResponseDTO> UpdateUserFromERP(UpdateEmployeeData vm)
         {
             DateTime _todayDate = DateTime.Now;
+            string NewEmail = vm.Email.ToLower();
+            string newUserName = "";
             var user = await _context.Users.Include(u => u.UserBranches).ThenInclude(b => b.Branch).FirstOrDefaultAsync(x => x.Id == vm.UserId);
 
-            bool isBannUser = vm.SuspendedDate < _todayDate;
+            bool isBannUser = vm.SuspendedDate <= _todayDate;
 
             if (user != null)
             {
@@ -489,13 +491,26 @@ namespace LoqaHR.Services.Employee
                 if(!string.IsNullOrWhiteSpace(vm.Email)) //&& vm.Email.ToLower() != user?.Email?.ToLower())
                 {
                     string[] parts = vm.Email.Split('@');
-                    string newUserName = parts[0];
+                     newUserName = parts[0];
 
-                    user.Email = vm.Email.ToLower();
-                    user.NormalizedEmail = vm.Email.ToUpper();
+                    user.Email = NewEmail.ToLower();
+                    user.NormalizedEmail = NewEmail.ToUpper();
 
                     user.UserName = newUserName.ToLower();
                     user.NormalizedUserName = newUserName.ToUpper();
+                }
+                else
+                {
+                    if(isBannUser)
+                    {
+                        NewEmail = $"old_{user.Email}";
+                        newUserName = $"old_{user.UserName}";
+
+                        user.Email = NewEmail.ToLower();
+                        user.NormalizedEmail = NewEmail.ToUpper();
+                        user.UserName = newUserName.ToLower();
+                        user.NormalizedUserName = newUserName.ToUpper();
+                    }
                 }
 
                 try

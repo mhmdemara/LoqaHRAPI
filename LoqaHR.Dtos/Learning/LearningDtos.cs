@@ -98,7 +98,7 @@ namespace LoqaHR.Dtos.Learning
         public int? MyEnrollmentId { get; set; }
     }
 
-    public class SaveSessionDto
+    public class LearningSaveSessionDto
     {
         public int Id { get; set; }
         public int CourseId { get; set; }

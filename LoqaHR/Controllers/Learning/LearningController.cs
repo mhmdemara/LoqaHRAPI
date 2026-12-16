@@ -63,7 +63,7 @@ namespace LoqaHRAPI.Controllers
 
         [HttpPost(APIRoutes.LearningRoute.SaveSession)]
         [Authorize(Roles = Hr)]
-        public async Task<IActionResult> SaveSession([FromBody] SaveSessionDto dto) => Result(await _learning.SaveSession(dto, HttpContext.GetUserId()));
+        public async Task<IActionResult> SaveSession([FromBody] LearningSaveSessionDto dto) => Result(await _learning.SaveSession(dto, HttpContext.GetUserId()));
 
         [HttpPost(APIRoutes.LearningRoute.CancelSession)]
         [Authorize(Roles = Hr)]

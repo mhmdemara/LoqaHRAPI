@@ -26,7 +26,7 @@ namespace LoqaHR.Services.Learning
         Task<ResponseDTO> DeleteCourse(int id);
 
         Task<ResponseDTO> Sessions(PerfCaller caller, int? courseId, bool upcomingOnly);
-        Task<ResponseDTO> SaveSession(SaveSessionDto dto, int userId);
+        Task<ResponseDTO> SaveSession(LearningSaveSessionDto dto, int userId);
         Task<ResponseDTO> CancelSession(int id, int userId);
         Task<ResponseDTO> Roster(int sessionId);
         Task<ResponseDTO> SaveAttendance(SaveAttendanceDto dto, int userId);
@@ -229,7 +229,7 @@ namespace LoqaHR.Services.Learning
             s.Status == SessionStatus.Open && s.StartDate.Date >= today && (s.EnrollmentDeadline == null || s.EnrollmentDeadline >= today)
             && (s.Capacity == 0 || enrolled < s.Capacity);
 
-        public async Task<ResponseDTO> SaveSession(SaveSessionDto dto, int userId)
+        public async Task<ResponseDTO> SaveSession(LearningSaveSessionDto dto, int userId)
         {
             var course = await _db.Courses.FirstOrDefaultAsync(c => c.Id == dto.CourseId);
             if (course == null) return ResponseDTO.Error("Course not found");
