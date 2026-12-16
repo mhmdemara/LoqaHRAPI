@@ -245,6 +245,55 @@ namespace LoqaHR.ERPIntegration.Services
             }
         }
 
+        public string CompanyCode => ConfigValues.DataAreaId ?? "";
+
+        private static readonly JsonSerializerOptions RecordJson = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
+
+        public async Task<ErpOperationResult> PostRecords(string operation, string parameterName, IEnumerable<object> records)
+        {
+            string payload = "";
+            try
+            {
+                var body = new Dictionary<string, object> { [parameterName] = records.ToList() };
+                payload = JsonSerializer.Serialize(body, RecordJson);
+                var response = await api_Client.PostOperation(operation, payload);
+                var result = ErpResponseParser.Parse(response.IsPassed, response.Message);
+                result.Payload = payload;
+                return result;
+            }
+            catch (Exception ex)
+            {
+                return new ErpOperationResult { IsSuccess = false, IsTransportError = true, Message = $"Error {ex.Message}", Payload = payload };
+            }
+        }
+
+        public async Task<ErpOperationResult> GetAssetsInfo(string afterAssetId, int pageSize)
+        {
+            var payload = JsonSerializer.Serialize(new { _companyId = CompanyCode, _afterAssetId = afterAssetId ?? "", _pageSize = pageSize });
+            return await PostRaw(ERPURLModel.GetAssetsInfo, payload);
+        }
+
+        public async Task<ErpOperationResult> GetAssetMajorTypes()
+        {
+            var payload = JsonSerializer.Serialize(new { _companyId = CompanyCode });
+            return await PostRaw(ERPURLModel.GetAssetMajorTypes, payload);
+        }
+
+        private async Task<ErpOperationResult> PostRaw(string operation, string payload)
+        {
+            try
+            {
+                var response = await api_Client.PostOperation(operation, payload);
+                var result = ErpResponseParser.Parse(response.IsPassed, response.Message);
+                result.Payload = payload;
+                return result;
+            }
+            catch (Exception ex)
+            {
+                return new ErpOperationResult { IsSuccess = false, IsTransportError = true, Message = $"Error {ex.Message}", Payload = payload };
+            }
+        }
+
         private static ERPPayrollTransactionResult? TryParsePayrollResult(string? json)
         {
             if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith("{")) return null;

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using LoqaHR.Access.Enum;
 using LoqaHR.Access.Identity;
+using LoqaHR.Access.Models.Assets;
 using LoqaHR.Access.Models.Attendance;
 using LoqaHR.Access.Models.EmployeeRecords;
 using LoqaHR.Access.Models.Learning;
@@ -64,6 +65,8 @@ public static class WorkflowEntityRegistry
             };
             if (s == RequestStatus.Approved) { m.ApprovedBy = by; m.ApprovedOn = on; }
         }),
+        // fixed assets: an edit of the asset's non-financial fields (applied + sent to D365 by AssetWorkflow / the ERP outbox)
+        ["AssetChangeRequests"] = E<AssetChangeRequestModel>("AssetChangeRequests", "Asset change request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         ["TrainingRequests"] = E<TrainingRequestModel>("TrainingRequests", "Training request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         // FIX: was missing (model has no status column, only ApprovedBy / ApprovedOn)
         ["RelativesRequests"] = E<RelativesRequestModel>("RelativesRequests", "Relatives request", (m, s, by, on) => { m.ApprovedBy = by; m.ApprovedOn = on; }),
@@ -133,6 +136,8 @@ public static class WorkflowEntityRegistry
         // time & attendance
         "AttendanceId", "AppliedAttendanceId", "OriginalCheckIn", "OriginalCheckOut",
         "ProbationId", "EvaluatorId", "AppliedAt", "OldManagerId", "NewManagerId",
+        // fixed assets
+        "AssetModelId", "OldValuesJson", "AppliedAt",
         "Justification", "HrRecommendation", "HiringManagerRecommendation", "Benefits", "NegotiationNote", "ChangeReason", "WorkingHours",
     };
 

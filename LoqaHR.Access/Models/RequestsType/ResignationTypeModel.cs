@@ -12,5 +12,9 @@ namespace LoqaHR.Access.Models.RequestsType
     {
         [StringLength(100)]
         public string Name { get; set; }
+
+        /// <summary>D365 end-of-service type (payroll code) used when the approved resignation is sent as an EOS request.</summary>
+        [MaxLength(20)]
+        public string? ERPCode { get; set; }
     }
 }

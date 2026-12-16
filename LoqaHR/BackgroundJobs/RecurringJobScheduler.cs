@@ -157,6 +157,25 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "21:05",   // 00:05 Riyadh
                 Payload = "{}",
             },
+            // D365: send approved leaves, loans, resignations (EOS), bank installations, clearances, business trips
+            // and asset changes; failed sends are retried with a growing delay
+            new RecurringJobSeed
+            {
+                Name = "erp-outbox",
+                JobType = "erp.outbox-push",
+                Queue = "heavy",
+                IntervalMinutes = 10,
+                Payload = "{}",
+            },
+            // D365: asset classification / priority / expected delivery / responsible employee
+            new RecurringJobSeed
+            {
+                Name = "erp-assets-sync",
+                JobType = "erp.assets-sync",
+                Queue = "heavy",
+                DailyAtUtc = "22:15",   // 01:15 Riyadh
+                Payload = "{}",
+            },
             // policies not acknowledged yet: remind the employees every few days
             new RecurringJobSeed
             {

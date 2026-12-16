@@ -13,5 +13,9 @@ namespace LoqaHR.Access.Models.RequestsType
         [Required(ErrorMessage = "Loan Type Name is required")]
         [MaxLength(60, ErrorMessage = "Name can't be longer than 60 characters")]
         public string Name { get; set; }
+
+        /// <summary>D365 loan payroll code (MSTLoans.LoanType); needed to send approved loans to D365.</summary>
+        [MaxLength(20)]
+        public string? ERPCode { get; set; }
     }
 }
