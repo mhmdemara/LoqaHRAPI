@@ -32,5 +32,15 @@ namespace LoqaHR.Dtos.AssetDtos
         public DateTime AcquisitionDate { get; set; }
 
         public int? UserId { get; set; } = null;
+
+        // LoqaHR fields (also kept in D365); not read from the D365 asset push
+        public string? WorkerCode { get; set; }
+        public string? Classification { get; set; }
+        public string? ClassificationName { get; set; }
+        public LoqaHR.Access.Models.Assets.AssetPriority? Priority { get; set; }
+        public DateTime? ExpectedDeliveryDate { get; set; }
+
+        /// <summary>Id of the change request waiting for approval, if any (read only).</summary>
+        public int? PendingChangeRequestId { get; set; }
     }
 }

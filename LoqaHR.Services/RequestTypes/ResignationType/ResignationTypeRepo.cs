@@ -57,6 +57,8 @@ namespace LoqaHR.Services.RequestTypes
             var name = v.Required(request.Name, "Name", 100);
             if (v.IsValid && await NameExists(name, null))
                 v.Add("Resignation type \"" + name + "\" already exists");
+            if (request.ErpCode != null && request.ErpCode.Trim().Length > 20)
+                v.Add("ERP code can't be longer than 20 characters");
             if (!v.IsValid)
                 return v.ToResponse();
 
@@ -70,6 +72,7 @@ namespace LoqaHR.Services.RequestTypes
                     UpdatedBy = userId
                 };
                 entity.Name = name;
+                entity.ERPCode = string.IsNullOrWhiteSpace(request.ErpCode) ? null : request.ErpCode.Trim();
 
                 await _context.AddAsync(entity);
                 await _context.SaveChangesAsync();
@@ -95,12 +98,15 @@ namespace LoqaHR.Services.RequestTypes
             var name = v.Required(request.Name, "Name", 100);
             if (v.IsValid && await NameExists(name, request.Id))
                 v.Add("Resignation type \"" + name + "\" already exists");
+            if (request.ErpCode != null && request.ErpCode.Trim().Length > 20)
+                v.Add("ERP code can't be longer than 20 characters");
             if (!v.IsValid)
                 return v.ToResponse();
 
             try
             {
                 entity.Name = name;
+                entity.ERPCode = string.IsNullOrWhiteSpace(request.ErpCode) ? null : request.ErpCode.Trim();
                 entity.UpdatedAt = DateTime.Now;
                 entity.UpdatedBy = userId;
 
@@ -151,6 +157,7 @@ namespace LoqaHR.Services.RequestTypes
             {
                 Id = x.Id,
                 Name = x.Name,
+                ErpCode = x.ERPCode,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.UpdatedAt
             };

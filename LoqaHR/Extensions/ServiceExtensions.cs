@@ -333,6 +333,12 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<IWorkflowRequestDetailsProvider, RequisitionWorkflowDetails>();
 
             services.AddScoped<IAssetService, AssetService>();
+            // asset change requests (workflow "AssetChangeRequests") + D365 outbox of approved requests
+            services.AddScoped<LoqaHR.Services.Asset.AssetWorkflow>();
+            services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Asset.AssetWorkflow>());
+            services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Asset.AssetWorkflow>());
+            services.AddScoped<IWorkflowDecisionHandler, LoqaHR.Services.Integration.ErpOutboxDecisionHandler>();
+            services.AddScoped<LoqaHR.Services.Integration.IErpOutboxService, LoqaHR.Services.Integration.ErpOutboxService>();
 
 
             // batch 2: screening, interviews, assessments, selection, offers

@@ -751,7 +751,8 @@ namespace LoqaHR.Services.Leave
                     WorkerCodeId = r.User.UniqueId
 
                 }).ToListAsync();
-                return ResponseDTO.Succeeded("Done", requestsData);
+                // was returning the entities (with the whole AppUser) instead of the DTO list
+                return ResponseDTO.Succeeded("Done", Final);
             }
             catch (Exception ex)
             {

@@ -40,6 +40,15 @@ namespace LoqaHR.ERPIntegration.Model
         public const string PayrollTransactionAPI = "MZYSelfService/MZYPayrollTransactionService/";
         public const string CreatePayrollTransaction = $"{PayrollTransactionAPI}CreatePayrollTransaction";
 
+        /// <summary>Approved loan requests (idempotent by RequestID).</summary>
+        public const string CreateLoanRequest = $"{SelfServiceAPI}CreateLoanRequest";
+
+        /// <summary>Fixed assets: apply approved edits, read assets / major types.</summary>
+        public const string AssetAPI = "MZYSelfService/MZYAssetIntegrationService/";
+        public const string UpdateAsset = $"{AssetAPI}UpdateAsset";
+        public const string GetAssetsInfo = $"{AssetAPI}GetAssetsInfo";
+        public const string GetAssetMajorTypes = $"{AssetAPI}GetAssetMajorTypes";
+
         //   public const string CreateVacation = "MZY_ProductionSRVSGRP/MZY_ProductionSRVC/CreateVacation";
 
 
