@@ -225,6 +225,15 @@ namespace LoqaHR.Access.DbContext
         public DbSet<ShiftRotationDayModel> ShiftRotationDays { get; set; }
         public DbSet<ShiftAssignmentModel> ShiftAssignments { get; set; }
 
+        // Attendance deductions / additions to payroll
+        public DbSet<AttendancePayCodeModel> AttendancePayCodes { get; set; }
+        public DbSet<AttendancePayCodeLineModel> AttendancePayCodeLines { get; set; }
+        public DbSet<AttendancePayRuleModel> AttendancePayRules { get; set; }
+        public DbSet<AttendancePayRuleStepModel> AttendancePayRuleSteps { get; set; }
+        public DbSet<AttendancePayrollRunModel> AttendancePayrollRuns { get; set; }
+        public DbSet<AttendancePayrollLineModel> AttendancePayrollLines { get; set; }
+        public DbSet<AttendancePayrollEventModel> AttendancePayrollEvents { get; set; }
+
         // employee lifecycle
         public DbSet<EmployeeDocumentTypeModel> EmployeeDocumentTypes { get; set; }
         public DbSet<EmployeeDocumentModel> EmployeeDocuments { get; set; }
@@ -971,6 +980,29 @@ namespace LoqaHR.Access.DbContext
             builder.Entity<OvertimeRequestModel>().HasIndex(x => new { x.UserId, x.WorkDate });
             builder.Entity<TimesheetPeriodModel>().HasQueryFilter(x => x.TenantId == tenantId);
             builder.Entity<TimesheetPeriodModel>().HasIndex(x => new { x.TenantId, x.UserId, x.Year, x.Month }).IsUnique();
+
+            // attendance deductions / additions to payroll
+            builder.Entity<AttendancePayCodeModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayCodeModel>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            builder.Entity<AttendancePayCodeLineModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayCodeLineModel>().HasOne(x => x.PayCode).WithMany(p => p.Lines).HasForeignKey(x => x.PayCodeId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AttendancePayCodeLineModel>().HasOne(x => x.SalaryCode).WithMany().HasForeignKey(x => x.SalaryCodeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<AttendancePayCodeLineModel>().HasIndex(x => new { x.PayCodeId, x.SalaryCodeId }).IsUnique();
+            builder.Entity<AttendancePayRuleModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayRuleModel>().HasOne(x => x.PayCode).WithMany().HasForeignKey(x => x.PayCodeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<AttendancePayRuleModel>().HasIndex(x => new { x.TenantId, x.EventType, x.IsActive });
+            builder.Entity<AttendancePayRuleStepModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayRuleStepModel>().HasOne(x => x.Rule).WithMany(r => r.Steps).HasForeignKey(x => x.RuleId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AttendancePayRuleStepModel>().HasIndex(x => new { x.RuleId, x.Occurrence }).IsUnique();
+            builder.Entity<AttendancePayrollRunModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayrollRunModel>().HasIndex(x => new { x.TenantId, x.Year, x.Month }).IsUnique();
+            builder.Entity<AttendancePayrollLineModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayrollLineModel>().HasOne(x => x.Run).WithMany(r => r.Lines).HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AttendancePayrollLineModel>().HasOne(x => x.PayCode).WithMany().HasForeignKey(x => x.PayCodeId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<AttendancePayrollLineModel>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
+            builder.Entity<AttendancePayrollLineModel>().HasIndex(x => new { x.RunId, x.UserId, x.PayCodeId }).IsUnique();
+            builder.Entity<AttendancePayrollEventModel>().HasQueryFilter(x => x.TenantId == tenantId);
+            builder.Entity<AttendancePayrollEventModel>().HasOne(x => x.Line).WithMany(l => l.Events).HasForeignKey(x => x.LineId).OnDelete(DeleteBehavior.Cascade);
 
             // shift rotations
             builder.Entity<ShiftTemplateModel>().HasQueryFilter(x => x.TenantId == tenantId);

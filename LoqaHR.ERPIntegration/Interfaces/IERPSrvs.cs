@@ -19,5 +19,8 @@ namespace LoqaHR.ERPIntegration.Interfaces
         Task<ERPResponseDTO> GetWorkerDimensionData(string _CompanyName);
 
         Task<ERPResponseDTO> GetAttendanceHistory(string _CompanyName);
+
+        /// <summary>Creates one payroll transaction document (header + lines) in D365. Never throws.</summary>
+        Task<ERPPayrollTransactionResult> CreatePayrollTransaction(ERPPayrollTransactionRequest request);
     }
 }

@@ -36,6 +36,10 @@ namespace LoqaHR.ERPIntegration.Model
 
         public const string GetAttendanceHistory = $"{SelfServiceAPI}GetAttendanceHistory";
 
+        /// <summary>Payroll transactions (MSTPayrollTransactionsHeader + lines) in D365.</summary>
+        public const string PayrollTransactionAPI = "MZYSelfService/MZYPayrollTransactionService/";
+        public const string CreatePayrollTransaction = $"{PayrollTransactionAPI}CreatePayrollTransaction";
+
         //   public const string CreateVacation = "MZY_ProductionSRVSGRP/MZY_ProductionSRVC/CreateVacation";
 
 

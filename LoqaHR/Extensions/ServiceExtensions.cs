@@ -198,6 +198,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<LoqaHR.Services.Attendance.IOvertimeRequestService, LoqaHR.Services.Attendance.OvertimeRequestService>();
             services.AddScoped<LoqaHR.Services.Attendance.ITimesheetService, LoqaHR.Services.Attendance.TimesheetService>();
             services.AddScoped<LoqaHR.Services.Attendance.IShiftRotationService, LoqaHR.Services.Attendance.ShiftRotationService>();
+            services.AddScoped<LoqaHR.Services.Attendance.IAttendancePayrollService, LoqaHR.Services.Attendance.AttendancePayrollService>();
             services.AddScoped<LoqaHR.Services.Workflow.IWorkflowSlaService, LoqaHR.Services.Workflow.WorkflowSlaService>();
             // Phase 1: employee lifecycle
             services.AddScoped<LoqaHR.Services.Employee.IEmployeeDocumentType, LoqaHR.Services.Employee.EmployeeDocumentTypeRepo>();
