@@ -17,8 +17,26 @@ jobs:
         run: dotnet restore LoqaHR.slnx
       - name: Build
         run: dotnet build LoqaHR.slnx --no-restore -c Release
+      - name: Tests
+        run: dotnet test LoqaHR.slnx --no-build -c Release --logger "console;verbosity=normal"
       - name: Pending model changes (a migration is missing?)
         run: |
           dotnet tool install --global dotnet-ef --version 10.*
           dotnet ef migrations has-pending-model-changes --project LoqaHR.Access --startup-project LoqaHR --no-build --configuration Release \
             || echo "::warning::The model has changes without a migration. Run: dotnet ef migrations add <Name> --project LoqaHR.Access --startup-project LoqaHR"
+
+  # the web app must not call an API route that no longer exists (LoqaHRAngular main, tools/check_api_routes.py)
+  web-routes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: mhmdemara/LoqaHRAngular
+          path: _web
+      - run: |
+          if [ -f _web/tools/check_api_routes.py ]; then
+            python3 _web/tools/check_api_routes.py --api . --web _web
+          else
+            echo "LoqaHRAngular has no route check yet"
+          fi
