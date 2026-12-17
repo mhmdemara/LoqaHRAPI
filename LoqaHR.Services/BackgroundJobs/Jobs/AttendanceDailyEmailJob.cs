@@ -15,6 +15,7 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
     /// Runs every 15 minutes; each company is sent once a day, at the time it sets in its settings
     /// (Attendance.DailyEmailTime, in the company's time zone), when Attendance.DailyEmailEnabled is on.
     /// Attendance.DailyEmailScope: Direct (direct reports) or AllLevels (everyone under the manager).
+    /// The company-wide report goes, at the same time, to Attendance.HrDailyEmailRecipients when set.
     /// Seeded as the recurring job "attendance-daily-email". "Run now" (Force) sends to every company at once.
     /// </summary>
     [JobName("attendance.daily-manager-email")]
@@ -77,7 +78,15 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
 
             var directOnly = !string.Equals(settings.String(TenantSettingsCatalog.Keys.DailyEmailScope), "AllLevels", StringComparison.OrdinalIgnoreCase);
             var attendance = sp.GetRequiredService<IAttendanceValidator>();
-            return await attendance.SendManagerDailyEmailsAsync(localNow.Date.AddDays(-1), directOnly);
+            var yesterday = localNow.Date.AddDays(-1);
+            var sent = await attendance.SendManagerDailyEmailsAsync(yesterday, directOnly);
+            // the company-wide report to HR, when the company named who receives it
+            if ((await attendance.HrRecipientsAsync()).Count > 0)
+            {
+                var hr = await attendance.AttendanceDailyReport(new LoqaHR.Dtos.ViewModels.AttendanceReportFilter { TransDate = yesterday });
+                if (hr.IsSuccess) sent++;
+            }
+            return sent;
         }
     }
 }

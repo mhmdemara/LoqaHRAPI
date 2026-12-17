@@ -194,6 +194,15 @@ namespace LoqaHRAPI.BackgroundJobs
                 IntervalMinutes = 15,
                 Payload = "{}",
             },
+            // failures nobody would see: ERP outbox rows D365 refused (company admins), dead jobs (superadmins)
+            new RecurringJobSeed
+            {
+                Name = "ops-failure-alerts",
+                JobType = "ops.failure-alerts",
+                Queue = "notifications",
+                IntervalMinutes = 60,
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
