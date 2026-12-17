@@ -41,8 +41,8 @@ namespace LoqaHR.Services.BackgroundJobs.Jobs
         public async Task HandleAsync(AttendanceDailyEmailPayload payload, JobContext context, CancellationToken ct)
         {
             var tenants = await _db.Users.IgnoreQueryFilters()
-                .Where(u => u.Status == UserStatus.Active && u.ParentId != null)
-                .Select(u => u.TenantId).Distinct().ToListAsync(ct);
+                .Where(u => u.Status == UserStatus.Active && u.ParentId != null && u.TenantId != null)
+                .Select(u => u.TenantId!.Value).Distinct().ToListAsync(ct);
             int companies = 0, emails = 0;
             foreach (var tenant in tenants)
             {
