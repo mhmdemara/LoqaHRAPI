@@ -11,6 +11,14 @@ namespace LoqaHR.Core.Services.PushNotification
 
         Task<ResponseDTO> GetNotifications();
 
+        /// <summary>The user's inbox, newest first, a page at a time (Message = unread count).</summary>
+        Task<ResponseDTO> InboxAsync(int pageIndex, int pageSize, bool unreadOnly);
+
+        Task<int> UnreadCountAsync();
+
+        /// <summary>Marks the user's own notifications read (the ids, or all). Returns how many changed.</summary>
+        Task<int> MarkReadAsync(IReadOnlyCollection<int>? ids, bool all);
+
         Task<ResponseDTO> SendPushToUser(int usersId, string message, string title = "", NotiTypeEnum NotiTypeEnum = NotiTypeEnum.Announcement, bool SendEmail = false);
 
         Task<ResponseDTO> SendPushToTeam(int teamId, string message, string title = "", NotiTypeEnum NotiTypeEnum = NotiTypeEnum.Announcement, bool SendEmail = false);
