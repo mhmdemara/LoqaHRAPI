@@ -54,6 +54,8 @@ namespace LoqaHR.Dtos.AssetDtos
         public string AssetName { get; set; } = "";
         public RequestStatus Status { get; set; }
         public string? Reason { get; set; }
+        /// <summary>The approval of a newly created asset (not an edit).</summary>
+        public bool IsNewAsset { get; set; }
         public int UserId { get; set; }
         public string? RequesterName { get; set; }
         public DateTime CreatedAt { get; set; }

@@ -53,15 +53,15 @@ namespace LoqaHR.Services.Asset
             if (r == null) return null;
             var name = (await _db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => u.Id == r.UserId)
                 .Select(u => u.FirstName + " " + u.LastName).FirstOrDefaultAsync() ?? "").Trim();
-            var lines = new List<string> { $"Asset {r.AssetId}" };
+            var lines = new List<string> { r.IsNewAsset ? $"New asset {r.AssetId}" : $"Asset {r.AssetId}" };
             lines.AddRange(AssetService.Diff(r).Select(c => $"{c.Field}: {c.From} → {c.To}"));
             if (!string.IsNullOrWhiteSpace(r.Reason)) lines.Add($"Reason {r.Reason}");
             return new RequestDataDTO
             {
                 Status = r.Status.ToString(),
                 TransDate = r.CreatedAt,
-                RequestType = "Asset change",
-                Title = $"Asset change: {r.AssetId} {r.AssetName} — {name}",
+                RequestType = r.IsNewAsset ? "New asset" : "Asset change",
+                Title = $"{(r.IsNewAsset ? "New asset" : "Asset change")}: {r.AssetId} {r.AssetName} — {name}",
                 UserName = name,
                 RequestInfo = string.Join(Environment.NewLine, lines),
             };

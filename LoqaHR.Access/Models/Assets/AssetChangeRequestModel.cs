@@ -44,6 +44,12 @@ namespace LoqaHR.Access.Models.Assets
         [StringLength(500)]
         public string? Reason { get; set; }
 
+        /// <summary>
+        /// Started automatically when the asset was created (D365 push or sync): the approvers review the new
+        /// asset and its values; approving sends the LoqaHR fields to D365 like an edit.
+        /// </summary>
+        public bool IsNewAsset { get; set; }
+
         /// <summary>The asset values when the request was made (JSON), shown to the approver as "from → to".</summary>
         public string? OldValuesJson { get; set; }
 

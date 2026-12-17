@@ -168,7 +168,7 @@ namespace LoqaHR.Services.Asset
 
         // ------------------------------------------------------------------ from D365 (push of the old integration)
 
-        public async Task<ResponseDTO> CreateFromERP(AssetDto vm)
+        public async Task<ResponseDTO> CreateFromERP(AssetDto vm, int currentUserId = 0)
         {
             if (vm == null || string.IsNullOrWhiteSpace(vm.AssetId)) return ResponseDTO.Error("AssetId is required");
             var rec = await _context.AssetModel.FirstOrDefaultAsync(x => x.AssetId == vm.AssetId);
@@ -213,7 +213,10 @@ namespace LoqaHR.Services.Asset
             {
                 if (isNew) _context.Add(rec);
                 await _context.SaveChangesAsync();
-                return ResponseDTO.Succeeded(_data: new { rec.Id, rec.AssetId });
+                int? workflowRequestId = null;
+                string? workflowError = null;
+                if (isNew) (workflowRequestId, workflowError) = await StartNewAssetWorkflowAsync(rec, currentUserId);
+                return ResponseDTO.Succeeded(_data: new { rec.Id, rec.AssetId, workflowRequestId, workflowError });
             }
             catch (Exception ex)
             {
@@ -285,6 +288,61 @@ namespace LoqaHR.Services.Asset
                 return ResponseDTO.Error(string.IsNullOrEmpty(started.Message) ? "The approval could not start" : started.Message);
             }
             return ResponseDTO.Succeeded("Sent for approval", request.Id);
+        }
+
+        /// <summary>
+        /// A new asset goes straight into the asset workflow ("AssetChangeRequests"): a request holding the asset's values
+        /// (shown as "→ value" to the approvers), requested by the responsible employee, else by the caller.
+        /// The asset is kept even when the workflow can't start (no workflow defined): the reason is returned and logged.
+        /// </summary>
+        private async Task<(int? RequestId, string? Error)> StartNewAssetWorkflowAsync(AssetModel asset, int callerUserId)
+        {
+            try
+            {
+                if (await _context.AssetChangeRequests.AnyAsync(x => x.AssetModelId == asset.Id && x.Status == RequestStatus.Pending))
+                    return (null, null);
+                var requester = asset.UserId is int u && u > 0 ? u : callerUserId;
+                if (requester <= 0) return (null, "No requester for the asset workflow");
+
+                var request = new AssetChangeRequestModel
+                {
+                    AssetModelId = asset.Id,
+                    AssetId = asset.AssetId,
+                    AssetName = asset.AssetName ?? "",
+                    Location = T(asset.Location),
+                    RoomNumber = T(asset.RoomNumber),
+                    Barcode = T(asset.Barcode),
+                    SerialNum = T(asset.SerialNum),
+                    Make = T(asset.Make),
+                    Model = T(asset.Model),
+                    ModelYear = T(asset.ModelYear),
+                    WorkerCode = asset.WorkerCode,
+                    Classification = asset.Classification,
+                    Priority = asset.Priority,
+                    ExpectedDeliveryDate = asset.ExpectedDeliveryDate?.Date,
+                    Reason = "New asset",
+                    IsNewAsset = true,
+                    OldValuesJson = JsonSerializer.Serialize(new AssetSnapshot()),   // nothing before: every value shows as new
+                    UserId = requester,
+                    Status = RequestStatus.Pending,
+                };
+                _context.AssetChangeRequests.Add(request);
+                await _context.SaveChangesAsync();
+
+                var started = await _workflow.StartWorkflowAsync(ErpOutboxQueue.AssetChangeRequests, request.Id, requester, null);
+                if (started.IsSuccess) return (request.Id, null);
+
+                _context.AssetChangeRequests.Remove(request);
+                await _context.SaveChangesAsync();
+                var why = string.IsNullOrEmpty(started.Message) ? "The approval could not start" : started.Message;
+                _log.LogWarning("New asset {AssetId}: workflow not started: {Reason}", asset.AssetId, why);
+                return (null, why);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "New asset {AssetId}: workflow", asset.AssetId);
+                return (null, ex.Message);
+            }
         }
 
         public async Task<ResponseDTO> CancelRequest(int requestId, int currentUserId, bool isAdmin)
@@ -374,6 +432,7 @@ namespace LoqaHR.Services.Asset
                     AssetName = r.AssetName,
                     Status = r.Status,
                     Reason = r.Reason,
+                    IsNewAsset = r.IsNewAsset,
                     UserId = r.UserId,
                     RequesterName = names.TryGetValue(r.UserId, out var n) ? n : null,
                     CreatedAt = r.CreatedAt,
@@ -512,11 +571,14 @@ namespace LoqaHR.Services.Asset
             return ResponseDTO.Succeeded(res.IsSuccess ? "success" : "D365 is not reachable: the list comes from the assets", local);
         }
 
-        public async Task<ResponseDTO> SyncFromErp()
+        public async Task<ResponseDTO> SyncFromErp(int currentUserId = 0)
         {
             const int pageSize = 500;
             string after = "";
-            int read = 0, updated = 0, added = 0;
+            int read = 0, updated = 0, added = 0, sentForApproval = 0;
+            // the first import (no assets yet) loads the register without approvals; afterwards new assets go to the workflow
+            var firstImport = !await _context.AssetModel.AnyAsync();
+            var newAssets = new List<AssetModel>();
             var users = await _context.Users.AsNoTracking()
                 .Where(u => u.UniqueId != null && u.UniqueId != "")
                 .Select(u => new { u.Id, u.UniqueId, Name = u.FirstName + " " + u.LastName })
@@ -557,6 +619,7 @@ namespace LoqaHR.Services.Asset
                             UserId = null,
                         };
                         _context.AssetModel.Add(a);
+                        newAssets.Add(a);
                         added++;
                     }
                     else updated++;
@@ -578,7 +641,11 @@ namespace LoqaHR.Services.Asset
                 after = codes.Max(StringComparer.Ordinal) ?? after;
                 if (items.Count < pageSize) break;
             }
-            return ResponseDTO.Succeeded($"{read} assets read, {updated} updated, {added} added", new { read, updated, added });
+            if (!firstImport)
+                foreach (var a in newAssets)
+                    if ((await StartNewAssetWorkflowAsync(a, currentUserId)).RequestId != null) sentForApproval++;
+            return ResponseDTO.Succeeded($"{read} assets read, {updated} updated, {added} added, {sentForApproval} sent for approval",
+                new { read, updated, added, sentForApproval });
         }
 
         private static string Str(JsonElement e, string name)

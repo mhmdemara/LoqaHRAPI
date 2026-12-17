@@ -51,7 +51,7 @@ namespace LoqaHRAPI.Controllers
         [Authorize(Roles = "superadmin,admin,hr,HISAPI,ITSupport")]
         [HttpPost(APIRoutes.AssetRoute.CreateFromERP)]
         public async Task<IActionResult> CreateFromERP([FromBody] AssetDto vm)
-            => Ok(await _service.CreateFromERP(vm));
+            => Ok(await _service.CreateFromERP(vm, HttpContext.GetUserId()));
 
         /// <summary>Requests an edit of every field except the asset number (and the financial fields). Goes through the approval workflow.</summary>
         [Authorize(Roles = AssetManagers)]
@@ -86,6 +86,6 @@ namespace LoqaHRAPI.Controllers
         [Authorize(Roles = AssetManagers)]
         [HttpPost(APIRoutes.AssetRoute.SyncFromErp)]
         public async Task<IActionResult> SyncFromErp()
-            => Result(await _service.SyncFromErp());
+            => Result(await _service.SyncFromErp(HttpContext.GetUserId()));
     }
 }

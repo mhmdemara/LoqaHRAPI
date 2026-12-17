@@ -14,8 +14,8 @@ namespace LoqaHR.Services.Asset
 
         Task<ResponseDTO> GetById(string assetId, int currentUserId, bool canSeeAll);
 
-        /// <summary>Upsert from the D365 asset push (does not touch the LoqaHR fields).</summary>
-        Task<ResponseDTO> CreateFromERP(AssetDto recData);
+        /// <summary>Upsert from the D365 asset push (does not touch the LoqaHR fields). A new asset goes straight into the asset workflow.</summary>
+        Task<ResponseDTO> CreateFromERP(AssetDto recData, int currentUserId = 0);
 
         /// <summary>Requests an edit (workflow "AssetChangeRequests"); applied to the asset and sent to D365 on final approval.</summary>
         Task<ResponseDTO> RequestUpdate(AssetUpdateRequestDto request, int currentUserId);
@@ -34,6 +34,6 @@ namespace LoqaHR.Services.Asset
         Task<ResponseDTO> Classifications();
 
         /// <summary>Reads every asset from D365 and updates classification, priority, expected delivery date and responsible employee.</summary>
-        Task<ResponseDTO> SyncFromErp();
+        Task<ResponseDTO> SyncFromErp(int currentUserId = 0);
     }
 }
