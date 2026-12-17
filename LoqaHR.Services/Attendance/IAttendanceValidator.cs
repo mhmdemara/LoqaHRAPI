@@ -16,6 +16,9 @@ namespace LoqaHR.Services.Attendance
         Task<ResponseDTO> _allTrans(AttendanceFilter serch = null, int UserID = 0);
         Task<ResponseDTO> CheckStatus(string DeviceId = "");
         Task<ResponseDTO> AttendanceDailyManagerReport();
+
+        /// <summary>The daily team attendance e-mail to every manager; returns the e-mails sent.</summary>
+        Task<int> SendManagerDailyEmailsAsync(DateTime reportDate, bool directOnly);
         Task<ResponseDTO> GetAllAttendanceTracker(AttendanceFilter serch = null, int UserID = 0);
         Task<ResponseDTO> AttendanceDailyReport(AttendanceReportFilter? data = null);
 

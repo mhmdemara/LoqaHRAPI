@@ -15,6 +15,8 @@ namespace LoqaHR.Dtos.Attendance
         public string Status { get; set; }
 
         public string WorkerName { get; set; }
+        /// <summary>The employee's direct manager (the team he belongs to).</summary>
+        public string? ManagerName { get; set; }
 
         public string WorkerCodeID { get; set; }
 
@@ -88,6 +90,8 @@ namespace LoqaHR.Dtos.Attendance
         public int Id { get; set; }
         public string WorkerCodeID { get; set; }
         public string WorkerName { get; set; }
+        /// <summary>The employee's direct manager (the team he belongs to).</summary>
+        public string? ManagerName { get; set; }
 
         public string BranchName { get; set; }
 

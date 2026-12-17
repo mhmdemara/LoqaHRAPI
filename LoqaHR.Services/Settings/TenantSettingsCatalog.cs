@@ -12,6 +12,9 @@ namespace LoqaHR.Services.Settings
         Select,
         TimeZone,
 
+        /// <summary>A time of day, HH:mm (24 h), in the company's time zone.</summary>
+        Time,
+
         /// <summary>Write-only: the screens only learn whether it is set.</summary>
         Secret,
     }
@@ -64,6 +67,11 @@ namespace LoqaHR.Services.Settings
             public const string OvertimeMaxAheadDays = "Attendance.OvertimeMaxAheadDays";
             public const string RotationHorizonDays = "Attendance.RotationHorizonDays";
             public const string RotationMaxBackDays = "Attendance.RotationMaxBackDays";
+            /// <summary>The daily attendance e-mail to the managers (yesterday's team attendance).</summary>
+            public const string DailyEmailEnabled = "Attendance.DailyEmailEnabled";
+            public const string DailyEmailTime = "Attendance.DailyEmailTime";
+            /// <summary>Direct: each manager gets his direct reports; AllLevels: everyone under him.</summary>
+            public const string DailyEmailScope = "Attendance.DailyEmailScope";
 
             // approvals
             public const string EmailNotifications = "Workflow.EmailNotifications";
@@ -155,6 +163,9 @@ namespace LoqaHR.Services.Settings
                 new(Keys.OvertimeMaxAheadDays, Attendance, SettingKind.Int, "60", 0, 365),
                 new(Keys.RotationHorizonDays, Attendance, SettingKind.Int, "42", 7, 120),
                 new(Keys.RotationMaxBackDays, Attendance, SettingKind.Int, "31", 0, 365),
+                new(Keys.DailyEmailEnabled, Attendance, SettingKind.Bool, "true"),
+                new(Keys.DailyEmailTime, Attendance, SettingKind.Time, "08:00", MaxLength: 5),
+                new(Keys.DailyEmailScope, Attendance, SettingKind.Select, "Direct", Options: new[] { "Direct", "AllLevels" }),
 
                 new(Keys.EmailNotifications, Workflow, SettingKind.Bool, "true"),
                 new(Keys.ReminderAfterHours, Workflow, SettingKind.Int, "24", 1, 720),

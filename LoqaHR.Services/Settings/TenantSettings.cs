@@ -283,6 +283,10 @@ namespace LoqaHR.Services.Settings
                 case SettingKind.Select:
                     var match = def.Options?.FirstOrDefault(o => string.Equals(o, v, StringComparison.OrdinalIgnoreCase));
                     return match != null ? (true, match, null) : (false, null, $"Must be one of: {string.Join(", ", def.Options ?? Array.Empty<string>())}");
+                case SettingKind.Time:
+                    return TimeSpan.TryParseExact(v, new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture, out var ts) && ts < TimeSpan.FromDays(1)
+                        ? (true, ts.ToString(@"hh\:mm", CultureInfo.InvariantCulture), null)
+                        : (false, null, "Must be a time HH:mm (00:00 – 23:59)");
                 case SettingKind.TimeZone:
                     if (v.Length == 0) return (true, "", null);
                     try { TimeZoneInfo.FindSystemTimeZoneById(v); return (true, v, null); }

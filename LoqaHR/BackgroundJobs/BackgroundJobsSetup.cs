@@ -50,6 +50,7 @@ namespace LoqaHRAPI.BackgroundJobs
             services.AddBackgroundJob<EmployeeExpiryAlertsPayload, EmployeeExpiryAlertsJob>("notifications");
             services.AddBackgroundJob<EmployeeActionsPayload, EmployeeActionsJob>("default");
             services.AddBackgroundJob<ErPolicyRemindersPayload, ErPolicyRemindersJob>("notifications");
+            services.AddBackgroundJob<AttendanceDailyEmailPayload, AttendanceDailyEmailJob>("notifications");
             services.AddBackgroundJob<LoqaHR.Services.Ai.AiScreenOpeningPayload, LoqaHR.Services.Ai.AiScreenOpeningJob>("default");
             // D365 integration: approved requests + asset changes out, asset data in (queue "heavy" = one worker, so runs never overlap)
             services.AddBackgroundJob<ErpOutboxPushPayload, ErpOutboxPushJob>("heavy");

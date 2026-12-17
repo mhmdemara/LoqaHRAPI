@@ -128,8 +128,17 @@ namespace LoqaHR.Services.Attendance
                 if (UserID > 0)
                     query = query.Where(l => l.EmployeeId == UserID);
 
-                if (serch.ManagerId != null && serch.ManagerId != 0)
-                    query = query.Where(l => l.Employee.ParentId == serch.ManagerId);
+                if (serch?.ManagerId is int managerId && managerId != 0)
+                {
+                    if (serch.DirectOnly)
+                        query = query.Where(l => l.Employee.ParentId == managerId);
+                    else
+                    {
+                        // the whole team: direct reports and everyone under them, to the last level
+                        var team = await LoqaHR.Services.Employee.OrgHierarchy.SubordinateIdsAsync(_context, managerId);
+                        query = query.Where(l => team.Contains(l.EmployeeId));
+                    }
+                }
 
                 if (Month > 0 && Year > 0)
                 {
@@ -164,6 +173,7 @@ namespace LoqaHR.Services.Attendance
                     Id = x.Id,
                     WorkerName = x.Employee.EmplyeeName,
                     WorkerCodeID = x.Employee.UniqueId,
+                    ManagerName = x.Employee.Parent != null ? (x.Employee.Parent.FirstName + " " + x.Employee.Parent.LastName).Trim() : null,
                     Date = x.CreatedAt.Date.ToString("dd/MM/yyyy"),
                     CheckInTime = x.CheckInTime.ToString("hh:mm tt"),
                     CheckOutTime = x.CheckOutTime.HasValue ? x.CheckOutTime.Value.ToString("hh:mm tt") : string.Empty,
@@ -364,170 +374,90 @@ namespace LoqaHR.Services.Attendance
             return ResponseDTO.Succeeded(_trackingBranch?.FirstOrDefault().Branch.Name, userBranches);
         }
 
+        /// <summary>Sends yesterday's team attendance e-mail to every manager now (direct reports, as before).</summary>
         public async Task<ResponseDTO> AttendanceDailyManagerReport()
         {
-            string _MSG = "";
-            List<string> ResultData = new List<string>();
-            int _count = 1;
-
             try
             {
-                DateTime reportDate = DateTime.Now.AddDays(-1);
-                DayOfWeek dyOfWeek = reportDate.DayOfWeek;
-
-                var GetActiveUsers = _context.Users.Include(v => v.LeaveRequests).Include(u => u.Parent).Include(u => u.Attendances).Include(s => s.Schedules).Where(u => u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true).OrderBy(o => o.Address).OrderBy(o => o.DepartmentCode).AsQueryable();
-
-                var GetAttendance = _context.Attendances?.Include(a => a.Trackings).Where(t => t.CreatedAt.Date == reportDate.Date);
-
-                var GetScheduleLines = _context.ScheduleLines?.Where(t => t.DayOfWeekID == dyOfWeek);
-                var usersList = await GetActiveUsers.ToListAsync();
-
-                var Managers = (from t in usersList.Where(u => u.ParentId != null) select t.Parent).Distinct().ToList();
-                foreach (var mngr in Managers)
-                {
-                    var user = usersList.Where(u => u.ParentId != null && u.ParentId == mngr.Id && u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true)
-                                    .OrderBy(u => u.Address)
-                                    .OrderBy(o => o.DepartmentCode)
-                                    .Select(u => new
-                                    {
-                                        u.Id,
-                                        u.UniqueId,
-                                        FullName = u.FirstName + " " + u.LastName,
-                                        u.Address,
-                                        u.DepartmentCode,
-
-                                        Attendance = GetAttendance.Where(a => a.EmployeeId == u.Id)
-                                                    .Select(a => new
-                                                    {
-                                                        a.Status,
-                                                        a.CheckInTime,
-                                                        a.CheckOutTime,
-                                                        a.WorkingHours
-                                                    }).FirstOrDefault(),
-
-                                        IsOnLeave = u.LeaveRequests.Any(l => l.UserId == u.Id && l.FromDate <= reportDate && l.ToDate >= reportDate),
-                                        IsOffDay = GetScheduleLines.Any(sl => sl.ScheduleId == u.ScheduleId && sl.DayOfWeekID == dyOfWeek && sl.IsOffDay)
-                                    }).ToList();
-                    _MSG = "";
-                    _MSG = $"<table><tr style=\"background-color:#D6D1ED;\"><th>No</th><th>Worker Code</th><th>Worker Name</th><th>Worker Branch</th><th>Worker Department</th><th>Date</th><th>Check In</th><th>Check out</th><th>Working Hours out</th><th>Status</th></tr>";
-
-                    using (var workbook = new XLWorkbook())
-                    {
-                        var ws = workbook.AddWorksheet("Attendance");
-
-                        // Header row
-                        ws.Cell(1, 1).Value = "ID";
-                        ws.Cell(1, 2).Value = "Employee Code";
-                        ws.Cell(1, 3).Value = "Employee Name";
-                        ws.Cell(1, 4).Value = "Branch";
-                        ws.Cell(1, 5).Value = "Department";
-                        ws.Cell(1, 6).Value = "Date";
-                        ws.Cell(1, 7).Value = "Check In";
-                        ws.Cell(1, 8).Value = "Check Out";
-                        ws.Cell(1, 9).Value = "Working Hours";
-                        ws.Cell(1, 10).Value = "Status";
-
-                        // Make header bold
-                        ws.Range("A1:J1").Style.Font.Bold = true;
-
-                        int row = 2;
-
-                        foreach (var item in user)
-                        {
-                            var LastAttendanceRec = item.Attendance;
-                            bool IsDayOff = item.IsOffDay;
-                            string finalStatus = LastAttendanceRec?.Status.ToString() ?? "Absence";
-                            bool isOnLeave = item.IsOnLeave;
-                            if (IsDayOff)
-                                finalStatus = "OffDay";
-                            if (isOnLeave && item.Attendance == null)
-                                finalStatus = "OnLeave";
-
-                            ws.Cell(row, 1).Value = item.Id;
-                            ws.Cell(row, 2).Value = item.UniqueId;
-                            ws.Cell(row, 3).Value = item.FullName;
-                            ws.Cell(row, 4).Value = item.Address;
-                            ws.Cell(row, 5).Value = item.DepartmentCode;
-                            ws.Cell(row, 6).Value = reportDate.Date.ToString("yyyy/MM/dd");
-                            ws.Cell(row, 7).Value = LastAttendanceRec?.CheckInTime.ToString(@"HH\:mm") ?? "";
-                            ws.Cell(row, 8).Value = LastAttendanceRec?.CheckOutTime?.ToString(@"HH\:mm") ?? "";//("hh:mm tt");
-                            ws.Cell(row, 9).Value = LastAttendanceRec?.WorkingHours.ToString(@"hh\:mm") ?? "";
-                            ws.Cell(row, 10).Value = finalStatus;
-
-                            row++;
-                            string backGroundColor = "#F5EBE8";
-                            string TextColor = "#000000";
-                            if (row % 2 == 0)
-                            {
-                                backGroundColor = "#F5EBE8";
-                            }
-                            else
-                            {
-                                backGroundColor = "#ffffff";
-                            }
-                            if (finalStatus == "CheckedIn")
-                            {
-                                TextColor = "#3B355A";
-                            }
-                            if (finalStatus == "Absence")
-                            {
-                                TextColor = "#8458FF";
-                            }
-                            if (IsDayOff || isOnLeave)
-                                TextColor = "#AB99D6";
-
-
-                            _MSG += $"<tr style=\"background-color:{backGroundColor};color:{TextColor};\">";
-                            _MSG += $"<th>{_count}</th>";
-                            _MSG += $"<th>{item.UniqueId}</th>";
-                            _MSG += $"<th>{item.FullName}</th>";
-                            _MSG += $"<th>{item.Address}</th>";
-                            _MSG += $"<th>{item.DepartmentCode}</th>";
-                            _MSG += $"<th>{reportDate.Date.ToString("yyyy/MM/dd")}</th>";
-                            _MSG += $"<th>{LastAttendanceRec?.CheckInTime.ToString(@"HH\:mm") ?? ""}</th>";
-                            _MSG += $"<th>{LastAttendanceRec?.CheckOutTime?.ToString(@"HH\:mm") ?? ""}</th>";
-                            _MSG += $"<th>{LastAttendanceRec?.WorkingHours.ToString(@"hh\:mm") ?? ""}</th>";
-                            _MSG += $"<th>{finalStatus}</th>";
-                            _MSG += $"</tr>";
-
-
-                            ResultData.Add(item.UniqueId);
-                            _count++;
-                        }
-                        _MSG += "</table>";
-                        _MSG += $"<br /><br /> Please donot replay to this Email - رجاء عدم الرد على هذا الإيميل";
-
-                        try
-                        {
-                            ws.Columns().AdjustToContents();
-                        }
-                        catch (ArgumentOutOfRangeException ex)
-                        {
-                            Console.WriteLine("Error adjusting column widths: " + ex.Message);
-                        }
-                        using (var stream = new MemoryStream())
-                        {
-                            workbook.SaveAs(stream);
-                            stream.Position = 0;
-                            try
-                            {
-                                await emailSender.SendEmailAsync(mngr.Email, "Attendance Daily Report", _MSG, null, false, stream, true);
-                            }
-                            catch (Exception ex)
-                            {
-                            }
-                        }
-                    }
-                    _MSG = "";
-                }
-                return ResponseDTO.Succeeded(_data: ResultData);
-
+                var sent = await SendManagerDailyEmailsAsync(DateTime.Now.AddDays(-1).Date, directOnly: true);
+                return ResponseDTO.Succeeded($"{sent} e-mails sent", sent);
             }
             catch (Exception ex)
             {
-                _MSG = $"{ex.Message} - {ex.InnerException?.Message} - {ex.StackTrace}";
-                return ResponseDTO.Error(_MSG);
+                return ResponseDTO.Error($"{ex.Message} - {ex.InnerException?.Message}");
             }
+        }
+
+        /// <summary>
+        /// The daily attendance e-mail: every active manager with an e-mail gets the attendance of his team on
+        /// <paramref name="reportDate"/> (HTML table + Excel attached). <paramref name="directOnly"/>: his direct reports;
+        /// otherwise everyone under him at every level, with each employee's direct manager. Returns the e-mails sent.
+        /// </summary>
+        public async Task<int> SendManagerDailyEmailsAsync(DateTime reportDate, bool directOnly)
+        {
+            var managers = await _context.Users.AsNoTracking()
+                .Where(m => m.Status == UserStatus.Active && m.Email != null && m.Email != ""
+                    && _context.Users.Any(u => u.ParentId == m.Id && u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true))
+                .Select(m => new { m.Id, m.Email })
+                .ToListAsync();
+
+            int sent = 0;
+            foreach (var manager in managers)
+            {
+                var rows = await GetAttendanceDailyData(new AttendanceReportFilter
+                {
+                    TransDate = reportDate.Date,
+                    ManagerId = manager.Id,
+                    DirectOnly = directOnly,
+                });
+                if (rows.Count == 0) continue;
+
+                var html = new System.Text.StringBuilder();
+                string H(string? v) => System.Net.WebUtility.HtmlEncode(v ?? "");
+                html.Append("<table><tr style=\"background-color:#D6D1ED;\"><th>No</th><th>Worker Code</th><th>Worker Name</th>");
+                if (!directOnly) html.Append("<th>Direct Manager</th>");
+                html.Append("<th>Worker Branch</th><th>Worker Department</th><th>Date</th><th>Check In</th><th>Check out</th><th>Working Hours</th><th>Status</th></tr>");
+
+                using var workbook = new XLWorkbook();
+                var ws = workbook.AddWorksheet("Attendance");
+                var headers = new List<string> { "ID", "Employee Code", "Employee Name" };
+                if (!directOnly) headers.Add("Direct Manager");
+                headers.AddRange(new[] { "Branch", "Department", "Date", "Check In", "Check Out", "Working Hours", "Status" });
+                for (int c = 0; c < headers.Count; c++) ws.Cell(1, c + 1).Value = headers[c];
+                ws.Row(1).Style.Font.Bold = true;
+
+                int r = 2, no = 1;
+                foreach (var x in rows)
+                {
+                    var cells = new List<string?> { x.WorkerCodeID, x.WorkerName };
+                    if (!directOnly) cells.Add(x.ManagerName);
+                    cells.AddRange(new[] { x.BranchName, x.DepartmentCode, x.TransDate, x.CheckInTime, x.CheckOutTime, x.WorkingHours, x.Status });
+
+                    ws.Cell(r, 1).Value = x.Id;
+                    for (int c = 0; c < cells.Count; c++) ws.Cell(r, c + 2).Value = cells[c] ?? "";
+                    r++;
+
+                    html.Append($"<tr style=\"background-color:{x.BackGroundColor};color:{x.TextColor};\"><th>{no++}</th>");
+                    foreach (var c in cells) html.Append($"<th>{H(c)}</th>");
+                    html.Append("</tr>");
+                }
+                html.Append("</table><br /><br /> Please do not reply to this e-mail - رجاء عدم الرد على هذا الإيميل");
+                try { ws.Columns().AdjustToContents(); } catch (ArgumentOutOfRangeException) { }
+
+                using var stream = new MemoryStream();
+                workbook.SaveAs(stream);
+                stream.Position = 0;
+                try
+                {
+                    await emailSender.SendEmailAsync(manager.Email!, $"Attendance Daily Report {reportDate:yyyy/MM/dd}", html.ToString(), null, false, stream, true);
+                    sent++;
+                }
+                catch (Exception ex)
+                {
+                    AppLogHelper.CreateLogStatic("AttendanceDailyEmail", $"Manager {manager.Id}: {ex.Message}");
+                }
+            }
+            return sent;
         }
 
         public async Task<ResponseDTO> DailyReport(AttendanceReportFilter? data = null)
@@ -652,10 +582,19 @@ namespace LoqaHR.Services.Attendance
 
                 DayOfWeek dyOfWeek = reportDate.DayOfWeek;
 
-                var GetActiveUsers = _context.Users.Include(v => v.LeaveRequests).Include(u => u.Attendances).Include(s => s.Schedules).Where(u => u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true).OrderBy(o => o.Address).OrderBy(o => o.DepartmentCode).AsQueryable();
+                var GetActiveUsers = _context.Users.Include(v => v.LeaveRequests).Include(s => s.Schedules).Include(u => u.Parent).Where(u => u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true).OrderBy(o => o.Address).OrderBy(o => o.DepartmentCode).AsQueryable();
 
-                if (data != null && data.ManagerId != null && data.ManagerId != 0)
-                    GetActiveUsers = GetActiveUsers.Where(a => a.ParentId == data.ManagerId).AsQueryable();
+                if (data?.ManagerId is int managerId && managerId != 0)
+                {
+                    if (data.DirectOnly)
+                        GetActiveUsers = GetActiveUsers.Where(a => a.ParentId == managerId);
+                    else
+                    {
+                        // the whole team: direct reports and everyone under them, to the last level
+                        var team = await LoqaHR.Services.Employee.OrgHierarchy.SubordinateIdsAsync(_context, managerId);
+                        GetActiveUsers = GetActiveUsers.Where(a => team.Contains(a.Id));
+                    }
+                }
 
                 if (data != null && !string.IsNullOrEmpty(data.SearchProperty))
                 {
@@ -679,9 +618,9 @@ namespace LoqaHR.Services.Attendance
                     AttendanceToExcelDto newRow = new AttendanceToExcelDto();
                     var LastAttendanceRec = GetAttendance.Where(t => t.EmployeeId == item.Id).FirstOrDefault();
 
-                    var UserSchdule = item.Schedule;
-
-                    bool IsDayOff = GetScheduleLines?.Any(l => l.ScheduleId == UserSchdule.Id && l.IsOffDay) ?? false;
+                    // ScheduleId is 0 when the employee has no schedule (Schedule would be null)
+                    var scheduleId = item.ScheduleId;
+                    bool IsDayOff = scheduleId != 0 && (GetScheduleLines?.Any(l => l.ScheduleId == scheduleId && l.IsOffDay) ?? false);
 
 
                     string finalStatus = LastAttendanceRec?.Status.ToString() ?? "Absence";
@@ -698,6 +637,7 @@ namespace LoqaHR.Services.Attendance
                     newRow.Id = item.Id;
                     newRow.WorkerCodeID = item.UniqueId;
                     newRow.WorkerName = item.GetFullName();
+                    newRow.ManagerName = item.Parent?.GetFullName();
                     newRow.BranchName = item.Address;
                     newRow.DepartmentCode = item.DepartmentCode;
                     newRow.TransDate = reportDate.Date.ToString("yyyy/MM/dd");
