@@ -185,6 +185,15 @@ namespace LoqaHRAPI.BackgroundJobs
                 DailyAtUtc = "06:30",   // 09:30 Riyadh
                 Payload = "{}",
             },
+            // the daily attendance e-mail to the managers: each company at its own time (company settings, attendance)
+            new RecurringJobSeed
+            {
+                Name = "attendance-daily-email",
+                JobType = "attendance.daily-manager-email",
+                Queue = "notifications",
+                IntervalMinutes = 15,
+                Payload = "{}",
+            },
         };
 
         private async Task SeedAsync(CancellationToken ct)
