@@ -30,7 +30,7 @@ public class AttendanceDailyDataTests
         var db = TestDb.Create();
         // 1 manages 2 and 3; 3 manages 4; 5 is in another team
         db.Users.AddRange(U(1, null, "Boss"), U(2, 1, "Present"), U(3, 1, "OnLeave"), U(4, 3, "Absent"), U(5, null, "Other"));
-        db.Attendances!.Add(new AttendanceModel
+        var att = new AttendanceModel
         {
             EmployeeId = 2,
             CheckInTime = Day.AddHours(8),
@@ -38,7 +38,9 @@ public class AttendanceDailyDataTests
             Status = AttendanceStatus.CheckedOut,
             CreatedAt = Day.AddHours(8),
             TenantId = TestDb.Tenant,
-        });
+        };
+        db.Attendances!.Add(att);
+        db.KeepCreatedAt(att);   // SaveChanges would stamp "now"
         db.LeaveRequests!.Add(new LeaveRequestModel { UserId = 3, FromDate = Day.AddDays(-1), ToDate = Day.AddDays(1), Status = RequestStatus.Approved, TenantId = TestDb.Tenant });
         db.LeaveRequests!.Add(new LeaveRequestModel { UserId = 4, FromDate = Day, ToDate = Day, Status = RequestStatus.Rejected, TenantId = TestDb.Tenant });
         await db.SaveChangesAsync();
