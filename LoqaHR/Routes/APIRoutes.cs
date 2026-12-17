@@ -706,6 +706,11 @@ namespace LoqaHRAPI.Routes
             public const string AddNotification = NewBase + "addNotification";
             public const string SetasRead = NewBase + "setasRead";
             public const string GetNotifications = NewBase + "getNotifications";
+            /// <summary>GET ?pageIndex&pageSize&unreadOnly : newest first; Message = unread count.</summary>
+            public const string Inbox = NewBase + "inbox";
+            public const string UnreadCount = NewBase + "unreadCount";
+            /// <summary>POST { ids: [..] } or { all: true }: only the user's own notifications.</summary>
+            public const string MarkRead = NewBase + "markRead";
             public const string GetNotificationDetails = NewBase + "getNotificationDetails";
             public const string CreateRequest = NewBase + "Create";
         }

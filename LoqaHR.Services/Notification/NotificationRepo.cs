@@ -7,6 +7,7 @@ using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Dtos;
 using LoqaHR.Access.Dtos.API_Dtos.Notification;
 using LoqaHR.Access.Identity;
+using LoqaHR.Access.Enum;
 using LoqaHR.Access.Models;
 using LoqaHR.Dtos.ViewModels.Notification;
 using LoqaHR.Services.EmailSender;
@@ -38,29 +39,117 @@ namespace LoqaHR.Services.Notification
         }
 
 
-        public async Task<ResponseDTO> GetNotifications()
+        /// <summary>The signed-in user's notifications, newest first (the last 200).</summary>
+        public async Task<ResponseDTO> GetNotifications() => await InboxAsync(1, 200, unreadOnly: false);
+
+        /// <summary>The signed-in user's notifications, newest first, a page at a time; Message = unread count.</summary>
+        public async Task<ResponseDTO> InboxAsync(int pageIndex, int pageSize, bool unreadOnly)
         {
             var userid = httpContext.HttpContext.GetUserId();
-            var data = await _context.Notifications.Where(n => n.ToUserId == userid).AsNoTracking().ToListAsync();
-            List<NotificationDto> result = data.Select(nd => new NotificationDto
+            pageIndex = Math.Max(pageIndex, 1);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var mine = _context.Notifications!.AsNoTracking().Where(n => n.ToUserId == userid);
+            var unread = await mine.CountAsync(n => !n.IsViewed);
+            var page = await (unreadOnly ? mine.Where(n => !n.IsViewed) : mine)
+                .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+                .Skip((pageIndex - 1) * pageSize).Take(pageSize)
+                .ToListAsync();
+            var result = page.Select(nd => new NotificationDto
             {
+                Id = nd.Id,
                 CreatedOn = nd.CreatedAt.ToString("yyyy-MM-dd"),
+                CreatedAt = nd.CreatedAt,
                 Description = nd.Description,
                 Image = nd.Image,
                 IsViewed = nd.IsViewed,
                 Title = nd.Title,
+                Type = nd.Type.ToString(),
                 userId = nd.ToUserId ?? 0,
             }).ToList();
-            //_mapper.Map<List<NotificationDto>>(data);
+            return ResponseDTO.Succeeded(unread.ToString(), result);
+        }
 
-            return ResponseDTO.Succeeded(_data: result);
+        public async Task<int> UnreadCountAsync()
+        {
+            var userid = httpContext.HttpContext.GetUserId();
+            return await _context.Notifications!.CountAsync(n => n.ToUserId == userid && !n.IsViewed);
+        }
+
+        /// <summary>Marks the user's own notifications read: the ids given, or all of them.</summary>
+        public async Task<int> MarkReadAsync(IReadOnlyCollection<int>? ids, bool all)
+        {
+            var userid = httpContext.HttpContext.GetUserId();
+            var q = _context.Notifications!.Where(n => n.ToUserId == userid && !n.IsViewed);
+            if (!all)
+            {
+                if (ids == null || ids.Count == 0) return 0;
+                q = q.Where(n => ids.Contains(n.Id));
+            }
+            var rows = await q.ToListAsync();
+            foreach (var n in rows) n.IsViewed = true;
+            await _context.SaveChangesAsync();
+            return rows.Count;
+        }
+
+        /// <summary>
+        /// Keeps a copy of a message in each user's notification inbox (the bell / notifications screen), whether or
+        /// not the user has the app: push only reaches devices, the inbox reaches everyone.
+        /// </summary>
+        private async Task StoreInboxAsync(IEnumerable<int> userIds, CreateNotificationVM vm)
+        {
+            try
+            {
+                var from = httpContext?.HttpContext?.GetUserId() ?? 0;
+                string title = string.IsNullOrWhiteSpace(vm.Title) ? vm.MsgType.ToString() : vm.Title.Trim();
+                if (title.Length > 60) title = title[..57] + "...";
+                string? text = vm.Message;
+                if (text != null && text.Length > 400) text = text[..397] + "...";
+                foreach (var chunk in userIds.Distinct().Chunk(500))
+                {
+                    _context.Notifications!.AddRange(chunk.Select(id => new NotificationModel
+                    {
+                        ToUserId = id,
+                        FromUserId = from == 0 ? null : from,
+                        Title = title,
+                        Description = text,
+                        Type = vm.MsgType,
+                    }));
+                    await _context.SaveChangesAsync();
+                }
+            }
+            catch
+            {
+                // the inbox copy must never stop the push / e-mail
+            }
+        }
+
+        private async Task<List<int>> TargetUserIds(CreateNotificationVM vm)
+        {
+            static List<int> Ids(List<string>? raw) => (raw ?? new List<string>())
+                .Select(x => int.TryParse(x, out var id) ? id : 0).Where(id => id > 0).ToList();
+            switch (vm.Type)
+            {
+                case NotificationTypeEnumVM.Employees:
+                    return Ids(vm.UserId);
+                case NotificationTypeEnumVM.Teams:
+                    var teams = Ids(vm.TeamId);
+                    return await _context.Users
+                        .Where(u => u.Status == UserStatus.Active && u.TeamId != null && teams.Contains(u.TeamId.Value))
+                        .Select(u => u.Id).ToListAsync();
+                case NotificationTypeEnumVM.All:
+                    return await _context.Users.Where(u => u.Status == UserStatus.Active).Select(u => u.Id).ToListAsync();
+                default:
+                    return new List<int>();
+            }
         }
 
 
 
         public async Task<bool> SetAsReaded(int? Id)
         {
-            var data = await _context.Notifications.AsNoTracking().FirstOrDefaultAsync(x => x.Id == Id);
+            var userid = httpContext.HttpContext.GetUserId();
+            // only the user's own notification
+            var data = await _context.Notifications.AsNoTracking().FirstOrDefaultAsync(x => x.Id == Id && x.ToUserId == userid);
             if (data == null)
                 return false;
 
@@ -234,10 +323,14 @@ namespace LoqaHR.Services.Notification
         {
             try
             {
+                // the inbox first: it reaches users without the app too
+                var targets = await TargetUserIds(vm);
+                await StoreInboxAsync(targets, vm);
+
                 var users = await GetTargetUsers(vm);
 
                 if (!users.Any())
-                    return ResponseDTO.Error("No users found");
+                    return targets.Count > 0 ? ResponseDTO.Succeeded("Saved to the inbox (no device to push to)") : ResponseDTO.Error("No users found");
 
                 var pushTokens = users
                     .Where(x => !string.IsNullOrWhiteSpace(x.PushToken))

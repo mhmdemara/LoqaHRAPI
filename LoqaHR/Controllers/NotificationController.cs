@@ -12,6 +12,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LoqaHRAPI.Controllers
 {
+    public class MarkNotificationsReadDto
+    {
+        public List<int>? Ids { get; set; }
+        public bool All { get; set; }
+    }
+
     [Authorize]
     [ApiController]
     public class NotificationController : BaseController
@@ -36,6 +42,18 @@ namespace LoqaHRAPI.Controllers
             var _result = ResponseDTO.Succeeded("Done",_data: result);
             return Ok(_result);
         }
+
+        [HttpGet(APIRoutes.Notification.Inbox)]
+        public async Task<IActionResult> Inbox([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 30, [FromQuery] bool unreadOnly = false)
+            => Ok(await _pushNotification.InboxAsync(pageIndex, pageSize, unreadOnly));
+
+        [HttpGet(APIRoutes.Notification.UnreadCount)]
+        public async Task<IActionResult> UnreadCount()
+            => Ok(ResponseDTO.Succeeded(_data: await _pushNotification.UnreadCountAsync()));
+
+        [HttpPost(APIRoutes.Notification.MarkRead)]
+        public async Task<IActionResult> MarkRead([FromBody] MarkNotificationsReadDto? body)
+            => Ok(ResponseDTO.Succeeded(_data: await _pushNotification.MarkReadAsync(body?.Ids, body?.All == true)));
 
         [HttpGet(APIRoutes.Notification.GetNotifications)]
         public async Task<IActionResult> GetNotifications()
