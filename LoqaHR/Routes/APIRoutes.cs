@@ -1215,6 +1215,8 @@ namespace LoqaHRAPI.Routes
             public const string RejectStep = NewBase + "rejectStep";
             public const string ReassignStep = NewBase + "reassignStep";
             public const string ReassignSteps = NewBase + "reassignSteps";
+            /// <summary>POST: the approver forwards his own waiting step (any user; reason required).</summary>
+            public const string ForwardStep = NewBase + "forwardStep";
             public const string RequestSteps = NewBase + "requestSteps";
             public const string BulkAction = NewBase + "bulkAction";
             public const string FilterOptions = NewBase + "filterOptions";

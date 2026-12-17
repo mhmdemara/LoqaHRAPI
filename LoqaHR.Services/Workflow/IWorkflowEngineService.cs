@@ -28,6 +28,9 @@ public interface IWorkflowEngineService
 	/// </summary>
 	Task<ResponseDTO> ReassignStepsAsync(IReadOnlyCollection<int> stepInstanceIds, int newAssigneeUserId, string? reason, int byUserId);
 
+	/// <summary>Only the approver named on the waiting step can forward it; the reason is required.</summary>
+	Task<ResponseDTO> ForwardStepAsync(int stepInstanceId, int newAssigneeUserId, string? reason, int byUserId);
+
 	/// <summary>
 	/// NEW: the steps the workflow is expected to create after the current one (read only, nothing is saved):
 	/// conditions evaluated on today's data, approvers resolved as the engine would, steps without an approver left out.

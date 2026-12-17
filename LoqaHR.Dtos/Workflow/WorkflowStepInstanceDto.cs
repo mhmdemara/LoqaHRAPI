@@ -24,6 +24,9 @@ public class WorkflowStepInstanceDto
     /// <summary>True when the current user sees this step because of a delegation.</summary>
     public bool IsDelegated { get; set; }
 
+    /// <summary>The current user is the approver named on this waiting step and may forward it to someone else.</summary>
+    public bool CanForward { get; set; }
+
     /// <summary>Name of the original approver when IsDelegated.</summary>
     public string? DelegatedFromUserName { get; set; }
 
