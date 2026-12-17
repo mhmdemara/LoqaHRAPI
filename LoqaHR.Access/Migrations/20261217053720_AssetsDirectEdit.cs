@@ -11,8 +11,21 @@ namespace LoqaHR.Access.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "AssetChangeRequests");
+            // ---- data, before the change table goes away (hand-written)
+            // 1. approvals still waiting for an asset change request: cancelled (the change table is removed)
+            migrationBuilder.Sql(@"
+UPDATE s SET s.Status = 12, s.ActionDate = SYSUTCDATETIME(), s.Comment = N'Cancelled: asset edits no longer need approval'
+FROM WorkflowStepInstances s JOIN WorkflowInstances i ON i.Id = s.WorkflowInstanceId
+WHERE i.TargetEntity = N'AssetChangeRequests' AND i.Status = 2 AND s.Status = 2;
+UPDATE WorkflowInstances SET Status = 12 WHERE TargetEntity = N'AssetChangeRequests' AND Status = 2;");
+
+            // 2. the tenant's asset workflow (steps / conditions) is kept for the new asset workflow Assets
+            migrationBuilder.Sql(@"
+UPDATE WorkflowTypes SET TargetEntity = N'Assets',
+       Name = CASE WHEN Name LIKE N'Asset change%' THEN N'Asset' ELSE Name END
+WHERE TargetEntity = N'AssetChangeRequests'
+  AND NOT EXISTS (SELECT 1 FROM WorkflowTypes t2 WHERE t2.TenantId = WorkflowTypes.TenantId AND t2.TargetEntity = N'Assets');");
+
 
             migrationBuilder.AddColumn<int>(
                 name: "ApprovedBy",
@@ -82,6 +95,27 @@ namespace LoqaHR.Access.Migrations
                 table: "AssetModel",
                 type: "int",
                 nullable: true);
+
+            // 3. approved changes not sent to D365 yet: the values are already on the asset -> flag + one outbox row per asset
+            migrationBuilder.Sql(@"
+UPDATE a SET a.NeedsErpUpdate = 1, a.LastChangeRequestId = r.Id
+FROM AssetModel a
+JOIN AssetChangeRequests r ON r.AssetModelId = a.Id
+JOIN ErpOutbox o ON o.TargetEntity = N'AssetChangeRequests' AND o.EntityId = r.Id AND o.TenantId = r.TenantId
+WHERE o.Status <> 1;
+
+WITH x AS (
+    SELECT o.Id, r.AssetModelId,
+           ROW_NUMBER() OVER (PARTITION BY o.TenantId, r.AssetModelId ORDER BY r.Id DESC) AS rn
+    FROM ErpOutbox o JOIN AssetChangeRequests r ON r.Id = o.EntityId AND r.TenantId = o.TenantId
+    WHERE o.TargetEntity = N'AssetChangeRequests' AND o.Status <> 1)
+UPDATE o SET o.TargetEntity = N'Assets', o.EntityId = x.AssetModelId, o.Status = 0, o.Attempts = 0, o.NextAttemptAt = SYSUTCDATETIME()
+FROM ErpOutbox o JOIN x ON x.Id = o.Id WHERE x.rn = 1;
+
+DELETE FROM ErpOutbox WHERE TargetEntity = N'AssetChangeRequests';");
+
+            migrationBuilder.DropTable(
+                name: "AssetChangeRequests");
         }
 
         /// <inheritdoc />
