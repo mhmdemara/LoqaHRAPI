@@ -672,6 +672,8 @@ namespace LoqaHRAPI.Routes
         {
             private const string NewBase = BaseAPI + "Dashboard/";
             public const string GetHomeAPI = NewBase + "GetHomeAPI";
+            /// <summary>GET ?directOnly= : the manager's team today and its leaves of the next 7 days.</summary>
+            public const string MyTeamToday = NewBase + "myTeamToday";
         }
         public static class User
         {

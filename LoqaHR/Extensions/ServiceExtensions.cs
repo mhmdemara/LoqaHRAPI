@@ -298,6 +298,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<IBranchService, BranchService>();
 
             services.AddScoped<IAttendanceValidator, AttendanceValidator>();
+            services.AddScoped<LoqaHR.Services.Dashboard.MyTeamTodayService>();
 
            
             // workflow services
