@@ -102,8 +102,9 @@ namespace LoqaHRAPI.Controllers
                 PendingOverThreeDays = await pendingSteps.CountAsync(s => s.CreatedAt < threeDaysAgo),
                 OldestPendingDays = oldest.HasValue ? Math.Round((decimal)(DateTime.Now - oldest.Value).TotalDays, 1) : 0,
                 PendingByType = await pendingSteps
-                    .GroupBy(s => s.WorkflowInstance.WorkflowType.Name)
-                    .Select(g => new NamedValue { Key = g.Key, Label = g.Key, Value = g.Count() })
+                    // Key = the request type (TargetEntity) so the dashboard can open the pending list filtered on it
+                    .GroupBy(s => new { s.WorkflowInstance.WorkflowType.TargetEntity, s.WorkflowInstance.WorkflowType.Name })
+                    .Select(g => new NamedValue { Key = g.Key.TargetEntity, Label = g.Key.Name, Value = g.Count() })
                     .OrderByDescending(x => x.Value)
                     .ToListAsync(),
             };

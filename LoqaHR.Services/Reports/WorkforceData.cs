@@ -23,6 +23,8 @@ namespace LoqaHR.Services.Reports
         public string? DepartmentCode { get; init; }
         public string? DepartmentName { get; init; }
         public string? BusinessUnitCode { get; init; }
+        /// <summary>The team (company dashboard "employees by team")</summary>
+        public string? TeamName { get; init; }
         public int? ManagerId { get; init; }
         public string? ManagerName { get; set; }
         public UserGender Gender { get; init; }
@@ -136,7 +138,7 @@ namespace LoqaHR.Services.Reports
             var users = await _db.Users.AsNoTracking()
                 .Select(u => new
                 {
-                    u.Id, u.UniqueId, u.FirstName, u.LastName, u.JobName, u.DepartmentCode, u.BusinessUnitCode, u.ParentId, u.Gender,
+                    u.Id, u.UniqueId, u.FirstName, u.LastName, u.JobName, u.DepartmentCode, TeamName = u.Team != null ? u.Team.Name : null, u.BusinessUnitCode, u.ParentId, u.Gender,
                     u.Nationality, u.IsDisabled, u.DateOfBirth, u.DateOfJoining, u.CreatedAt, u.Status, u.SuspendedDate, u.BaseSalary,
                 })
                 .ToListAsync();
@@ -146,6 +148,7 @@ namespace LoqaHR.Services.Reports
                 DepartmentCode = string.IsNullOrWhiteSpace(u.DepartmentCode) ? null : u.DepartmentCode,
                 DepartmentName = u.DepartmentCode != null && depts.TryGetValue(u.DepartmentCode, out var dn) ? dn : u.DepartmentCode,
                 BusinessUnitCode = string.IsNullOrWhiteSpace(u.BusinessUnitCode) ? null : u.BusinessUnitCode,
+                TeamName = u.TeamName,
                 ManagerId = u.ParentId, Gender = u.Gender, Nationality = Nationalities.Normalize(u.Nationality),
                 IsSaudi = Nationalities.IsSaudi(u.Nationality), IsGcc = Nationalities.IsGcc(u.Nationality), IsDisabled = u.IsDisabled,
                 BirthDate = u.DateOfBirth, Start = (u.DateOfJoining ?? u.CreatedAt).Date, Status = u.Status,

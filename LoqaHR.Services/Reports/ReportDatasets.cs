@@ -51,7 +51,7 @@ namespace LoqaHR.Services.Reports
                 Fields = new()
                 {
                     new("code", FieldType.Text), new("name", FieldType.Text), new("jobTitle", FieldType.Text), new("department", FieldType.Text),
-                    new("businessUnit", FieldType.Text), new("manager", FieldType.Text), new("gender", FieldType.Enum, Genders),
+                    new("team", FieldType.Text), new("businessUnit", FieldType.Text), new("manager", FieldType.Text), new("gender", FieldType.Enum, Genders),
                     new("nationality", FieldType.Text), new("saudi", FieldType.Bool), new("disabled", FieldType.Bool), new("startDate", FieldType.Date),
                     new("exitDate", FieldType.Date), new("exitReason", FieldType.Enum, ExitReasons), new("active", FieldType.Bool),
                     new("yearsOfService", FieldType.Number), new("age", FieldType.Number), new("contractKind", FieldType.Enum, new[] { "Unlimited", "Limited" }),
@@ -64,7 +64,7 @@ namespace LoqaHR.Services.Reports
                     return (await w.FactsAsync()).Where(f => (from == null && to == null) || InWindow(f.Start, from, to))
                         .Select(f => new Dictionary<string, object?>
                         {
-                            ["code"] = f.Code, ["name"] = f.Name, ["jobTitle"] = f.JobTitle, ["department"] = f.DepartmentName, ["businessUnit"] = f.BusinessUnitCode,
+                            ["code"] = f.Code, ["name"] = f.Name, ["jobTitle"] = f.JobTitle, ["department"] = f.DepartmentName, ["team"] = f.TeamName, ["businessUnit"] = f.BusinessUnitCode,
                             ["manager"] = f.ManagerName, ["gender"] = f.Gender.ToString(), ["nationality"] = f.Nationality, ["saudi"] = f.IsSaudi,
                             ["disabled"] = f.IsDisabled, ["startDate"] = f.Start, ["exitDate"] = f.ExitDate, ["exitReason"] = f.ExitReason,
                             ["active"] = f.ActiveOn(today), ["yearsOfService"] = Math.Round(f.YearsOfService(today), 1), ["age"] = f.Age(today),
