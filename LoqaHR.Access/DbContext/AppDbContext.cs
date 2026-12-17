@@ -390,7 +390,6 @@ namespace LoqaHR.Access.DbContext
         #endregion
 
         public DbSet<AssetModel> AssetModel { get; set; }
-        public DbSet<AssetChangeRequestModel> AssetChangeRequests { get; set; }
         public DbSet<LoqaHR.Access.Models.Integration.ErpOutboxModel> ErpOutbox { get; set; }
         
 
@@ -659,7 +658,6 @@ namespace LoqaHR.Access.DbContext
               .HasQueryFilter(x => x.TenantId == tenantId);
 
             builder.Entity<AssetModel>().HasQueryFilter(x => x.TenantId == tenantId);
-            builder.Entity<AssetChangeRequestModel>().HasQueryFilter(x => x.TenantId == tenantId);
             builder.Entity<LoqaHR.Access.Models.Integration.ErpOutboxModel>().HasQueryFilter(x => x.TenantId == tenantId);
             
 
@@ -835,8 +833,6 @@ namespace LoqaHR.Access.DbContext
 
             builder.Entity<AssetModel>().HasIndex(x => new { x.DepartmentCode, x.BusinessUnitCode });
             builder.Entity<AssetModel>().HasIndex(x => new { x.TenantId, x.WorkerCode });
-            builder.Entity<AssetChangeRequestModel>().HasOne(x => x.Asset).WithMany().HasForeignKey(x => x.AssetModelId).OnDelete(DeleteBehavior.Cascade);
-            builder.Entity<AssetChangeRequestModel>().HasIndex(x => new { x.AssetModelId, x.Status });
             builder.Entity<LoqaHR.Access.Models.Integration.ErpOutboxModel>().HasIndex(x => new { x.TenantId, x.TargetEntity, x.EntityId }).IsUnique();
             builder.Entity<LoqaHR.Access.Models.Integration.ErpOutboxModel>().HasIndex(x => new { x.Status, x.NextAttemptAt });
             #region Tables Index

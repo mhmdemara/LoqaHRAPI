@@ -148,7 +148,7 @@ namespace LoqaHR.Services.Integration
             WorkFlowTypeName.BankInstallationRequests => SendBankInstallation(row.EntityId),
             WorkFlowTypeName.ClearanceRequests => SendClearance(row.EntityId),
             WorkFlowTypeName.TravelRequests => SendTravel(row.EntityId),
-            ErpOutboxQueue.AssetChangeRequests => SendAssetChange(row.EntityId),
+            ErpOutboxQueue.Assets => SendAsset(row.EntityId),
             _ => Task.FromResult(SendOutcome.Invalid($"{row.TargetEntity} is not sent to D365")),
         };
 
@@ -278,15 +278,20 @@ namespace LoqaHR.Services.Integration
             return outcome;
         }
 
-        private async Task<SendOutcome> SendAssetChange(int id)
+        /// <summary>
+        /// Sends the current values of an edited asset (same D365 operation and members as before). Clears the
+        /// asset's NeedsErpUpdate flag when D365 accepts them, unless the asset was edited again meanwhile.
+        /// </summary>
+        private async Task<SendOutcome> SendAsset(int id)
         {
-            var r = await _db.AssetChangeRequests.FirstOrDefaultAsync(x => x.Id == id);
-            if (r == null) return SendOutcome.Invalid("Asset change request not found");
-            if (r.Status != RequestStatus.Approved) return SendOutcome.Invalid("The asset change is not approved");
+            var r = await _db.AssetModel.FirstOrDefaultAsync(x => x.Id == id);
+            if (r == null) return SendOutcome.Invalid("Asset not found");
+            if (!r.NeedsErpUpdate) return SendOutcome.Ok("Nothing to send: D365 already has the values");
+            var editedAt = r.ValuesUpdatedAt;
 
-            return await Post(ERPURLModel.UpdateAsset, "_request", new
+            var outcome = await Post(ERPURLModel.UpdateAsset, "_request", new
             {
-                RequestID = r.Id,
+                RequestID = r.LastChangeRequestId ?? r.Id,
                 CompanyCodeID = _erp.CompanyCode,
                 AssetId = r.AssetId,
                 Name = r.AssetName ?? "",
@@ -302,6 +307,15 @@ namespace LoqaHR.Services.Integration
                 Priority = (int)r.Priority,
                 ExpectedDeliveryDate = D(r.ExpectedDeliveryDate),
             });
+            if (outcome.Success)
+            {
+                r.ErpUpdatedAt = DateTime.UtcNow;
+                // edited again while sending: keep the flag, the edit queued the asset again
+                var latest = await _db.AssetModel.AsNoTracking().Where(x => x.Id == id).Select(x => x.ValuesUpdatedAt).FirstOrDefaultAsync();
+                if (latest == editedAt) r.NeedsErpUpdate = false;
+                else return new SendOutcome { Message = "Sent, but the asset was edited again meanwhile: the new values are sent next", Payload = outcome.Payload };
+            }
+            return outcome;
         }
 
         /// <summary>D365 date member: date only; an empty date is D365's empty date 1900-01-01.</summary>

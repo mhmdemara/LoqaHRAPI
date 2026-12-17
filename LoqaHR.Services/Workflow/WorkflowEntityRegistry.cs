@@ -65,8 +65,8 @@ public static class WorkflowEntityRegistry
             };
             if (s == RequestStatus.Approved) { m.ApprovedBy = by; m.ApprovedOn = on; }
         }),
-        // fixed assets: an edit of the asset's non-financial fields (applied + sent to D365 by AssetWorkflow / the ERP outbox)
-        ["AssetChangeRequests"] = E<AssetChangeRequestModel>("AssetChangeRequests", "Asset change request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
+        // fixed assets: approval of a new asset, and again when its branch changes (edits of the values are applied directly)
+        ["Assets"] = E<AssetModel>("Assets", "Asset", (m, s, by, on) => { m.WorkflowStatus = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         ["TrainingRequests"] = E<TrainingRequestModel>("TrainingRequests", "Training request", (m, s, by, on) => { m.Status = s; m.ApprovedBy = by; m.ApprovedOn = on; }),
         // FIX: was missing (model has no status column, only ApprovedBy / ApprovedOn)
         ["RelativesRequests"] = E<RelativesRequestModel>("RelativesRequests", "Relatives request", (m, s, by, on) => { m.ApprovedBy = by; m.ApprovedOn = on; }),
@@ -137,7 +137,8 @@ public static class WorkflowEntityRegistry
         "AttendanceId", "AppliedAttendanceId", "OriginalCheckIn", "OriginalCheckOut",
         "ProbationId", "EvaluatorId", "AppliedAt", "OldManagerId", "NewManagerId",
         // fixed assets
-        "AssetModelId", "OldValuesJson", "AppliedAt",
+        "LastChangeRequestId", "NeedsErpUpdate", "ValuesUpdatedAt", "ValuesUpdatedBy", "ErpUpdatedAt", "WorkflowStatus",
+        "WorkflowRequesterId", "WorkflowStartedAt", "BranchSelfServicID", "Department", "WorkerResponsible",
         "Justification", "HrRecommendation", "HiringManagerRecommendation", "Benefits", "NegotiationNote", "ChangeReason", "WorkingHours",
     };
 

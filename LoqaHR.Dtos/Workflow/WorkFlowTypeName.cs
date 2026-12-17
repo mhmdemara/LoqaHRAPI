@@ -29,7 +29,8 @@ namespace LoqaHR.Dtos.Workflow
         public const string EmployeeActions = "EmployeeActions";
         public const string ProvisioningRequests = "ProvisioningRequests";
         public const string TrainingEnrollments = "TrainingEnrollments";
-        public const string AssetChangeRequests = "AssetChangeRequests";
+        /// <summary>Fixed assets: approval of a new asset and of a change of its branch.</summary>
+        public const string Assets = "Assets";
         
         // public const string SalaryCertificateRequestWithSalary = "SalaryCertificateRequestWithSalary";
     }

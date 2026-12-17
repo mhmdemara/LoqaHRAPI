@@ -16,10 +16,12 @@ using Microsoft.Extensions.Logging;
 namespace LoqaHR.Services.Asset
 {
     /// <summary>
-    /// Fixed assets. D365 is the master of the asset and its financial data; LoqaHR can request edits of the
-    /// non-financial fields (name, location, room, barcode, serial, make/model/year, responsible employee,
-    /// classification = D365 major type, priority, expected delivery date). An edit goes through the workflow
-    /// "AssetChangeRequests"; on final approval it is applied here (AssetWorkflow) and sent to D365 by the outbox job.
+    /// Fixed assets. D365 is the master of the asset and its financial data. LoqaHR corrects the non-financial
+    /// values (name, branch, location, room, barcode, serial, make/model/year, responsible employee,
+    /// classification = D365 major type, priority, expected delivery date) directly on the asset: no approval,
+    /// no change table. An edit sets AssetModel.NeedsErpUpdate and queues the asset in the ERP outbox, which sends
+    /// the values to D365 and clears the flag. The approval workflow "Assets" runs for a new asset, and again
+    /// whenever the asset's branch changes.
     /// </summary>
     public class AssetService : IAssetService
     {
@@ -63,6 +65,8 @@ namespace LoqaHR.Services.Asset
             if (!string.IsNullOrWhiteSpace(filter.WorkerCode)) q = q.Where(a => a.WorkerCode == filter.WorkerCode);
             if (!string.IsNullOrWhiteSpace(filter.Classification)) q = q.Where(a => a.Classification == filter.Classification);
             if (filter.Priority.HasValue) q = q.Where(a => a.Priority == filter.Priority);
+            if (filter.NeedsErpUpdate.HasValue) q = q.Where(a => a.NeedsErpUpdate == filter.NeedsErpUpdate);
+            if (filter.WorkflowStatus.HasValue) q = q.Where(a => a.WorkflowStatus == filter.WorkflowStatus);
 
             var search = filter.SearchProperty?.Trim();
             if (!string.IsNullOrEmpty(search))
@@ -80,7 +84,7 @@ namespace LoqaHR.Services.Asset
             int pageIndex = filter.PageIndex > 0 ? filter.PageIndex : 1;
 
             var rows = await q.Skip((pageIndex - 1) * pageSize).Take(pageSize).Select(ToDto()).ToListAsync();
-            await FillPending(rows);
+            await FillExtras(rows);
             return ResponseDTO.SuccessPaginatedRes(rows, total, pageIndex, pageSize);
         }
 
@@ -89,7 +93,7 @@ namespace LoqaHR.Services.Asset
             var asset = await _context.AssetModel.AsNoTracking().Where(x => x.AssetId == assetId).Select(ToDto()).FirstOrDefaultAsync();
             if (asset == null) return ResponseDTO.Error("Asset not found");
             if (!canSeeAll && !await IsOwner(asset, currentUserId)) return ResponseDTO.Error("Asset not found");
-            await FillPending(new List<AssetDto> { asset });
+            await FillExtras(new List<AssetDto> { asset });
             return ResponseDTO.Succeeded(_data: asset);
         }
 
@@ -100,15 +104,28 @@ namespace LoqaHR.Services.Asset
             return !string.IsNullOrEmpty(code) && asset.WorkerCode == code;
         }
 
-        private async Task FillPending(List<AssetDto> rows)
+        /// <summary>D365 send status of the last edit and the name of who edited.</summary>
+        private async Task FillExtras(List<AssetDto> rows)
         {
             if (rows.Count == 0) return;
             var ids = rows.Select(r => r.id).ToList();
-            var pending = await _context.AssetChangeRequests.AsNoTracking()
-                .Where(x => ids.Contains(x.AssetModelId) && x.Status == RequestStatus.Pending)
-                .Select(x => new { x.AssetModelId, x.Id }).ToListAsync();
+            var outbox = await _context.ErpOutbox.AsNoTracking()
+                .Where(o => o.TargetEntity == ErpOutboxQueue.Assets && ids.Contains(o.EntityId))
+                .Select(o => new { o.EntityId, o.Status, o.LastError }).ToListAsync();
+            var editorIds = await _context.AssetModel.AsNoTracking()
+                .Where(a => ids.Contains(a.Id) && a.ValuesUpdatedBy != null)
+                .Select(a => new { a.Id, a.ValuesUpdatedBy }).ToListAsync();
+            var userIds = editorIds.Select(e => e.ValuesUpdatedBy!.Value).Distinct().ToList();
+            var names = await _context.Users.IgnoreQueryFilters().AsNoTracking().Where(u => userIds.Contains(u.Id))
+                .Select(u => new { u.Id, Name = u.FirstName + " " + u.LastName }).ToDictionaryAsync(u => u.Id, u => u.Name.Trim());
             foreach (var r in rows)
-                r.PendingChangeRequestId = pending.FirstOrDefault(p => p.AssetModelId == r.id)?.Id;
+            {
+                var o = outbox.FirstOrDefault(x => x.EntityId == r.id);
+                r.ErpStatus = o?.Status.ToString();
+                r.ErpError = o == null || o.Status == ErpOutboxStatus.Sent ? null : o.LastError;
+                var by = editorIds.FirstOrDefault(e => e.Id == r.id)?.ValuesUpdatedBy;
+                r.ValuesUpdatedByName = by is int b && names.TryGetValue(b, out var n) ? n : null;
+            }
         }
 
         private static System.Linq.Expressions.Expression<Func<AssetModel, AssetDto>> ToDto() => e => new AssetDto
@@ -139,6 +156,12 @@ namespace LoqaHR.Services.Asset
             ClassificationName = e.ClassificationName,
             Priority = e.Priority,
             ExpectedDeliveryDate = e.ExpectedDeliveryDate,
+            NeedsErpUpdate = e.NeedsErpUpdate,
+            ValuesUpdatedAt = e.ValuesUpdatedAt,
+            ErpUpdatedAt = e.ErpUpdatedAt,
+            WorkflowStatus = e.WorkflowStatus,
+            WorkflowReason = e.WorkflowReason,
+            PreviousBranchCode = e.PreviousBranchCode,
         };
 
         private static IQueryable<AssetModel> ApplySorting(IQueryable<AssetModel> query, BaseFilterDto serch)
@@ -168,74 +191,145 @@ namespace LoqaHR.Services.Asset
 
         // ------------------------------------------------------------------ from D365 (push of the old integration)
 
-        public async Task<ResponseDTO> CreateFromERP(AssetDto vm)
+        public async Task<ResponseDTO> CreateFromERP(AssetDto vm, int currentUserId = 0)
         {
             if (vm == null || string.IsNullOrWhiteSpace(vm.AssetId)) return ResponseDTO.Error("AssetId is required");
             var rec = await _context.AssetModel.FirstOrDefaultAsync(x => x.AssetId == vm.AssetId);
             bool isNew = rec == null;
             rec ??= new AssetModel { AssetId = vm.AssetId };
+            // values corrected in LoqaHR and not in D365 yet are kept (the push still carries the old D365 values)
+            bool keepLocal = !isNew && rec.NeedsErpUpdate;
+            string oldBranch = rec.BranchCode ?? "";
 
-            // D365 fields only: the LoqaHR fields (classification, priority, expected delivery, pending changes) are kept
-            rec.AssetName = vm.AssetName;
-            rec.BranchCode = vm.BranchCode ?? "";
-            rec.Location = vm.Location ?? "";
-            rec.Barcode = vm.Barcode ?? "";
-            rec.RoomNumber = vm.RoomNumber ?? "";
+            // D365 fields only: the LoqaHR fields (classification, priority, expected delivery) are kept
+            if (!keepLocal)
+            {
+                rec.AssetName = vm.AssetName;
+                rec.BranchCode = vm.BranchCode ?? "";
+                rec.Location = vm.Location ?? "";
+                rec.Barcode = vm.Barcode ?? "";
+                rec.RoomNumber = vm.RoomNumber ?? "";
+                rec.SerialNum = vm.SerialNum ?? "";
+                rec.ModelYear = vm.ModelYear ?? "";
+                rec.Model = vm.Model ?? "";
+                rec.Make = vm.Make ?? "";
+            }
             rec.Department = vm.Department;
             rec.WorkerResponsible = vm.WorkerResponsible;
-            rec.SerialNum = vm.SerialNum ?? "";
-            rec.ModelYear = vm.ModelYear ?? "";
-            rec.Model = vm.Model ?? "";
-            rec.Make = vm.Make ?? "";
-            rec.WorkerName = vm.WorkerName ?? "";
             rec.AssetType = vm.AssetType ?? "";
             rec.AssetGroup = vm.AssetGroup ?? "";
             rec.DepartmentCode = vm.DepartmentCode ?? "";
             rec.BusinessUnitCode = vm.BusinessUnitCode ?? "";
             rec.AcquisitionDate = vm.AcquisitionDate;
-            rec.UserId = vm.UserId == 0 ? null : vm.UserId;
-            if (rec.UserId is int uid)
+            if (!keepLocal)
             {
-                var code = await _context.Users.Where(u => u.Id == uid).Select(u => u.UniqueId).FirstOrDefaultAsync();
-                if (!string.IsNullOrEmpty(code)) rec.WorkerCode = code;
+                rec.WorkerName = vm.WorkerName ?? "";
+                rec.UserId = vm.UserId == 0 ? null : vm.UserId;
+                if (rec.UserId is int uid)
+                {
+                    var code = await _context.Users.Where(u => u.Id == uid).Select(u => u.UniqueId).FirstOrDefaultAsync();
+                    if (!string.IsNullOrEmpty(code)) rec.WorkerCode = code;
+                }
+                else if (!isNew && vm.UserId == 0)
+                {
+                    rec.WorkerCode = null;
+                }
+                // the push carries these only when the sender knows them (new D365 code / API callers)
+                if (vm.Classification != null) rec.Classification = vm.Classification;
+                if (vm.ClassificationName != null) rec.ClassificationName = vm.ClassificationName;
+                if (vm.Priority.HasValue) rec.Priority = vm.Priority.Value;
+                if (vm.ExpectedDeliveryDate.HasValue) rec.ExpectedDeliveryDate = vm.ExpectedDeliveryDate;
             }
-            else if (!isNew && vm.UserId == 0)
-            {
-                rec.WorkerCode = null;
-            }
-            // the push carries these only when the sender knows them (new D365 code / API callers)
-            if (vm.Classification != null) rec.Classification = vm.Classification;
-            if (vm.ClassificationName != null) rec.ClassificationName = vm.ClassificationName;
-            if (vm.Priority.HasValue) rec.Priority = vm.Priority.Value;
-            if (vm.ExpectedDeliveryDate.HasValue) rec.ExpectedDeliveryDate = vm.ExpectedDeliveryDate;
 
             try
             {
                 if (isNew) _context.Add(rec);
                 await _context.SaveChangesAsync();
-                return ResponseDTO.Succeeded(_data: new { rec.Id, rec.AssetId });
             }
             catch (Exception ex)
             {
                 _log.LogError(ex, "Asset {AssetId} from ERP", vm.AssetId);
                 return ResponseDTO.Error($"Exception - {ex.Message}");
             }
+
+            // approval: a new asset, or an asset that moved to another branch
+            string? workflowError = null;
+            bool workflowStarted = false;
+            if (isNew)
+                (workflowStarted, workflowError) = await StartAssetWorkflowAsync(rec, AssetWorkflowReason.NewAsset, null, currentUserId, callerIsRequester: false);
+            else if (BranchChanged(oldBranch, rec.BranchCode))
+                (workflowStarted, workflowError) = await StartAssetWorkflowAsync(rec, AssetWorkflowReason.BranchChanged, oldBranch, currentUserId, callerIsRequester: false);
+
+            return ResponseDTO.Succeeded(_data: new { rec.Id, rec.AssetId, workflowStarted, workflowError });
         }
 
-        // ------------------------------------------------------------------ edit request (workflow)
+        private static bool BranchChanged(string? oldBranch, string? newBranch) =>
+            !string.IsNullOrWhiteSpace(oldBranch) && !string.IsNullOrWhiteSpace(newBranch)
+            && !string.Equals(oldBranch.Trim(), newBranch.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        public async Task<ResponseDTO> RequestUpdate(AssetUpdateRequestDto dto, int currentUserId)
+        // ------------------------------------------------------------------ approval workflow "Assets"
+
+        /// <summary>
+        /// Puts the asset in the approval workflow (new asset / branch change). A workflow still running for the asset
+        /// is cancelled first, so the approval always starts again from the first step.
+        /// The requester is the caller for an edit in LoqaHR, else the asset's employee (falls back to the caller).
+        /// </summary>
+        private async Task<(bool Started, string? Error)> StartAssetWorkflowAsync(AssetModel asset, AssetWorkflowReason reason, string? previousBranch, int callerUserId, bool callerIsRequester)
+        {
+            try
+            {
+                int requester = callerIsRequester && callerUserId > 0 ? callerUserId
+                    : asset.UserId is int u && u > 0 ? u : callerUserId;
+                if (requester <= 0) return (false, "No requester for the asset approval (the asset has no employee)");
+
+                if (asset.WorkflowStatus == RequestStatus.Pending)
+                {
+                    var cancelled = await _workflow.CancelWorkflowAsync(ErpOutboxQueue.Assets, asset.Id, requester,
+                        reason == AssetWorkflowReason.BranchChanged ? "The asset's branch changed: the approval starts again" : "Started again");
+                    if (!cancelled.IsSuccess) _log.LogWarning("Asset {AssetId}: previous approval not cancelled: {Reason}", asset.AssetId, cancelled.Message);
+                }
+
+                var before = (asset.WorkflowStatus, asset.WorkflowReason, asset.PreviousBranchCode, asset.WorkflowRequesterId, asset.WorkflowStartedAt, asset.ApprovedBy, asset.ApprovedOn);
+                asset.WorkflowStatus = RequestStatus.Pending;
+                asset.WorkflowReason = reason;
+                asset.PreviousBranchCode = reason == AssetWorkflowReason.BranchChanged ? previousBranch : null;
+                asset.WorkflowRequesterId = requester;
+                asset.WorkflowStartedAt = DateTime.UtcNow;
+                asset.ApprovedBy = null;
+                asset.ApprovedOn = null;
+                await _context.SaveChangesAsync();
+
+                var started = await _workflow.StartWorkflowAsync(ErpOutboxQueue.Assets, asset.Id, requester, null);
+                if (started.IsSuccess) return (true, null);
+
+                // keep what was there before (e.g. the earlier approval of the asset)
+                (asset.WorkflowStatus, asset.WorkflowReason, asset.PreviousBranchCode, asset.WorkflowRequesterId, asset.WorkflowStartedAt, asset.ApprovedBy, asset.ApprovedOn) = before;
+                if (before.WorkflowStatus == RequestStatus.Pending) asset.WorkflowStatus = RequestStatus.Cancelled;
+                await _context.SaveChangesAsync();
+                var why = string.IsNullOrEmpty(started.Message) ? "The approval could not start" : started.Message;
+                _log.LogWarning("Asset {AssetId}: workflow ({Reason}) not started: {Why}", asset.AssetId, reason, why);
+                return (false, why);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Asset {AssetId}: workflow", asset.AssetId);
+                return (false, ex.Message);
+            }
+        }
+
+        // ------------------------------------------------------------------ edit (direct correction)
+
+        public async Task<ResponseDTO> UpdateAsset(AssetUpdateRequestDto dto, int currentUserId)
         {
             if (dto == null || string.IsNullOrWhiteSpace(dto.AssetId)) return ResponseDTO.Error("AssetId is required");
             var asset = await _context.AssetModel.FirstOrDefaultAsync(x => x.AssetId == dto.AssetId);
             if (asset == null) return ResponseDTO.Error("Asset not found");
-            if (await _context.AssetChangeRequests.AnyAsync(x => x.AssetModelId == asset.Id && x.Status == RequestStatus.Pending))
-                return ResponseDTO.Error("This asset already has a change waiting for approval");
 
             var errors = new List<string>();
             string name = (dto.AssetName ?? "").Trim();
             if (name.Length == 0) errors.Add("Asset name is required");
             Check(errors, name, 120, "Asset name");
+            Check(errors, dto.BranchCode, 120, "Branch");
             Check(errors, dto.Location, 120, "Location");
             Check(errors, dto.RoomNumber, 120, "Room number");
             Check(errors, dto.Barcode, 500, "Barcode");
@@ -244,68 +338,109 @@ namespace LoqaHR.Services.Asset
             Check(errors, dto.Model, 120, "Model");
             Check(errors, dto.ModelYear, 20, "Model year");
             Check(errors, dto.Classification, 20, "Classification");
-            Check(errors, dto.Reason, 500, "Reason");
             if (!Enum.IsDefined(typeof(AssetPriority), dto.Priority)) errors.Add("Priority is not valid");
             var workerCode = string.IsNullOrWhiteSpace(dto.WorkerCode) ? null : dto.WorkerCode.Trim();
-            if (workerCode != null && !await _context.Users.AnyAsync(u => u.UniqueId == workerCode))
-                errors.Add($"No employee with the code {workerCode}");
+            (int Id, string Name)? worker = null;
+            if (workerCode != null)
+            {
+                var w = await _context.Users.AsNoTracking().Where(u => u.UniqueId == workerCode)
+                    .Select(u => new { u.Id, Name = (u.FirstName + " " + u.LastName).Trim() }).FirstOrDefaultAsync();
+                if (w == null) errors.Add($"No employee with the code {workerCode}");
+                else worker = (w.Id, w.Name);
+            }
+            string? branch = dto.BranchCode == null ? null : dto.BranchCode.Trim();
+            if (branch != null && !string.Equals(branch, asset.BranchCode ?? "", StringComparison.OrdinalIgnoreCase))
+            {
+                if (branch.Length == 0) errors.Add("Branch is required");
+                else if (!(await BranchCodes()).Contains(branch, StringComparer.OrdinalIgnoreCase))
+                    errors.Add($"Branch {branch} is not known (set the D365 code of the branch in the branches screen)");
+            }
             if (errors.Count > 0) return ResponseDTO.ErrorData(string.Join(Environment.NewLine, errors), errors);
 
-            var request = new AssetChangeRequestModel
+            var classification = string.IsNullOrWhiteSpace(dto.Classification) ? null : dto.Classification.Trim();
+            var changed = new List<string>();
+            void Set<TV>(string field, TV current, TV value, Action<TV> apply)
             {
-                AssetModelId = asset.Id,
-                AssetId = asset.AssetId,                 // never changed
-                AssetName = name,
-                Location = T(dto.Location),
-                RoomNumber = T(dto.RoomNumber),
-                Barcode = T(dto.Barcode),
-                SerialNum = T(dto.SerialNum),
-                Make = T(dto.Make),
-                Model = T(dto.Model),
-                ModelYear = T(dto.ModelYear),
-                WorkerCode = workerCode,
-                Classification = string.IsNullOrWhiteSpace(dto.Classification) ? null : dto.Classification.Trim(),
-                Priority = dto.Priority,
-                ExpectedDeliveryDate = dto.ExpectedDeliveryDate?.Date,
-                Reason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim(),
-                OldValuesJson = JsonSerializer.Serialize(Snapshot(asset)),
-                UserId = currentUserId,
-                Status = RequestStatus.Pending,
-            };
-            if (!Diff(request).Any()) return ResponseDTO.Error("Nothing was changed");
-
-            _context.AssetChangeRequests.Add(request);
-            await _context.SaveChangesAsync();
-
-            var started = await _workflow.StartWorkflowAsync(ErpOutboxQueue.AssetChangeRequests, request.Id, currentUserId, null);
-            if (!started.IsSuccess)
-            {
-                _context.AssetChangeRequests.Remove(request);
-                await _context.SaveChangesAsync();
-                return ResponseDTO.Error(string.IsNullOrEmpty(started.Message) ? "The approval could not start" : started.Message);
+                if (EqualityComparer<TV>.Default.Equals(current, value)) return;
+                apply(value);
+                changed.Add(field);
             }
-            return ResponseDTO.Succeeded("Sent for approval", request.Id);
-        }
+            static string? N(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+            Set("Name", N(asset.AssetName), N(name), v => asset.AssetName = v ?? "");
+            Set("Location", N(asset.Location), N(dto.Location), v => asset.Location = v ?? "");
+            Set("Room", N(asset.RoomNumber), N(dto.RoomNumber), v => asset.RoomNumber = v ?? "");
+            Set("Barcode", N(asset.Barcode), N(dto.Barcode), v => asset.Barcode = v ?? "");
+            Set("Serial", N(asset.SerialNum), N(dto.SerialNum), v => asset.SerialNum = v ?? "");
+            Set("Make", N(asset.Make), N(dto.Make), v => asset.Make = v ?? "");
+            Set("Model", N(asset.Model), N(dto.Model), v => asset.Model = v ?? "");
+            Set("ModelYear", N(asset.ModelYear), N(dto.ModelYear), v => asset.ModelYear = v ?? "");
+            Set("ResponsibleEmployee", N(asset.WorkerCode), workerCode, v =>
+            {
+                asset.WorkerCode = v;
+                if (worker is { } wk) { asset.UserId = wk.Id; asset.WorkerName = wk.Name; }
+                else { asset.UserId = null; asset.WorkerName = ""; }
+            });
+            Set("Classification", N(asset.Classification), classification, v => { asset.Classification = v; asset.ClassificationName = null; }); // name: next D365 sync
+            Set("Priority", asset.Priority, dto.Priority, v => asset.Priority = v);
+            Set("ExpectedDeliveryDate", asset.ExpectedDeliveryDate?.Date, dto.ExpectedDeliveryDate?.Date, v => asset.ExpectedDeliveryDate = v);
 
-        public async Task<ResponseDTO> CancelRequest(int requestId, int currentUserId, bool isAdmin)
-        {
-            var r = await _context.AssetChangeRequests.FirstOrDefaultAsync(x => x.Id == requestId);
-            if (r == null || (!isAdmin && r.UserId != currentUserId)) return ResponseDTO.Error("Request not found");
-            if (r.Status != RequestStatus.Pending) return ResponseDTO.Error("Only a pending request can be cancelled");
-            var res = await _workflow.CancelWorkflowAsync(ErpOutboxQueue.AssetChangeRequests, requestId, currentUserId, "Cancelled by the requester");
-            if (!res.IsSuccess) r.Status = RequestStatus.Cancelled;
+            string oldBranch = asset.BranchCode ?? "";
+            bool branchChanged = branch != null && branch.Length > 0 && !string.Equals(branch, oldBranch, StringComparison.OrdinalIgnoreCase);
+            if (branchChanged) asset.BranchCode = branch!;
+
+            if (changed.Count == 0 && !branchChanged) return ResponseDTO.Error("Nothing was changed");
+
+            if (changed.Count > 0)
+            {
+                // the values D365 has to take: flag + outbox (each edit gets a new, higher D365 RequestID)
+                asset.NeedsErpUpdate = true;
+                asset.ValuesUpdatedAt = DateTime.UtcNow;
+                asset.ValuesUpdatedBy = currentUserId > 0 ? currentUserId : null;
+                asset.LastChangeRequestId = await NextErpRequestIdAsync();
+                await ErpOutboxQueue.EnqueueAsync(_context, ErpOutboxQueue.Assets, asset.Id, asset.TenantId, resendIfSent: true);
+            }
             await _context.SaveChangesAsync();
-            return ResponseDTO.Succeeded("Cancelled");
+
+            string message = changed.Count > 0 ? "Saved. The changes are sent to D365" : "Saved";
+            string? workflowError = null;
+            if (branchChanged)
+            {
+                var (started, error) = await StartAssetWorkflowAsync(asset, AssetWorkflowReason.BranchChanged, oldBranch, currentUserId, callerIsRequester: true);
+                workflowError = error;
+                message += started ? ". The branch changed: the asset was sent for approval" : $". The approval did not start: {error}";
+            }
+            return ResponseDTO.Succeeded(message, new { asset.Id, asset.AssetId, changed, branchChanged, workflowError });
         }
 
-        public async Task<ResponseDTO> ChangeRequests(string? assetId, RequestStatus? status)
+        /// <summary>A D365 RequestID higher than every one used before (on any asset).</summary>
+        private async Task<int> NextErpRequestIdAsync()
         {
-            var q = _context.AssetChangeRequests.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(assetId)) q = q.Where(x => x.AssetId == assetId);
-            if (status.HasValue) q = q.Where(x => x.Status == status);
-            var rows = await q.OrderByDescending(x => x.Id).Take(500).ToListAsync();
-            return ResponseDTO.Succeeded(_data: await ToDtos(rows));
+            var max = await _context.AssetModel.IgnoreQueryFilters().MaxAsync(a => (int?)a.LastChangeRequestId) ?? 0;
+            var local = _context.AssetModel.Local.Max(a => (int?)a.LastChangeRequestId) ?? 0;
+            return Math.Max(max, local) + 1;
         }
+
+        /// <summary>D365 codes of the branches (branches screen), plus the codes already used on the assets.</summary>
+        private async Task<List<string>> BranchCodes() => (await Branches()).Select(b => b.Code).ToList();
+
+        private async Task<List<AssetBranchDto>> Branches()
+        {
+            var list = await _context.Branches.AsNoTracking()
+                .Where(b => b.ERPCode != null && b.ERPCode != "")
+                .Select(b => new AssetBranchDto { Code = b.ERPCode!, Name = b.Name }).ToListAsync();
+            var used = await _context.AssetModel.AsNoTracking()
+                .Where(a => a.BranchCode != null && a.BranchCode != "")
+                .Select(a => a.BranchCode).Distinct().ToListAsync();
+            foreach (var code in used)
+                if (!list.Any(b => string.Equals(b.Code, code, StringComparison.OrdinalIgnoreCase)))
+                    list.Add(new AssetBranchDto { Code = code, Name = code });
+            return list.GroupBy(b => b.Code.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                .OrderBy(b => b.Code).ToList();
+        }
+
+        public async Task<ResponseDTO> BranchList() => ResponseDTO.Succeeded(_data: await Branches());
+
+        // ------------------------------------------------------------------ approvals inbox for assets
 
         public async Task<ResponseDTO> PendingByApproverEmail(string? approverEmail, int currentUserId, bool canQueryOthers, int pageIndex, int pageSize)
         {
@@ -326,7 +461,7 @@ namespace LoqaHR.Services.Asset
             var res = await _approvals.PendingForApprove(WorkflowState.PendingApproval,
                 new ApprovalFilter
                 {
-                    TargetEntity = ErpOutboxQueue.AssetChangeRequests,
+                    TargetEntity = ErpOutboxQueue.Assets,
                     PageIndex = pageIndex > 0 ? pageIndex : 1,
                     PageSize = pageSize is > 0 and <= 200 ? pageSize : 25,
                 },
@@ -335,8 +470,9 @@ namespace LoqaHR.Services.Asset
 
             var stepList = steps.ToList();
             var ids = stepList.Select(s => s.WorkflowInstance?.TargetEntityId ?? 0).Where(i => i > 0).Distinct().ToList();
-            var requests = await _context.AssetChangeRequests.AsNoTracking().Where(x => ids.Contains(x.Id)).ToListAsync();
-            var dtos = (await ToDtos(requests)).ToDictionary(d => d.Id);
+            var assets = await _context.AssetModel.AsNoTracking().Where(x => ids.Contains(x.Id)).Select(ToDto()).ToListAsync();
+            await FillExtras(assets);
+            var byId = assets.ToDictionary(a => a.id);
 
             var list = stepList.Select(s => new AssetPendingApprovalDto
             {
@@ -347,147 +483,17 @@ namespace LoqaHR.Services.Asset
                 IsOverdue = s.IsOverdue,
                 IsDelegated = s.IsDelegated,
                 RequesterName = s.RequesterUserName,
-                Request = dtos.TryGetValue(s.WorkflowInstance?.TargetEntityId ?? 0, out var d) ? d : null,
+                CreatedAt = s.requestDetails?.TransDate,
+                Asset = byId.TryGetValue(s.WorkflowInstance?.TargetEntityId ?? 0, out var a) ? a : null,
             }).ToList();
             return new ResponseDTO { IsSuccess = true, Message = res.Message, Data = list, DataPages = res.DataPages };
         }
 
-        private async Task<List<AssetChangeRequestDto>> ToDtos(List<AssetChangeRequestModel> rows)
-        {
-            if (rows.Count == 0) return new List<AssetChangeRequestDto>();
-            var userIds = rows.Select(r => r.UserId).Distinct().ToList();
-            var names = await _context.Users.IgnoreQueryFilters().AsNoTracking().Where(u => userIds.Contains(u.Id))
-                .Select(u => new { u.Id, Name = u.FirstName + " " + u.LastName }).ToDictionaryAsync(u => u.Id, u => u.Name.Trim());
-            var reqIds = rows.Select(r => r.Id).ToList();
-            var outbox = await _context.ErpOutbox.AsNoTracking()
-                .Where(o => o.TargetEntity == ErpOutboxQueue.AssetChangeRequests && reqIds.Contains(o.EntityId))
-                .Select(o => new { o.EntityId, o.Status, o.LastError }).ToListAsync();
-
-            return rows.Select(r =>
-            {
-                var o = outbox.FirstOrDefault(x => x.EntityId == r.Id);
-                return new AssetChangeRequestDto
-                {
-                    Id = r.Id,
-                    AssetModelId = r.AssetModelId,
-                    AssetId = r.AssetId,
-                    AssetName = r.AssetName,
-                    Status = r.Status,
-                    Reason = r.Reason,
-                    UserId = r.UserId,
-                    RequesterName = names.TryGetValue(r.UserId, out var n) ? n : null,
-                    CreatedAt = r.CreatedAt,
-                    ApprovedOn = r.ApprovedOn,
-                    AppliedAt = r.AppliedAt,
-                    ErpStatus = o?.Status.ToString(),
-                    ErpError = o?.Status == ErpOutboxStatus.Sent ? null : o?.LastError,
-                    Changes = Diff(r).ToList(),
-                    Values = new AssetUpdateRequestDto
-                    {
-                        AssetId = r.AssetId,
-                        AssetName = r.AssetName,
-                        Location = r.Location,
-                        RoomNumber = r.RoomNumber,
-                        Barcode = r.Barcode,
-                        SerialNum = r.SerialNum,
-                        Make = r.Make,
-                        Model = r.Model,
-                        ModelYear = r.ModelYear,
-                        WorkerCode = r.WorkerCode,
-                        Classification = r.Classification,
-                        Priority = r.Priority,
-                        ExpectedDeliveryDate = r.ExpectedDeliveryDate,
-                        Reason = r.Reason,
-                    },
-                };
-            }).ToList();
-        }
-
-        // ------------------------------------------------------------------ helpers shared with AssetWorkflow
-
-        private static string T(string? s) => (s ?? "").Trim();
+        // ------------------------------------------------------------------ helpers
 
         private static void Check(List<string> errors, string? value, int max, string label)
         {
             if (value != null && value.Trim().Length > max) errors.Add($"{label} can't be longer than {max} characters");
-        }
-
-        private sealed class AssetSnapshot
-        {
-            public string? AssetName { get; set; }
-            public string? Location { get; set; }
-            public string? RoomNumber { get; set; }
-            public string? Barcode { get; set; }
-            public string? SerialNum { get; set; }
-            public string? Make { get; set; }
-            public string? Model { get; set; }
-            public string? ModelYear { get; set; }
-            public string? WorkerCode { get; set; }
-            public string? Classification { get; set; }
-            public AssetPriority Priority { get; set; }
-            public DateTime? ExpectedDeliveryDate { get; set; }
-        }
-
-        private static AssetSnapshot Snapshot(AssetModel a) => new()
-        {
-            AssetName = a.AssetName,
-            Location = a.Location,
-            RoomNumber = a.RoomNumber,
-            Barcode = a.Barcode,
-            SerialNum = a.SerialNum,
-            Make = a.Make,
-            Model = a.Model,
-            ModelYear = a.ModelYear,
-            WorkerCode = a.WorkerCode,
-            Classification = a.Classification,
-            Priority = a.Priority,
-            ExpectedDeliveryDate = a.ExpectedDeliveryDate?.Date,
-        };
-
-        /// <summary>The fields that differ between the asset (when requested) and the request.</summary>
-        public static IEnumerable<AssetChangeFieldDto> Diff(AssetChangeRequestModel r)
-        {
-            AssetSnapshot old;
-            try { old = JsonSerializer.Deserialize<AssetSnapshot>(r.OldValuesJson ?? "{}") ?? new AssetSnapshot(); }
-            catch (JsonException) { old = new AssetSnapshot(); }
-
-            static string? N(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-            static string? Dt(DateTime? d) => d?.ToString("yyyy-MM-dd");
-            var pairs = new (string Field, string? From, string? To)[]
-            {
-                ("Name", N(old.AssetName), N(r.AssetName)),
-                ("Location", N(old.Location), N(r.Location)),
-                ("Room", N(old.RoomNumber), N(r.RoomNumber)),
-                ("Barcode", N(old.Barcode), N(r.Barcode)),
-                ("Serial", N(old.SerialNum), N(r.SerialNum)),
-                ("Make", N(old.Make), N(r.Make)),
-                ("Model", N(old.Model), N(r.Model)),
-                ("ModelYear", N(old.ModelYear), N(r.ModelYear)),
-                ("ResponsibleEmployee", N(old.WorkerCode), N(r.WorkerCode)),
-                ("Classification", N(old.Classification), N(r.Classification)),
-                ("Priority", old.Priority.ToString(), r.Priority.ToString()),
-                ("ExpectedDeliveryDate", Dt(old.ExpectedDeliveryDate), Dt(r.ExpectedDeliveryDate)),
-            };
-            return pairs.Where(p => !string.Equals(p.From, p.To, StringComparison.Ordinal))
-                .Select(p => new AssetChangeFieldDto { Field = p.Field, From = p.From, To = p.To });
-        }
-
-        /// <summary>Copies the approved values to the asset (the asset number and financial fields are never touched).</summary>
-        public static void Apply(AssetChangeRequestModel r, AssetModel a)
-        {
-            a.AssetName = r.AssetName;
-            a.Location = r.Location;
-            a.RoomNumber = r.RoomNumber;
-            a.Barcode = r.Barcode;
-            a.SerialNum = r.SerialNum;
-            a.Make = r.Make;
-            a.Model = r.Model;
-            a.ModelYear = r.ModelYear;
-            a.WorkerCode = r.WorkerCode;
-            if (r.Classification != a.Classification) a.ClassificationName = null; // refreshed by the D365 sync
-            a.Classification = r.Classification;
-            a.Priority = r.Priority;
-            a.ExpectedDeliveryDate = r.ExpectedDeliveryDate;
         }
 
         // ------------------------------------------------------------------ D365 reads
@@ -512,11 +518,14 @@ namespace LoqaHR.Services.Asset
             return ResponseDTO.Succeeded(res.IsSuccess ? "success" : "D365 is not reachable: the list comes from the assets", local);
         }
 
-        public async Task<ResponseDTO> SyncFromErp()
+        public async Task<ResponseDTO> SyncFromErp(int currentUserId = 0)
         {
             const int pageSize = 500;
             string after = "";
-            int read = 0, updated = 0, added = 0;
+            int read = 0, updated = 0, added = 0, keptLocal = 0, sentForApproval = 0;
+            // the very first import loads the existing D365 assets: they are not "new" and are not sent for approval
+            var firstImport = !await _context.AssetModel.AnyAsync();
+            var newAssets = new List<AssetModel>();
             var users = await _context.Users.AsNoTracking()
                 .Where(u => u.UniqueId != null && u.UniqueId != "")
                 .Select(u => new { u.Id, u.UniqueId, Name = u.FirstName + " " + u.LastName })
@@ -557,7 +566,14 @@ namespace LoqaHR.Services.Asset
                             UserId = null,
                         };
                         _context.AssetModel.Add(a);
+                        newAssets.Add(a);
                         added++;
+                    }
+                    else if (a.NeedsErpUpdate)
+                    {
+                        // corrected in LoqaHR and not sent yet: D365 still has the old values, keep ours
+                        keptLocal++;
+                        continue;
                     }
                     else updated++;
 
@@ -578,7 +594,11 @@ namespace LoqaHR.Services.Asset
                 after = codes.Max(StringComparer.Ordinal) ?? after;
                 if (items.Count < pageSize) break;
             }
-            return ResponseDTO.Succeeded($"{read} assets read, {updated} updated, {added} added", new { read, updated, added });
+            if (!firstImport)
+                foreach (var a in newAssets)
+                    if ((await StartAssetWorkflowAsync(a, AssetWorkflowReason.NewAsset, null, currentUserId, callerIsRequester: false)).Started) sentForApproval++;
+            return ResponseDTO.Succeeded($"{read} assets read, {updated} updated, {added} added, {sentForApproval} sent for approval, {keptLocal} kept (edited here, waiting for D365)",
+                new { read, updated, added, sentForApproval, keptLocal });
         }
 
         private static string Str(JsonElement e, string name)

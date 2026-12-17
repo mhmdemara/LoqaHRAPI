@@ -31,8 +31,6 @@ namespace LoqaHRAPI.Controllers
         }
 
         private bool CanSeeAll => AssetReaders.Split(',').Any(User.IsInRole);
-        private bool IsAdmin => User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.SuperAdmin);
-
         private IActionResult Result(ResponseDTO r) => r.IsSuccess ? Ok(r) : BadRequest(r);
 
         /// <summary>
@@ -51,26 +49,24 @@ namespace LoqaHRAPI.Controllers
         [Authorize(Roles = "superadmin,admin,hr,HISAPI,ITSupport")]
         [HttpPost(APIRoutes.AssetRoute.CreateFromERP)]
         public async Task<IActionResult> CreateFromERP([FromBody] AssetDto vm)
-            => Ok(await _service.CreateFromERP(vm));
-
-        /// <summary>Requests an edit of every field except the asset number (and the financial fields). Goes through the approval workflow.</summary>
-        [Authorize(Roles = AssetManagers)]
-        [HttpPost(APIRoutes.AssetRoute.RequestUpdate)]
-        public async Task<IActionResult> RequestUpdate([FromBody] AssetUpdateRequestDto request)
-            => Result(await _service.RequestUpdate(request, HttpContext.GetUserId()));
-
-        [Authorize(Roles = AssetManagers)]
-        [HttpPost(APIRoutes.AssetRoute.CancelRequest)]
-        public async Task<IActionResult> CancelRequest(int id)
-            => Result(await _service.CancelRequest(id, HttpContext.GetUserId(), IsAdmin));
-
-        [Authorize(Roles = AssetReaders)]
-        [HttpGet(APIRoutes.AssetRoute.ChangeRequests)]
-        public async Task<IActionResult> ChangeRequests([FromQuery] string? assetId, [FromQuery] RequestStatus? status)
-            => Result(await _service.ChangeRequests(assetId, status));
+            => Ok(await _service.CreateFromERP(vm, HttpContext.GetUserId()));
 
         /// <summary>
-        /// Asset change requests waiting for the approver with this e-mail (steps assigned to him, to his roles,
+        /// Corrects every field except the asset number (and the financial fields). Saved directly on the asset (no approval),
+        /// flagged and sent to D365 by the outbox. A change of the branch sends the asset for approval again.
+        /// </summary>
+        [Authorize(Roles = AssetManagers)]
+        [HttpPost(APIRoutes.AssetRoute.Update)]
+        public async Task<IActionResult> Update([FromBody] AssetUpdateRequestDto request)
+            => Result(await _service.UpdateAsset(request, HttpContext.GetUserId()));
+
+        [Authorize(Roles = AssetReaders)]
+        [HttpGet(APIRoutes.AssetRoute.Branches)]
+        public async Task<IActionResult> Branches()
+            => Result(await _service.BranchList());
+
+        /// <summary>
+        /// Assets (new, or moved to another branch) waiting for the approver with this e-mail (steps assigned to him, to his roles,
         /// or delegated to him). Without asset roles, only your own e-mail is allowed.
         /// Approve / reject with the workflow endpoints using StepId.
         /// </summary>
@@ -86,6 +82,6 @@ namespace LoqaHRAPI.Controllers
         [Authorize(Roles = AssetManagers)]
         [HttpPost(APIRoutes.AssetRoute.SyncFromErp)]
         public async Task<IActionResult> SyncFromErp()
-            => Result(await _service.SyncFromErp());
+            => Result(await _service.SyncFromErp(HttpContext.GetUserId()));
     }
 }
