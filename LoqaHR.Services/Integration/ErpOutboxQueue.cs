@@ -13,7 +13,8 @@ namespace LoqaHR.Services.Integration
     /// </summary>
     public static class ErpOutboxQueue
     {
-        public const string AssetChangeRequests = "AssetChangeRequests";
+        /// <summary>An asset whose values were corrected in LoqaHR (AssetModel.NeedsErpUpdate); EntityId = asset id.</summary>
+        public const string Assets = WorkFlowTypeName.Assets;
 
         /// <summary>Workflow target entities that are sent to D365 when finally approved.</summary>
         public static readonly IReadOnlyList<string> Entities = new[]
@@ -24,7 +25,7 @@ namespace LoqaHR.Services.Integration
             WorkFlowTypeName.BankInstallationRequests,
             WorkFlowTypeName.ClearanceRequests,
             WorkFlowTypeName.TravelRequests,
-            AssetChangeRequests,
+            Assets,
         };
 
         public static bool IsSupported(string? targetEntity) =>
@@ -33,9 +34,10 @@ namespace LoqaHR.Services.Integration
         /// <summary>
         /// Adds the record to the outbox (no save: it goes with the caller's SaveChanges, so the approval
         /// and the outbox row are written together). A record already queued is not added twice;
-        /// a failed / skipped one is put back in the queue.
+        /// a failed / skipped one is put back in the queue. With <paramref name="resendIfSent"/> (an asset edited again)
+        /// a row that was already sent is queued again too.
         /// </summary>
-        public static async Task EnqueueAsync(AppDbContext db, string targetEntity, int entityId, int tenantId)
+        public static async Task EnqueueAsync(AppDbContext db, string targetEntity, int entityId, int tenantId, bool resendIfSent = false)
         {
             var local = db.ErpOutbox.Local.FirstOrDefault(x => x.TargetEntity == targetEntity && x.EntityId == entityId && x.TenantId == tenantId);
             var row = local ?? await db.ErpOutbox.IgnoreQueryFilters()
@@ -54,7 +56,7 @@ namespace LoqaHR.Services.Integration
                 return;
             }
 
-            if (row.Status is ErpOutboxStatus.Failed or ErpOutboxStatus.Skipped)
+            if (row.Status is ErpOutboxStatus.Failed or ErpOutboxStatus.Skipped || (resendIfSent && row.Status == ErpOutboxStatus.Sent))
             {
                 row.Status = ErpOutboxStatus.Pending;
                 row.Attempts = 0;
@@ -66,7 +68,7 @@ namespace LoqaHR.Services.Integration
     /// <summary>
     /// Queues approved leave / loan / resignation / bank installation / clearance / travel requests for D365.
     /// Runs inside the approval's unit of work (see IWorkflowDecisionHandler), so it only adds rows.
-    /// Asset change requests are queued by AssetWorkflow after the change is applied.
+    /// Assets are not sent on approval: they are queued by AssetService when their values are edited.
     /// </summary>
     public class ErpOutboxDecisionHandler : IWorkflowDecisionHandler
     {
@@ -75,7 +77,7 @@ namespace LoqaHR.Services.Integration
         public ErpOutboxDecisionHandler(AppDbContext db) => _db = db;
 
         public bool Handles(string targetEntity) =>
-            ErpOutboxQueue.IsSupported(targetEntity) && !string.Equals(targetEntity, ErpOutboxQueue.AssetChangeRequests, StringComparison.OrdinalIgnoreCase);
+            ErpOutboxQueue.IsSupported(targetEntity) && !string.Equals(targetEntity, ErpOutboxQueue.Assets, StringComparison.OrdinalIgnoreCase);
 
         public async Task OnDecisionAsync(string targetEntity, int entityId, RequestStatus status, int? actionByUserId)
         {

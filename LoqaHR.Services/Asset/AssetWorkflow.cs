@@ -1,6 +1,6 @@
-using System.Text.Json;
 using LoqaHR.Access.DbContext;
 using LoqaHR.Access.Enum;
+using LoqaHR.Access.Models.Assets;
 using LoqaHR.Dtos.Workflow;
 using LoqaHR.Services.Integration;
 using LoqaHR.Services.Workflow;
@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace LoqaHR.Services.Asset
 {
     /// <summary>
-    /// Asset change requests in the approvals inbox, and what the final approval does:
-    /// the approved values are copied to the asset (never the asset number) and the change is queued for D365.
-    /// Runs inside the approval's unit of work: adds / modifies only, the engine saves.
+    /// Assets in the approvals inbox (workflow "Assets": a new asset, or a change of its branch).
+    /// The decision itself is written on the asset by WorkflowEntityRegistry (WorkflowStatus / ApprovedBy / ApprovedOn);
+    /// nothing is sent to D365 on approval (edits are sent by the outbox when they are saved).
     /// </summary>
     public class AssetWorkflow : IWorkflowDecisionHandler, IWorkflowRequestDetailsProvider
     {
@@ -19,49 +19,38 @@ namespace LoqaHR.Services.Asset
 
         public AssetWorkflow(AppDbContext db) => _db = db;
 
-        public bool Handles(string targetEntity) => string.Equals(targetEntity, ErpOutboxQueue.AssetChangeRequests, StringComparison.OrdinalIgnoreCase);
+        public bool Handles(string targetEntity) => string.Equals(targetEntity, ErpOutboxQueue.Assets, StringComparison.OrdinalIgnoreCase);
 
-        public async Task OnDecisionAsync(string targetEntity, int entityId, RequestStatus status, int? actionByUserId)
-        {
-            if (status != RequestStatus.Approved) return;
-            var r = await _db.AssetChangeRequests.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == entityId);
-            if (r == null || r.AppliedAt != null) return;
-            var asset = await _db.AssetModel.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == r.AssetModelId && x.TenantId == r.TenantId);
-            if (asset == null) return;
-
-            AssetService.Apply(r, asset);
-            if (!string.IsNullOrWhiteSpace(r.WorkerCode))
-            {
-                var user = await _db.Users.IgnoreQueryFilters()
-                    .Where(u => u.TenantId == r.TenantId && u.UniqueId == r.WorkerCode)
-                    .Select(u => new { u.Id, Name = (u.FirstName + " " + u.LastName).Trim() })
-                    .FirstOrDefaultAsync();
-                if (user != null)
-                {
-                    asset.UserId = user.Id;
-                    asset.WorkerName = user.Name;
-                }
-            }
-            asset.LastChangeRequestId = r.Id;
-            r.AppliedAt = DateTime.UtcNow;
-            await ErpOutboxQueue.EnqueueAsync(_db, ErpOutboxQueue.AssetChangeRequests, r.Id, r.TenantId);
-        }
+        public Task OnDecisionAsync(string targetEntity, int entityId, RequestStatus status, int? actionByUserId) => Task.CompletedTask;
 
         public async Task<RequestDataDTO?> GetDetailsAsync(string targetEntity, int entityId)
         {
-            var r = await _db.AssetChangeRequests.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(x => x.Id == entityId);
-            if (r == null) return null;
-            var name = (await _db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => u.Id == r.UserId)
+            var a = await _db.AssetModel.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(x => x.Id == entityId);
+            if (a == null) return null;
+            var requesterId = a.WorkflowRequesterId ?? a.UserId ?? 0;
+            var name = (await _db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => u.Id == requesterId)
                 .Select(u => u.FirstName + " " + u.LastName).FirstOrDefaultAsync() ?? "").Trim();
-            var lines = new List<string> { $"Asset {r.AssetId}" };
-            lines.AddRange(AssetService.Diff(r).Select(c => $"{c.Field}: {c.From} → {c.To}"));
-            if (!string.IsNullOrWhiteSpace(r.Reason)) lines.Add($"Reason {r.Reason}");
+
+            var what = a.WorkflowReason == AssetWorkflowReason.BranchChanged ? "Asset branch change" : "New asset";
+            var lines = new List<string> { $"Asset {a.AssetId} {a.AssetName}" };
+            if (a.WorkflowReason == AssetWorkflowReason.BranchChanged)
+                lines.Add($"Branch: {(string.IsNullOrWhiteSpace(a.PreviousBranchCode) ? "—" : a.PreviousBranchCode)} → {a.BranchCode}");
+            else if (!string.IsNullOrWhiteSpace(a.BranchCode))
+                lines.Add($"Branch {a.BranchCode}");
+            void Add(string label, string? v) { if (!string.IsNullOrWhiteSpace(v)) lines.Add($"{label} {v}"); }
+            Add("Group", a.AssetGroup);
+            Add("Type", a.AssetType);
+            Add("Location", a.Location);
+            Add("Serial", a.SerialNum);
+            Add("Responsible", string.IsNullOrWhiteSpace(a.WorkerName) ? a.WorkerCode : $"{a.WorkerName} ({a.WorkerCode})");
+            lines.Add($"Acquired {a.AcquisitionDate:yyyy-MM-dd}");
+
             return new RequestDataDTO
             {
-                Status = r.Status.ToString(),
-                TransDate = r.CreatedAt,
-                RequestType = "Asset change",
-                Title = $"Asset change: {r.AssetId} {r.AssetName} — {name}",
+                Status = (a.WorkflowStatus ?? RequestStatus.Pending).ToString(),
+                TransDate = a.WorkflowStartedAt ?? a.CreatedAt,
+                RequestType = what,
+                Title = $"{what}: {a.AssetId} {a.AssetName}" + (name.Length > 0 ? $" — {name}" : ""),
                 UserName = name,
                 RequestInfo = string.Join(Environment.NewLine, lines),
             };

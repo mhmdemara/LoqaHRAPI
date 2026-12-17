@@ -258,17 +258,16 @@ namespace LoqaHRAPI.Routes
 
             public const string CreateFromERP = NewBase + "createFromERP";
 
-            /// <summary>POST: request an edit (admin / ITSupport); applied after approval and sent to D365.</summary>
-            public const string RequestUpdate = NewBase + "requestUpdate";
-            public const string CancelRequest = NewBase + "cancelRequest/{id}";
-            public const string ChangeRequests = NewBase + "changeRequests";
-            /// <summary>GET ?approverEmail= : asset changes waiting for that approver.</summary>
+            /// <summary>POST: correct the asset's values (admin / ITSupport); saved directly, flagged and sent to D365.</summary>
+            public const string Update = NewBase + "update";
+            public const string Branches = NewBase + "branches";
+            /// <summary>GET ?approverEmail= : assets (new / branch changed) waiting for that approver.</summary>
             public const string PendingApproval = NewBase + "pendingApproval";
             public const string Classifications = NewBase + "classifications";
             public const string SyncFromErp = NewBase + "syncFromErp";
         }
 
-        /// <summary>D365 outbox (approved requests / asset changes waiting to be sent).</summary>
+        /// <summary>D365 outbox (approved requests / edited assets waiting to be sent).</summary>
         public partial class ErpSyncRoute
         {
             private const string NewBase = BaseAPI + "ErpSync/";

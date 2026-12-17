@@ -385,127 +385,6 @@ namespace LoqaHR.Access.Migrations
                     b.ToTable("ApplicationSettings");
                 });
 
-            modelBuilder.Entity("LoqaHR.Access.Models.Assets.AssetChangeRequestModel", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime?>("AppliedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("ApprovedBy")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ApprovedOn")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("AssetId")
-                        .IsRequired()
-                        .HasMaxLength(25)
-                        .HasColumnType("nvarchar(25)");
-
-                    b.Property<int>("AssetModelId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("AssetName")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("Barcode")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("Classification")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CreatedBy")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ExpectedDeliveryDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Location")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("Make")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("Model")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("ModelYear")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("OldValuesJson")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Priority")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("RoomNumber")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("SerialNum")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Tenant")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("UpdatedBy")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("WorkerCode")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TenantId");
-
-                    b.HasIndex("AssetModelId", "Status");
-
-                    b.ToTable("AssetChangeRequests");
-                });
-
             modelBuilder.Entity("LoqaHR.Access.Models.Assets.AssetModel", b =>
                 {
                     b.Property<int>("Id")
@@ -515,6 +394,12 @@ namespace LoqaHR.Access.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("AcquisitionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ApprovedOn")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("AssetGroup")
@@ -577,6 +462,9 @@ namespace LoqaHR.Access.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<DateTime?>("ErpUpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ExpectedDeliveryDate")
                         .HasColumnType("datetime2");
 
@@ -602,6 +490,13 @@ namespace LoqaHR.Access.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("NeedsErpUpdate")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PreviousBranchCode")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<int>("Priority")
                         .HasColumnType("int");
@@ -633,6 +528,12 @@ namespace LoqaHR.Access.Migrations
                     b.Property<int?>("UserId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ValuesUpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ValuesUpdatedBy")
+                        .HasColumnType("int");
+
                     b.Property<string>("WorkerCode")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -644,6 +545,18 @@ namespace LoqaHR.Access.Migrations
 
                     b.Property<long?>("WorkerResponsible")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("WorkflowReason")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WorkflowRequesterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WorkflowStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("WorkflowStatus")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -14662,25 +14575,6 @@ namespace LoqaHR.Access.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
-
-                    b.Navigation("_company");
-                });
-
-            modelBuilder.Entity("LoqaHR.Access.Models.Assets.AssetChangeRequestModel", b =>
-                {
-                    b.HasOne("LoqaHR.Access.Models.Assets.AssetModel", "Asset")
-                        .WithMany()
-                        .HasForeignKey("AssetModelId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("LoqaHR.Access.Tenant.Models.TenantModel", "_company")
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Asset");
 
                     b.Navigation("_company");
                 });

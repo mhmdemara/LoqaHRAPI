@@ -333,7 +333,7 @@ namespace LoqaHRAPI.Extensions
             services.AddScoped<IWorkflowRequestDetailsProvider, RequisitionWorkflowDetails>();
 
             services.AddScoped<IAssetService, AssetService>();
-            // asset change requests (workflow "AssetChangeRequests") + D365 outbox of approved requests
+            // assets in the approvals inbox (workflow "Assets": new asset / branch change) + D365 outbox
             services.AddScoped<LoqaHR.Services.Asset.AssetWorkflow>();
             services.AddScoped<IWorkflowDecisionHandler>(sp => sp.GetRequiredService<LoqaHR.Services.Asset.AssetWorkflow>());
             services.AddScoped<IWorkflowRequestDetailsProvider>(sp => sp.GetRequiredService<LoqaHR.Services.Asset.AssetWorkflow>());

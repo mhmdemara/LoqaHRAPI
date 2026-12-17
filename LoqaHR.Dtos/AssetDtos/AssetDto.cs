@@ -40,7 +40,18 @@ namespace LoqaHR.Dtos.AssetDtos
         public LoqaHR.Access.Models.Assets.AssetPriority? Priority { get; set; }
         public DateTime? ExpectedDeliveryDate { get; set; }
 
-        /// <summary>Id of the change request waiting for approval, if any (read only).</summary>
-        public int? PendingChangeRequestId { get; set; }
+        // ---- read only
+        /// <summary>The values were edited in LoqaHR and are not in D365 yet.</summary>
+        public bool NeedsErpUpdate { get; set; }
+        public DateTime? ValuesUpdatedAt { get; set; }
+        public string? ValuesUpdatedByName { get; set; }
+        public DateTime? ErpUpdatedAt { get; set; }
+        /// <summary>D365 send of the last edit: Pending / Sent / Failed / Skipped (null = never edited).</summary>
+        public string? ErpStatus { get; set; }
+        public string? ErpError { get; set; }
+        /// <summary>Approval of the asset (new asset / branch change); null = never in the workflow.</summary>
+        public LoqaHR.Access.Enum.RequestStatus? WorkflowStatus { get; set; }
+        public LoqaHR.Access.Models.Assets.AssetWorkflowReason WorkflowReason { get; set; }
+        public string? PreviousBranchCode { get; set; }
     }
 }

@@ -12,7 +12,7 @@ namespace LoqaHR.Access.Models.Integration
     /// </summary>
     public class ErpOutboxModel : BaseModel
     {
-        /// <summary>Workflow target entity (LeaveRequests, LoanRequests, AssetChangeRequests…).</summary>
+        /// <summary>Workflow target entity (LeaveRequests, LoanRequests, Assets…).</summary>
         [StringLength(60)]
         public string TargetEntity { get; set; } = "";
 
