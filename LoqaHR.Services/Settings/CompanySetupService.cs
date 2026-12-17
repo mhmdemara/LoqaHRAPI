@@ -55,7 +55,7 @@ namespace LoqaHR.Services.Settings
                 new("schedules", withoutSchedule == 0, withoutSchedule, "/work-shifts/work-shifts-list"),
                 // the head of the company has no manager: one is expected
                 new("managers", withoutManager <= 1, withoutManager, "/users/list"),
-                new("hrReport", !string.IsNullOrWhiteSpace(s.String(TenantSettingsCatalog.Keys.HrDailyEmailRecipients)), null, "/settings/company") { Optional = true },
+                new("hrReport", !string.IsNullOrWhiteSpace(s.String("Attendance.HrDailyEmailRecipients")), null, "/settings/company") { Optional = true },
             };
             return ResponseDTO.Succeeded(_data: new
             {
