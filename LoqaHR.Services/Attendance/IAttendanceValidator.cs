@@ -15,6 +15,9 @@ namespace LoqaHR.Services.Attendance
 
         Task<ResponseDTO> _allTrans(AttendanceFilter serch = null, int UserID = 0);
         Task<ResponseDTO> CheckStatus(string DeviceId = "");
+        /// <summary>One row per employee for one day (status, check-in / out); with ManagerId his team.</summary>
+        Task<List<LoqaHR.Dtos.Attendance.AttendanceToExcelDto>> GetAttendanceDailyData(LoqaHR.Dtos.ViewModels.AttendanceReportFilter? data = null);
+
         Task<ResponseDTO> AttendanceDailyManagerReport();
 
         /// <summary>The daily team attendance e-mail to every manager; returns the e-mails sent.</summary>
