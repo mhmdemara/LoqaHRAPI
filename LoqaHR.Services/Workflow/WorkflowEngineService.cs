@@ -566,6 +566,31 @@ public class WorkflowEngineService : IWorkflowEngineService
 		var byRoles = await WorkflowAccess.GetUserRolesAsync(_db, byUserId);
 		if (!byRoles.Any(r => WorkflowAccess.OverrideRoles.Contains(r, StringComparer.OrdinalIgnoreCase)))
 			return ResponseDTO.Error("Only HR can reassign approvals");
+		return await MoveStepsAsync(ids, newAssigneeUserId, reason, byUserId, byOwner: false);
+	}
+
+	/// <summary>
+	/// The approver of a waiting step hands it to someone else. Only the person the step is assigned to by name
+	/// can do it (not a role step, not a delegate acting for him), and the reason is required.
+	/// </summary>
+	public async Task<ResponseDTO> ForwardStepAsync(int stepInstanceId, int newAssigneeUserId, string? reason, int byUserId)
+	{
+		if (string.IsNullOrWhiteSpace(reason)) return ResponseDTO.Error("Write why you are forwarding this approval");
+		if (reason.Trim().Length > 200) return ResponseDTO.Error("The reason can't be longer than 200 characters");
+		if (newAssigneeUserId == byUserId) return ResponseDTO.Error("Choose someone else");
+		var step = await _db.WorkflowStepInstances.AsNoTracking()
+			.Where(s => s.Id == stepInstanceId)
+			.Select(s => new { s.AssignedToUserId, s.AssignedRole, s.Status })
+			.FirstOrDefaultAsync();
+		if (step == null) return ResponseDTO.Error("Approval step not found");
+		if (step.AssignedToUserId != byUserId || !string.IsNullOrEmpty(step.AssignedRole))
+			return ResponseDTO.Error("Only the approver of this step can forward it");
+		return await MoveStepsAsync(new List<int> { stepInstanceId }, newAssigneeUserId, reason, byUserId, byOwner: true);
+	}
+
+	/// <summary>Moves pending steps to a new approver (HR reassign, or the approver forwarding his own step).</summary>
+	private async Task<ResponseDTO> MoveStepsAsync(List<int> ids, int newAssigneeUserId, string? reason, int byUserId, bool byOwner)
+	{
 
 		var assignee = await _db.Users.AsNoTracking().Where(u => u.Id == newAssigneeUserId)
 			.Select(u => new { u.Id, u.Status, Name = (u.FirstName + " " + (u.LastName ?? "")).Trim() }).FirstOrDefaultAsync();
@@ -588,6 +613,8 @@ public class WorkflowEngineService : IWorkflowEngineService
 				errors.Add($"Step {s.Id}: the requester can not approve his own request");
 			else if (s.AssignedToUserId == newAssigneeUserId && string.IsNullOrEmpty(s.AssignedRole))
 				errors.Add($"Step {s.Id}: already assigned to this approver");
+			else if (byOwner && (s.AssignedToUserId != byUserId || !string.IsNullOrEmpty(s.AssignedRole)))
+				errors.Add($"Step {s.Id}: only its approver can forward it");
 		}
 		if (errors.Count > 0) return ResponseDTO.ErrorData(string.Join(" | ", errors), errors);
 
@@ -612,7 +639,9 @@ public class WorkflowEngineService : IWorkflowEngineService
 			s.DueAt = s.Step != null ? DueAt(s.Step, now) : null; // fresh time limit for the new approver
 			s.UpdatedBy = byUserId;
 			s.UpdatedAt = now;
-			s.Comment = Trim300($"Reassigned by {NameOf(byUserId)} from {from}" + (why == null ? "" : ": " + why));
+			s.Comment = Trim300(byOwner
+				? $"Forwarded by {NameOf(byUserId)}: {why}"
+				: $"Reassigned by {NameOf(byUserId)} from {from}" + (why == null ? "" : ": " + why));
 		}
 		await _db.SaveChangesAsync();   // the audit trail keeps the old and new approver of each step
 
@@ -621,17 +650,20 @@ public class WorkflowEngineService : IWorkflowEngineService
 		{
 			var s = g.First();
 			var display = WorkflowEntityRegistry.DisplayName(s.WorkflowInstance.TargetEntity);
-			await SafePush(newAssigneeUserId, $"{display} from {NameOf(s.RequesterUserId)} was reassigned to you and is waiting for your approval.");
+			await SafePush(newAssigneeUserId, byOwner
+				? $"{NameOf(byUserId)} forwarded {display} from {NameOf(s.RequesterUserId)} to you: {why}"
+				: $"{display} from {NameOf(s.RequesterUserId)} was reassigned to you and is waiting for your approval.");
 			if (_emails != null)
 			{
 				try { await _emails.ApprovalNeededAsync(new[] { newAssigneeUserId }, display, NameOf(s.RequesterUserId)); }
 				catch (Exception ex) { _logger?.LogWarning(ex, "Reassign e-mail failed"); }
 			}
 		}
-		foreach (var p in previousOwners.Distinct())
-			await SafePush(p.UserId, $"{p.Request} from {p.Requester} was reassigned to {assignee.Name}.");
+		if (!byOwner)   // the approver forwarding his own step doesn't need to be told
+			foreach (var p in previousOwners.Distinct())
+				await SafePush(p.UserId, $"{p.Request} from {p.Requester} was reassigned to {assignee.Name}.");
 
-		return ResponseDTO.Succeeded("Reassigned", steps.Count);
+		return ResponseDTO.Succeeded(byOwner ? "Forwarded" : "Reassigned", steps.Count);
 	}
 
 	private async Task NotifyAssigneesAsync(WorkflowStepInstance? pending, WorkflowInstance instance, RunContext ctx)

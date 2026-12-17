@@ -179,6 +179,8 @@ public class ApprovalService : IApprovalService
 				OnBehalfOfUserName = r.OnBehalfOfUserId.HasValue ? Name(names, r.OnBehalfOfUserId.Value) : null,
 				IsDelegated = delegated,
 				DelegatedFromUserName = delegated ? assignedName : null,
+				// only the approver named on a waiting step may forward it (not a role step, not a delegate)
+				CanForward = r.Status == WorkflowState.PendingApproval && r.AssignedToUserId == userId && string.IsNullOrEmpty(r.AssignedRole),
 				DueAt = r.DueAt,
 				IsOverdue = r.Status == WorkflowState.PendingApproval && r.DueAt.HasValue && r.DueAt < DateTime.UtcNow,
 				EscalationCount = r.EscalationCount,
@@ -235,6 +237,9 @@ public class ApprovalService : IApprovalService
 
 	public Task<ResponseDTO> ReassignStepsAsync(ReassignStepsDto model, int userId) =>
 		_workflowEngine.ReassignStepsAsync(model.StepInstanceIds, model.NewAssigneeUserId, model.Reason, userId);
+
+	public Task<ResponseDTO> ForwardStepAsync(ReassignStepDto model, int userId) =>
+		_workflowEngine.ForwardStepAsync(model.StepInstanceId, model.NewAssigneeUserId, model.Reason, userId);
 
 	// =============================================================== request details
 

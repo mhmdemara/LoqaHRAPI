@@ -135,6 +135,14 @@ namespace LoqaHRAPI.Controllers.Workflow
             return Ok(result);
         }
 
+        /// <summary>
+        /// The approver of a waiting step hands it to another person, with a required reason. Only the person the
+        /// step is assigned to by name can do it; HR / admin use reassignStep(s) for anyone's steps.
+        /// </summary>
+        [HttpPost(APIRoutes.WorkflowApproval.ForwardStep)]
+        public async Task<IActionResult> ForwardStep([FromBody] ReassignStepDto model)
+            => Ok(await _approvalService.ForwardStepAsync(model ?? new ReassignStepDto(), HttpContext.GetUserId()));
+
         /// <summary>HR / admin: move a pending approval step to another approver.</summary>
         [HttpPost(APIRoutes.WorkflowApproval.ReassignStep)]
         [Authorize(Roles = "admin,hr,superadmin")]
