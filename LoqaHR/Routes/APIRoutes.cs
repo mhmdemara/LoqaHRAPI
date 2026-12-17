@@ -1102,6 +1102,11 @@ namespace LoqaHRAPI.Routes
             public const string Get = NewBase + "get";
             public const string Save = NewBase + "save";
             public const string TestErp = NewBase + "testErp";
+            /// <summary>GET: what a new company still has to set up.</summary>
+            public const string SetupChecklist = NewBase + "setupChecklist";
+            /// <summary>GET / POST: the company's e-mail server (SMTP); the password is write only.</summary>
+            public const string EmailServer = NewBase + "emailServer";
+            public const string TestEmail = NewBase + "testEmail";
         }
 
         public partial class WorkflowAnalyticsRoute

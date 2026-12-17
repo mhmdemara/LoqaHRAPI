@@ -9,10 +9,29 @@ namespace LoqaHR.Services.EmailSender
     {
         private readonly AppDbContext _context;
         private readonly ILogger _logger;
-        public AppEmailSender(AppDbContext context,ILogger logger)
+        private readonly LoqaHR.Services.Settings.ISecretProtector? _protector;
+        public AppEmailSender(AppDbContext context, ILogger logger, LoqaHR.Services.Settings.ISecretProtector? protector = null)
         {
             _context = context;
             _logger = logger;
+            _protector = protector;
+        }
+
+        /// <summary>The stored SMTP password (encrypted by the e-mail settings screen; older rows are plain).</summary>
+        private string? Password(string? stored) => _protector?.Unprotect(stored) ?? stored;
+
+        /// <summary>Sends one plain message and lets a failure through (the "send a test e-mail" button).</summary>
+        public async Task SendEmailOrThrowAsync(string to, string subject, string htmlMessage)
+        {
+            var config = _context.EmailConfig.FirstOrDefault() ?? throw new InvalidOperationException("No e-mail server is set");
+            using var client = new SmtpClient(config.SmtpServer, config.Port)
+            {
+                Credentials = new NetworkCredential(config.UserName, Password(config.Password)),
+                EnableSsl = config.EnableSsl,
+            };
+            using var message = new MailMessage { From = new MailAddress(config.From), Subject = subject, Body = htmlMessage, IsBodyHtml = true };
+            message.To.Add(to);
+            await client.SendMailAsync(message);
         }
         public async Task SendEmailAsync(string Toemail, string subject, string htmlMessage, string Mailcc = "", bool AttachUserManual = false, MemoryStream? _attachment = null, bool IsBccEmail = false)
         {
@@ -21,7 +40,7 @@ namespace LoqaHR.Services.EmailSender
                 var _emailConfig = _context.EmailConfig.FirstOrDefault();
                 using (var client = new SmtpClient(_emailConfig.SmtpServer, _emailConfig.Port))
                 {
-                    client.Credentials = new NetworkCredential(_emailConfig.UserName, _emailConfig.Password);
+                    client.Credentials = new NetworkCredential(_emailConfig.UserName, Password(_emailConfig.Password));
                     client.EnableSsl = _emailConfig.EnableSsl;
 
                     var mailMessage = new MailMessage
