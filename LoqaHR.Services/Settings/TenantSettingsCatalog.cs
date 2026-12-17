@@ -72,6 +72,8 @@ namespace LoqaHR.Services.Settings
             public const string DailyEmailTime = "Attendance.DailyEmailTime";
             /// <summary>Direct: each manager gets his direct reports; AllLevels: everyone under him.</summary>
             public const string DailyEmailScope = "Attendance.DailyEmailScope";
+            /// <summary>Who receives the company-wide daily attendance report (e-mails, comma separated; empty = not sent).</summary>
+            public const string HrDailyEmailRecipients = "Attendance.HrDailyEmailRecipients";
 
             // approvals
             public const string EmailNotifications = "Workflow.EmailNotifications";
@@ -166,6 +168,7 @@ namespace LoqaHR.Services.Settings
                 new(Keys.DailyEmailEnabled, Attendance, SettingKind.Bool, "true"),
                 new(Keys.DailyEmailTime, Attendance, SettingKind.Time, "08:00", MaxLength: 5),
                 new(Keys.DailyEmailScope, Attendance, SettingKind.Select, "Direct", Options: new[] { "Direct", "AllLevels" }),
+                new(Keys.HrDailyEmailRecipients, Attendance, SettingKind.Text, "", MaxLength: 1000),
 
                 new(Keys.EmailNotifications, Workflow, SettingKind.Bool, "true"),
                 new(Keys.ReminderAfterHours, Workflow, SettingKind.Int, "24", 1, 720),

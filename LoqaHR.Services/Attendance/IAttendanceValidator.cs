@@ -19,6 +19,9 @@ namespace LoqaHR.Services.Attendance
 
         /// <summary>The daily team attendance e-mail to every manager; returns the e-mails sent.</summary>
         Task<int> SendManagerDailyEmailsAsync(DateTime reportDate, bool directOnly);
+
+        /// <summary>The valid e-mails of the HR daily report setting.</summary>
+        Task<List<string>> HrRecipientsAsync();
         Task<ResponseDTO> GetAllAttendanceTracker(AttendanceFilter serch = null, int UserID = 0);
         Task<ResponseDTO> AttendanceDailyReport(AttendanceReportFilter? data = null);
 
