@@ -651,6 +651,8 @@ namespace LoqaHRAPI.Routes
             public const string AttendanceDailyReport = NewBase + "AttendanceDailyReport";
 
             public const string MyTeamAttendanceReport = NewBase + "MyTeamAttendanceReport";
+            /// <summary>Same as MyTeamAttendanceReport (the name the mobile app calls).</summary>
+            public const string MyTeamAttendance = NewBase + "MyTeamAttendance";
 
             public const string AttendanceDailyManagerReport = NewBase + "AttendanceDailyManagerReport";
             

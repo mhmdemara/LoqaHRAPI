@@ -128,8 +128,17 @@ namespace LoqaHR.Services.Attendance
                 if (UserID > 0)
                     query = query.Where(l => l.EmployeeId == UserID);
 
-                if (serch.ManagerId != null && serch.ManagerId != 0)
-                    query = query.Where(l => l.Employee.ParentId == serch.ManagerId);
+                if (serch?.ManagerId is int managerId && managerId != 0)
+                {
+                    if (serch.DirectOnly)
+                        query = query.Where(l => l.Employee.ParentId == managerId);
+                    else
+                    {
+                        // the whole team: direct reports and everyone under them, to the last level
+                        var team = await LoqaHR.Services.Employee.OrgHierarchy.SubordinateIdsAsync(_context, managerId);
+                        query = query.Where(l => team.Contains(l.EmployeeId));
+                    }
+                }
 
                 if (Month > 0 && Year > 0)
                 {
@@ -164,6 +173,7 @@ namespace LoqaHR.Services.Attendance
                     Id = x.Id,
                     WorkerName = x.Employee.EmplyeeName,
                     WorkerCodeID = x.Employee.UniqueId,
+                    ManagerName = x.Employee.Parent != null ? (x.Employee.Parent.FirstName + " " + x.Employee.Parent.LastName).Trim() : null,
                     Date = x.CreatedAt.Date.ToString("dd/MM/yyyy"),
                     CheckInTime = x.CheckInTime.ToString("hh:mm tt"),
                     CheckOutTime = x.CheckOutTime.HasValue ? x.CheckOutTime.Value.ToString("hh:mm tt") : string.Empty,
@@ -652,10 +662,19 @@ namespace LoqaHR.Services.Attendance
 
                 DayOfWeek dyOfWeek = reportDate.DayOfWeek;
 
-                var GetActiveUsers = _context.Users.Include(v => v.LeaveRequests).Include(u => u.Attendances).Include(s => s.Schedules).Where(u => u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true).OrderBy(o => o.Address).OrderBy(o => o.DepartmentCode).AsQueryable();
+                var GetActiveUsers = _context.Users.Include(v => v.LeaveRequests).Include(u => u.Attendances).Include(s => s.Schedules).Include(u => u.Parent).Where(u => u.Status == UserStatus.Active && u.ReceiveAttendanceNotification == true).OrderBy(o => o.Address).OrderBy(o => o.DepartmentCode).AsQueryable();
 
-                if (data != null && data.ManagerId != null && data.ManagerId != 0)
-                    GetActiveUsers = GetActiveUsers.Where(a => a.ParentId == data.ManagerId).AsQueryable();
+                if (data?.ManagerId is int managerId && managerId != 0)
+                {
+                    if (data.DirectOnly)
+                        GetActiveUsers = GetActiveUsers.Where(a => a.ParentId == managerId);
+                    else
+                    {
+                        // the whole team: direct reports and everyone under them, to the last level
+                        var team = await LoqaHR.Services.Employee.OrgHierarchy.SubordinateIdsAsync(_context, managerId);
+                        GetActiveUsers = GetActiveUsers.Where(a => team.Contains(a.Id));
+                    }
+                }
 
                 if (data != null && !string.IsNullOrEmpty(data.SearchProperty))
                 {
@@ -698,6 +717,7 @@ namespace LoqaHR.Services.Attendance
                     newRow.Id = item.Id;
                     newRow.WorkerCodeID = item.UniqueId;
                     newRow.WorkerName = item.GetFullName();
+                    newRow.ManagerName = item.Parent?.GetFullName();
                     newRow.BranchName = item.Address;
                     newRow.DepartmentCode = item.DepartmentCode;
                     newRow.TransDate = reportDate.Date.ToString("yyyy/MM/dd");

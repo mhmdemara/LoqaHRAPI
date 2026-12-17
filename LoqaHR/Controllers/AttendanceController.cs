@@ -372,7 +372,12 @@ namespace LoqaHRAPI.Controllers
             }
         }
 
+        /// <summary>
+        /// One day of the manager's team: everyone under him at every level (DirectOnly=true: direct reports only),
+        /// with each employee's direct manager.
+        /// </summary>
         [HttpGet(APIRoutes.Attendance.MyTeamAttendanceReport)]
+        [HttpGet(APIRoutes.Attendance.MyTeamAttendance)]
         public async Task<IActionResult> MyTeamAttendanceReport([FromQuery] AttendanceReportFilter? data)
         {
             if (data == null)
@@ -403,6 +408,7 @@ namespace LoqaHRAPI.Controllers
             return Ok(_result);
         }
 
+        /// <summary>Attendance history of the manager's team, every level under him (DirectOnly=true: direct reports only).</summary>
         [HttpGet(APIRoutes.Attendance.GetMyTeamHistory)]
         public async Task<IActionResult> GetMyTeamHistory([FromQuery] AttendanceFilter? serch = null)
         {

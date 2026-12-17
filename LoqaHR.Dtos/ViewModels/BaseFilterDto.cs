@@ -23,6 +23,8 @@ namespace LoqaHR.Dtos.ViewModels
     {
         public DateTime? TransDate { get; set; }
         public int? ManagerId { get; set; } = null;
+        /// <summary>With ManagerId: only his direct reports (default: everyone under him, every level).</summary>
+        public bool DirectOnly { get; set; }
     }
     public class AttendanceFilter : BaseFilterDto
     {
@@ -31,6 +33,8 @@ namespace LoqaHR.Dtos.ViewModels
         public int? Day { get; set; } = null;
 
         public int? ManagerId { get; set; } = null;
+        /// <summary>With ManagerId: only his direct reports (default: everyone under him, every level).</summary>
+        public bool DirectOnly { get; set; }
         public int? Month { get; set; } = null;
         public int? Year { get; set; } = null;
     }
